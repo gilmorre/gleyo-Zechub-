@@ -8,6 +8,23 @@ function communityBadge(c) {
   return (c.slug || "").toLowerCase() === "gleyo" ? "Official" : "Verified";
 }
 
+function communityCardHTML(c) {
+  const about = c.about && String(c.about).trim();
+  return `
+    <a href="${c.url}" class="spotlight-link">
+      <div class="spotlight-card">
+        <div class="spotlight-image">
+          <img src="${c.logo}" loading="lazy" alt="${c.name}">
+        </div>
+        <div class="spotlight-content">
+          <h3>${c.name}</h3>
+          ${about ? `<p>${about}</p>` : ""}
+          <span class="comm-badge">${communityBadge(c)}</span>
+        </div>
+      </div>
+    </a>`;
+}
+
 if (searchInput) {
   searchInput.addEventListener("input", async () => {
     const query = searchInput.value.trim();
@@ -23,21 +40,7 @@ if (searchInput) {
     const data = await res.json();
     if (data.length === 0) { resultsContainer.innerHTML = "<p>No communities found.</p>"; return; }
     let html = `<div class="community-grid">`;
-    data.forEach(c => {
-      html += `
-        <a href="${c.url}" class="spotlight-link">
-          <div class="spotlight-card">
-            <div class="spotlight-image">
-              <img src="${c.logo}" loading="lazy" alt="${c.name}">
-            </div>
-            <div class="spotlight-content">
-              <h3>${c.name}</h3>
-              <p>${c.about || ""}</p>
-              <span class="comm-badge">${communityBadge(c)}</span>
-            </div>
-          </div>
-        </a>`;
-    });
+    data.forEach(c => { html += communityCardHTML(c); });
     html += `</div>`;
     resultsContainer.innerHTML = html;
   });
@@ -234,36 +237,7 @@ async function loadFeaturedCommunities() {
     featuredContainer.innerHTML = "";
 
     communities.forEach(c => {
-
-      featuredContainer.insertAdjacentHTML(
-        "beforeend",
-        `
-        <a href="${c.url}" class="spotlight-link">
-
-          <div class="spotlight-card">
-
-            <div class="spotlight-image">
-              <img
-                src="${c.logo}"
-                loading="lazy"
-                alt="${c.name}">
-            </div>
-
-            <div class="spotlight-content">
-
-              <h3>${c.name}</h3>
-
-              <p>${c.about}</p>
-
-              <span class="comm-badge">${communityBadge(c)}</span>
-
-            </div>
-
-          </div>
-
-        </a>
-        `
-      );
+      featuredContainer.insertAdjacentHTML("beforeend", communityCardHTML(c));
     });
 
   } catch (err) {

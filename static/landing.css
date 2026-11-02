@@ -937,7 +937,7 @@ body::before {
 .spotlight-card {
   display: flex;
   gap: 18px;
-  align-items: center;
+  align-items: flex-start;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
     #22223697;
@@ -957,9 +957,9 @@ body::before {
 
 .spotlight-card.skeleton {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  padding: 18px;
+  padding: 16px 18px;
   height: 126px;
   border-radius: 22px;
   pointer-events: none;
@@ -1021,7 +1021,6 @@ body::before {
   width: 32px; height: 32px;
   border-radius: 14px;
   position: relative;
-  top: -30px;
   overflow: hidden;
   flex-shrink: 0;
   background: var(--surface2);
@@ -1035,7 +1034,8 @@ body::before {
   font-family: var(--font-head);
   font-size: 0.95rem;
   font-weight: 600;
-  margin-bottom: 6px;
+  line-height: 32px;
+  margin-bottom: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1549,7 +1549,6 @@ body::before {
 .skeleton-box {
   width: 32px; height: 32px;
   position: relative;
-  top: -30px;
   border-radius: 18px;
   flex-shrink: 0;
 }
@@ -1562,6 +1561,7 @@ body::before {
 
 .skeleton-line.short {
   width: 45%;
+  margin-top: 10px;
 }
 
 .skeleton-line:not(.short) {

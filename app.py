@@ -19305,10 +19305,12 @@ def subquest_content(community_slug, quest_uuid, subquest_uuid):
 
 
     # Disable if already connected
-    latest_twitter = UserTwitter.query.filter_by(user_id=user.id).order_by(UserTwitter.timestamp.desc()).first()
+    latest_twitter = (
+        UserTwitter.query.filter_by(user_id=user.id, action="connected").first()
+        or UserTwitter.query.filter_by(user_id=user.id).order_by(UserTwitter.timestamp.desc()).first()
+    )
     if latest_twitter and latest_twitter.action == "connected":
         socials_to_show["twitter"]["show"] = False
-
     latest_discord = UserDiscord.query.filter_by(user_id=user.id).order_by(UserDiscord.timestamp.desc()).first()
     if latest_discord and latest_discord.action == "connected":
         socials_to_show["discord"]["show"] = False
@@ -20787,16 +20789,15 @@ OPERATOR_MAP = {
 @app.route("/api/twitter_followers/<int:user_id>")
 @login_required
 def api_twitter_followers(user_id):
-    """
-    Returns the followers count for the connected Twitter account.
-    Uses caching to avoid hitting Twitter rate limits.
-    """
-    user_tw = UserTwitter.query.filter_by(user_id=user_id, action="connected").first()
+    user_tw = (
+        UserTwitter.query.filter_by(user_id=user_id, action="connected")
+        .order_by(UserTwitter.timestamp.desc())
+        .first()
+    )
     if not user_tw:
         return jsonify({"followers": 0})
 
-    followers_count = get_live_followers_count(user_tw)
-    return jsonify({"followers": followers_count})
+    return jsonify({"followers": get_live_followers_count(user_tw)})
 
 
 

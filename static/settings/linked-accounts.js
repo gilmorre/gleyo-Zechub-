@@ -13,6 +13,9 @@
       if (!link) return;
 
       link.addEventListener("click", async (e) => {
+        // If the button is now "Connect", do nothing and let the link navigate normally
+        if (!btn.classList.contains("disconnect")) return;
+
         e.preventDefault();
 
         const url = link.href;
@@ -21,53 +24,40 @@
         btn.textContent = "Disconnecting...";
 
         try {
-
           const res = await fetch(url, {
             method: "GET",
             headers: { "X-Requested-With": "XMLHttpRequest" }
           });
 
-          const data = await res.json()
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Disconnect failed");
-            }
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || "Disconnect failed");
+          }
 
-          // update UI
-          // update UI
           const status = card.querySelector(".connected-as");
-
           if (status) {
-            status.classList.remove("connected-as");
+            status.classList.remove("connected-as", "init-connected");
             status.classList.add("not-connected");
             status.textContent = "Not connected";
           }
 
-          // 🔥 IMPORTANT: update link to CONNECT URL
           const connectUrl = link.getAttribute("data-connect-url");
           if (connectUrl) {
             link.href = connectUrl;
           }
 
-          // update button
           btn.classList.remove("disconnect");
           btn.classList.add("connect");
           btn.textContent = "Connect";
           btn.disabled = false;
 
           showSuccess("Account disconnected successfully");
-
         } catch (err) {
-
           console.error(err);
-
           btn.disabled = false;
           btn.textContent = "Disconnect";
-
-          // ❌ SHOW ERROR TOAST
           showError("Failed to disconnect account");
-
         }
-
       });
 
     });

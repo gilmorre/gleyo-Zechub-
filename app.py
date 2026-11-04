@@ -19418,6 +19418,12 @@ def subquest_content(community_slug, quest_uuid, subquest_uuid):
 def utcnow():
     return datetime.now(timezone.utc)
 
+def has_connected(model, user_id):
+    return db.session.query(
+        model.query.filter_by(user_id=user_id, action="connected").exists()
+    ).scalar()
+
+
 @app.route('/api/qdata/<community_slug>/quest/<string:quest_uuid>/<string:subquest_uuid>')
 def quester_view(community_slug, quest_uuid, subquest_uuid):
     user    = current_user if current_user.is_authenticated else None
@@ -19502,62 +19508,35 @@ def quester_view(community_slug, quest_uuid, subquest_uuid):
                 ("twitter" in task_types) or
                 (security and security.require_twitter)
             ),
-
             "discord": (
                 ("discord" in task_types) or
                 (security and security.require_discord)
             ),
-
             "youtube": (
                 ("youtube" in task_types) or
                 (security and security.require_youtube)
             ),
-
             "telegram": (
                 ("telegram" in task_types) or
                 (security and security.require_telegram)
             ),
-
             "github": (
                 ("github" in task_types) or
                 (security and security.require_github)
             ),
         }
 
-        latest_twitter = UserTwitter.query.filter_by(
-            user_id=user_id
-        ).order_by(UserTwitter.timestamp.desc()).first()
+        connected_models = {
+            "twitter": UserTwitter,
+            "discord": UserDiscord,
+            "youtube": UserYouTube,
+            "telegram": UserTelegram,
+            "github": UserGithub,
+        }
 
-        if latest_twitter and latest_twitter.action == "connected":
-            socials_to_show["twitter"] = False
-
-        latest_discord = UserDiscord.query.filter_by(
-            user_id=user_id
-        ).order_by(UserDiscord.timestamp.desc()).first()
-
-        if latest_discord and latest_discord.action == "connected":
-            socials_to_show["discord"] = False
-
-        latest_youtube = UserYouTube.query.filter_by(
-            user_id=user_id
-        ).order_by(UserYouTube.timestamp.desc()).first()
-
-        if latest_youtube and latest_youtube.action == "connected":
-            socials_to_show["youtube"] = False
-
-        latest_telegram = UserTelegram.query.filter_by(
-            user_id=user_id
-        ).order_by(UserTelegram.timestamp.desc()).first()
-
-        if latest_telegram and latest_telegram.action == "connected":
-            socials_to_show["telegram"] = False
-
-        latest_github = UserGithub.query.filter_by(
-            user_id=user_id
-        ).order_by(UserGithub.timestamp.desc()).first()
-
-        if latest_github and latest_github.action == "connected":
-            socials_to_show["github"] = False
+        for key, model in connected_models.items():
+            if has_connected(model, user_id):
+                socials_to_show[key] = False
 
     else:
         socials_to_show = {

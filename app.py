@@ -5136,9 +5136,9 @@ def account_settings_linked_accounts():
     )
 
     twitter_record = (
-        UserTwitter.query.filter_by(user_id=user.id)
-        .order_by(UserTwitter.timestamp.desc())
-        .first()
+        UserTwitter.query.filter_by(user_id=user.id, action="connected").first()
+        or UserTwitter.query.filter_by(user_id=user.id)
+            .order_by(UserTwitter.timestamp.desc()).first()
     )
 
     youtube_record = (

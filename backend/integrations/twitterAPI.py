@@ -22,27 +22,54 @@ from backend.auth.usertwitter import UserTwitter, TwitterMentionInvite
 logger = logging.getLogger(__name__)
 twitter_bp = Blueprint("twitter", __name__)
 
-# ─── Config ─────────────────────────────────────────────
+
+def _env(name):
+    value = os.getenv(name)
+    if value is None:
+        return None
+    return value.strip().strip('"').strip("'").strip()
+
+
+def _fingerprint(value):
+    if not value:
+        return "MISSING"
+    return f"len={len(value)} sha8={hashlib.sha256(value.encode()).hexdigest()[:8]}"
+
+
+def _warn_duplicate_env_keys():
+    path = os.path.join(os.getcwd(), ".env")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return
+    seen = {}
+    for number, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key = stripped.split("=", 1)[0].strip()
+        if "TWITTER" not in key:
+            continue
+        seen.setdefault(key, []).append(number)
+    for key, numbers in seen.items():
+        if len(numbers) > 1:
+            logger.warning(
+                "DUPLICATE .env key %s on lines %s (last one wins)", key, numbers
+            )
+
 
 TWITTER_API_BASE = "https://api.twitter.com/2"
-BEARER_TOKEN = os.getenv("TWITTER_BEARER_TOKEN") 
+BEARER_TOKEN = _env("TWITTER_BEARER_TOKEN")
 
 USER_FIELDS = "profile_image_url,verified,verified_type"
 TWEET_FIELDS = "created_at,author_id"
 SPACE_FIELDS = "title,state,scheduled_start,started_at,host_ids"
 
-CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID")
-CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET")
-REDIRECT_URI  = os.getenv("TWITTER_REDIRECT_URI")
+CLIENT_ID     = _env("TWITTER_CLIENT_ID")
+CLIENT_SECRET = _env("TWITTER_CLIENT_SECRET")
+REDIRECT_URI  = _env("TWITTER_REDIRECT_URI")
 
-# Write scopes let Gleyo like / repost / follow on the user's behalf when
-# they claim a task:
-#   like.write     -> POST /2/users/:id/likes
-#   tweet.write    -> POST /2/users/:id/retweets
-#   follows.write  -> POST /2/users/:id/following
-# Your X app must also be set to "Read and write" permissions in the
-# developer portal, and users who connected BEFORE this change must
-# reconnect once to grant the new scopes.
 SCOPES = [
     "tweet.read",
     "users.read",
@@ -57,6 +84,15 @@ SCOPES = [
 AUTH_URL  = "https://twitter.com/i/oauth2/authorize"
 TOKEN_URL = "https://api.twitter.com/2/oauth2/token"
 ME_URL    = "https://api.twitter.com/2/users/me?user.fields=username"
+
+logger.warning(
+    "Twitter config loaded: client_id=[%s] secret=[%s] redirect_uri=%s bearer=[%s]",
+    _fingerprint(CLIENT_ID),
+    _fingerprint(CLIENT_SECRET),
+    REDIRECT_URI,
+    _fingerprint(BEARER_TOKEN),
+)
+_warn_duplicate_env_keys()
 
 _CACHE = {}
 CACHE_TTL = {
@@ -79,7 +115,6 @@ def _normalize_verified_type(raw, is_verified_flag):
     return "none"
 
 
-# ─── PKCE helpers ──────────────────────────────────────
 def _pkce_pair() -> tuple[str, str]:
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(
@@ -93,19 +128,32 @@ def _new_state() -> str:
 
 
 def _basic_auth_header():
-    """
-    X apps registered as Confidential clients (the default for
-    server-side apps) require HTTP Basic auth with client_id:client_secret
-    on token requests. Falls back to None if no secret is configured
-    (public client) — callers put client_id in the body instead.
-    """
     if not CLIENT_SECRET:
         return None
     raw = f"{CLIENT_ID}:{CLIENT_SECRET}".encode()
     return "Basic " + base64.b64encode(raw).decode()
 
 
-# ─── OAuth helpers ──────────────────────────────────────
+def _log_token_failure(kind, resp, auth_mode):
+    interesting_headers = {
+        k: v for k, v in resp.headers.items()
+        if k.lower().startswith("x-") or k.lower() in ("www-authenticate", "content-type")
+    }
+    logger.error(
+        "Twitter %s failed: status=%s body=%s auth_mode=%s client_id=[%s] "
+        "secret=[%s] redirect_uri=%s token_url=%s headers=%s",
+        kind,
+        resp.status_code,
+        resp.text[:500],
+        auth_mode,
+        _fingerprint(CLIENT_ID),
+        _fingerprint(CLIENT_SECRET),
+        REDIRECT_URI,
+        TOKEN_URL,
+        interesting_headers,
+    )
+
+
 def build_authorize_url(sess) -> str:
     code_verifier, code_challenge = _pkce_pair()
     sess["tw_code_verifier"] = code_verifier
@@ -121,6 +169,11 @@ def build_authorize_url(sess) -> str:
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
     }
+    logger.info(
+        "Twitter authorize start: client_id=[%s] redirect_uri=%s",
+        _fingerprint(CLIENT_ID),
+        REDIRECT_URI,
+    )
     return AUTH_URL + "?" + urllib.parse.urlencode(params)
 
 
@@ -136,12 +189,24 @@ def exchange_code_for_token(code: str, code_verifier: str) -> dict:
     basic = _basic_auth_header()
     if basic:
         headers["Authorization"] = basic
+        auth_mode = "basic"
     else:
         data["client_id"] = CLIENT_ID
+        auth_mode = "body_client_id"
+
+    logger.info(
+        "Twitter token exchange: auth_mode=%s client_id=[%s] secret=[%s] redirect_uri=%s",
+        auth_mode,
+        _fingerprint(CLIENT_ID),
+        _fingerprint(CLIENT_SECRET),
+        REDIRECT_URI,
+    )
 
     resp = requests.post(TOKEN_URL, data=data, headers=headers, timeout=20)
     if not resp.ok:
+        _log_token_failure("token exchange", resp, auth_mode)
         raise RuntimeError(f"Token error {resp.status_code}: {resp.text}")
+    logger.info("Twitter token exchange OK")
     return resp.json()
 
 
@@ -149,11 +214,11 @@ def fetch_current_user(access_token: str) -> dict:
     headers = {"Authorization": f"Bearer {access_token}"}
     resp = requests.get(ME_URL, headers=headers, timeout=15)
     if not resp.ok:
+        logger.error("Twitter /users/me failed: status=%s body=%s", resp.status_code, resp.text[:500])
         raise RuntimeError(f"/users/me error {resp.status_code}: {resp.text}")
     return resp.json()["data"]
 
 
-# ─── Routes: OAuth ─────────────────────────────────────────────
 @twitter_bp.route("/twitter-login")
 @login_required
 def twitter_login():
@@ -164,13 +229,14 @@ def twitter_login():
         auth_url = build_authorize_url(session)
         return redirect(auth_url)
     except Exception as e:
+        logger.exception("Failed to start Twitter login")
         flash(f"Failed to start Twitter login: {e}", "error")
         return redirect(url_for("account_settings_linked_accounts"))
 
 
 @twitter_bp.route("/twitter-callback")
 def twitter_callback():
-    logger.debug("Twitter callback triggered. Args: %s", dict(request.args))
+    logger.info("Twitter callback triggered. Arg keys: %s", list(request.args.keys()))
 
     fallback_url = url_for("account_settings_linked_accounts")
     next_url = session.pop("tw_post_login_redirect", None) or fallback_url
@@ -185,13 +251,22 @@ def twitter_callback():
     state = request.args.get("state")
     saved_state = session.pop("tw_state", None)
     if not state or not saved_state or state != saved_state:
-        logger.warning("Invalid state in Twitter callback")
+        logger.warning(
+            "Invalid state in Twitter callback: has_state=%s has_saved_state=%s",
+            bool(state),
+            bool(saved_state),
+        )
         flash("Invalid OAuth state. Please try again.", "error")
         return redirect(next_url)
 
     code = request.args.get("code")
     code_verifier = session.pop("tw_code_verifier", None)
     if not code or not code_verifier:
+        logger.warning(
+            "Invalid callback payload: has_code=%s has_verifier=%s",
+            bool(code),
+            bool(code_verifier),
+        )
         flash("Invalid callback payload. Please try again.", "error")
         return redirect(next_url)
 
@@ -218,6 +293,7 @@ def twitter_callback():
     user_id = current_user.id if current_user.is_authenticated else None
     user = Users.query.get(user_id)
     if not user:
+        logger.warning("Twitter callback: no authenticated user in session")
         flash("User not found.", "error")
         return redirect(next_url)
 
@@ -227,6 +303,7 @@ def twitter_callback():
     if existing and existing.user_id != user.id:
         linked_user = Users.query.get(existing.user_id)
         linked_email = linked_user.email if linked_user else "another user"
+        logger.warning("Twitter @%s already linked to user %s", twitter_username, existing.user_id)
         flash(f"Twitter account already used by {linked_email}", "error")
         return redirect(next_url)
 
@@ -252,6 +329,7 @@ def twitter_callback():
         user_tw.action = "connected"
 
     db.session.commit()
+    logger.info("Twitter connected: user=%s @%s", user.id, twitter_username)
 
     spawn_mention_match_for_handle(twitter_username)
 
@@ -307,20 +385,16 @@ def refresh_access_token(user_tw: UserTwitter) -> bool:
     basic = _basic_auth_header()
     if basic:
         headers["Authorization"] = basic
+        auth_mode = "basic"
     else:
         data["client_id"] = CLIENT_ID
+        auth_mode = "body_client_id"
 
     try:
         resp = requests.post(TOKEN_URL, data=data, headers=headers, timeout=10)
 
         if not resp.ok:
-            # Log X's actual error body instead of swallowing it —
-            # this is what tells us WHY the refresh failed
-            # (invalid_client, invalid_grant, unauthorized_client, etc.)
-            logger.warning(
-                "Twitter refresh failed for %s -> HTTP %s: %s",
-                user_tw.xusername, resp.status_code, resp.text[:500]
-            )
+            _log_token_failure(f"refresh for {user_tw.xusername}", resp, auth_mode)
             resp.raise_for_status()
 
         tokens = resp.json()
@@ -335,7 +409,6 @@ def refresh_access_token(user_tw: UserTwitter) -> bool:
 
 
 def get_live_followers_count(user_tw: UserTwitter) -> int:
-    """Kept as-is for OAuth-linked accounts (needs that user's own access_token)."""
     if not user_tw:
         return 0
 
@@ -371,8 +444,6 @@ def get_live_followers_count(user_tw: UserTwitter) -> int:
         return user_tw.last_followers_count or 0
 
 
-# ─── Cache helpers ──────────────────────────────────────
-
 def _cache_get(kind, key):
     entry = _CACHE.get((kind, key))
     if not entry:
@@ -387,8 +458,6 @@ def _cache_get(kind, key):
 def _cache_set(kind, key, value):
     _CACHE[(kind, key)] = (value, time.time() + CACHE_TTL[kind])
 
-
-# ─── URL PARSING ────────────────────────────────────────
 
 _HANDLE_RE = re.compile(r"(?:twitter\.com|x\.com)/([A-Za-z0-9_]{1,15})/?(?:\?.*)?$")
 _TWEET_RE = re.compile(r"(?:twitter\.com|x\.com)/[A-Za-z0-9_]{1,15}/status/(\d+)")
@@ -577,9 +646,6 @@ def _detect_space_state(description):
 
     return is_live, None
 
-# ────────────────────────────────
-# 1) PROFILE (Follow task) — LIVE, no bearer token
-# ────────────────────────────────
 @twitter_bp.route("/api/social/twitter/profile")
 def twitter_profile():
     url = request.args.get("url", "").strip()
@@ -642,9 +708,6 @@ def twitter_profile():
     _cache_set("profile", handle.lower(), result)
     return jsonify(result)
 
-# ────────────────────────────────
-# 2) TWEET (Like/Retweet/Reply task) — LIVE, no bearer token
-# ────────────────────────────────
 @twitter_bp.route("/api/social/twitter/tweet")
 def twitter_tweet():
     url = request.args.get("url", "").strip()
@@ -721,7 +784,6 @@ def scrape_tweet_mentions(url):
         logger.warning(f"Mention scrape: syndication text unavailable for {tweet_id}, refusing truncated fallback")
         return None, "tweet_text_unavailable"
 
-    # 🔍 DEBUG — remove once confirmed
     logger.info(f"Mention scrape tweet {tweet_id}: text length={len(text)}")
     logger.info(f"Mention scrape tweet {tweet_id}: full text=\n{text}")
 
@@ -731,9 +793,6 @@ def scrape_tweet_mentions(url):
 
     return handles, None
 
-# ────────────────────────────────
-# 3) SPACE
-# ────────────────────────────────
 _HOST_HANDLE_RE = re.compile(r"(?:hosted by|host:?)\s*@?([A-Za-z0-9_]{1,15})", re.IGNORECASE)
 _AT_HANDLE_RE = re.compile(r"@([A-Za-z0-9_]{1,15})")
 
@@ -935,18 +994,7 @@ def twitter_space():
     return jsonify(result)
 
 
-
-
-
-
-
-
-
 def _match_pending_mentions_for_handle(app, handle):
-    """
-    Runs in a background thread after a user connects X.
-    Flips any pending TwitterMentionInvite rows for this handle to 'matched'.
-    """
     if not handle:
         return
 
@@ -971,11 +1019,6 @@ def _match_pending_mentions_for_handle(app, handle):
 
 
 def _match_mentions_against_connected_accounts(app, handles):
-    """
-    Runs in a background thread after a claim tracks new mentions.
-    Covers the case where the tagged friend already had X connected
-    BEFORE they got tagged — no need to wait for them to (re)connect.
-    """
     if not handles:
         return
 
@@ -1015,12 +1058,10 @@ def _match_mentions_against_connected_accounts(app, handles):
 
 
 def spawn_mention_match_for_handle(handle):
-    """Fire-and-forget — call this right after a successful X connect."""
     app_obj = current_app._get_current_object()
     Thread(target=_match_pending_mentions_for_handle, args=(app_obj, handle), daemon=True).start()
 
 
 def spawn_mention_match_for_new_tags(handles):
-    """Fire-and-forget — call this right after a claim commits new tracked mentions."""
     app_obj = current_app._get_current_object()
     Thread(target=_match_mentions_against_connected_accounts, args=(app_obj, handles), daemon=True).start()

@@ -5129,3 +5129,22 @@ background-color: var(--bg-app);
 
 
 .claim-limit-upgrade:hover { background-color:#f3b824d5 }
+
+
+.preview-description {
+  font-size: 14px;
+  color: #f0f0f0;
+  margin-bottom: 12px;
+
+  /* clamp to 2 lines */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  /* stop long strings with no spaces from pushing out */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

@@ -27,7 +27,7 @@ PAYSTACK_CURRENCY = (os.getenv("PAYSTACK_CURRENCY") or "USD").upper()
 PAYSTACK_BASE = "https://api.paystack.co"
 
 PLAN_PRICES = {
-    ("standard", "monthly"): ("Standard", 20, "monthly"),
+    ("standard", "monthly"): ("Standard", 6900,   "monthly"),
     ("standard", "yearly"):  ("Standard", 79200,  "annually"),
     ("plus", "monthly"):     ("Pro",      11000,  "monthly"),
     ("plus", "yearly"):      ("Pro",      126000, "annually"),

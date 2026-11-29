@@ -414,6 +414,7 @@ input[type="number"] { -moz-appearance: textfield; }
 .cv-plain::placeholder{color:var(--ph);}
 .cv-big{text-align:center;}
 .cv-big .b-amt{font-size:1.6rem;color:var(--green);}
+
 </style>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 
@@ -1083,20 +1084,19 @@ input[type="number"] { -moz-appearance: textfield; }
 </div>
  
 
-<div class="overlay" id="csOv" onclick="bgClose(event,'csOv')">
-  <div class="sheet"><div class="sheet-in">
-    <div class="handle"></div>
+<div class="overlay mob" id="csOv" onclick="bgClose(event,'csOv')">
+  <div class="sheet mob"><div class="sheet-in">
     <div class="suc">
-      <div class="suc-ring" style="--edge-hi:rgba(18,216,122,.7);--edge-lo:rgba(18,216,122,.15)">
+      <div class="suc-ring">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#12d87a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9"/>
           <path d="M12 7v5l3 3"/>
         </svg>
       </div>
-      <div class="suc-t">Coming Soon</div>
+      <div class="suc-t">Under Development</div>
       <div class="suc-s">
-        Converting your ZEC straight to your local bank account is on its way.<br>
-        Target launch: <b style="color:var(--txt)">November 30</b>
+        We're still working on Convert.<br>
+        More news on <b style="color:var(--txt)">December 5th</b>.
       </div>
       <button class="cta" style="background:linear-gradient(135deg,#12d87a,#0a9c58);color:#02150b" onclick="closeComingSoon()">Got it</button>
     </div>

@@ -633,6 +633,39 @@ def _expire_if_due(c):
         _dbg("checkout %s marked expired", c.id)
 
 
+# ----------------------------
+# GRANT WITHOUT SLUG
+# ----------------------------
+
+COMP_COMMUNITY_SLUGS = {"campus-voice"}
+
+
+def is_comp_community(community):
+    return community.slug in COMP_COMMUNITY_SLUGS
+
+
+def grant_without_payment(checkout_id):
+    c = CryptoCheckout.query.filter_by(id=checkout_id).with_for_update().first()
+    now = datetime.utcnow()
+
+    if (not c or c.purpose != "plan"
+            or c.status not in ("pending", "processing")
+            or now > c.expires_at):
+        db.session.rollback()
+        return db.session.get(CryptoCheckout, checkout_id)
+
+    c.charged_cents = 0         
+    c.tx_ref = f"comp-{c.id}"     
+
+    if not _mark_paid_and_fulfil(c, now):
+        db.session.commit()
+        _alert_admin(c, "free plan could not be applied")
+        return c
+
+    db.session.commit()
+    _dbg("checkout %s granted free (comp community)", c.id)
+    return c
+
 def _mark_paid_and_fulfil(c, now):
     try:
         fulfill_purchase(c)

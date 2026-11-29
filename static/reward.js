@@ -20,7 +20,8 @@ let nameReqId    = 0;
 let resolvedAddr = '';
 let resolvedName = '';
 
-// Runs after a successful 2FA code (used by Convert). Withdraw keeps its default behaviour.
+const CONVERT_LIVE = false;
+
 let tfaOnSuccess = null;
 
 function truncDecimals(n, dp) {
@@ -1901,12 +1902,12 @@ async function executeConvert() {
         bank_code:      L.bank.code,
         account_number: L.acct,
         account_name:   L.name || null,
-        rate:           L.rate          // the rate the user saw; server re-checks it
+        rate:           L.rate          
       })
     });
     const data = await res.json();
 
-    // rate moved while the user was on the confirm screen
+ 
     if (res.status === 409 && data.rate > 0) {
       const c = CV_COUNTRIES[L.country];
       L.rate    = Number(data.rate);
@@ -1977,7 +1978,7 @@ function openConvert() {
   cvCloseSelects();
   cvR('cvOv').classList.add('open');
 
-  cvSelectCountry(cvCountry);   // loads banks + rate for the current country, resets account state
+  cvSelectCountry(cvCountry);    
   cvStartRateRefresh();
 }
 
@@ -1990,8 +1991,9 @@ function closeConvert() {
   cvR('cvOv')?.classList.remove('open');
 }
 
-// the Convert button used to open "Coming soon" — take it over from here so the HTML stays untouched
+
 (function wireConvertButton() {
+  if (!CONVERT_LIVE) return;
   const trigger = document.querySelector('.act-ic.green')?.closest('.act');
   if (!trigger) return;
   trigger.removeAttribute('onclick');

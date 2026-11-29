@@ -236,15 +236,13 @@ Gleyo is live and processing real ZEC on mainnet, but it's currently in closed b
 - **Security audit** — the codebase has been tested extensively in production with real funds, but hasn't yet had an independent third-party review.
 - **Infrastructure redundancy** — Zakura and Nozy currently run on a single VPS without failover.
 - **Unified addresses only** — withdrawals currently require a Unified (u1...) shielded address, routed through Orchard. Legacy Sapling-only wallets (zs1...) aren't yet supported for receiving withdrawals; users on older wallets will need to upgrade to a Unified-address wallet.
-- **Twitter/X, TikTok, and webhook task verification** — GitHub, Discord, Telegram, YouTube, and link-visit task verification are fully live. Twitter/X verification is currently blocked by API access costs; TikTok requires video-based verification that's still in development; webhook-based task verification is also still under development.
+- **TikTok and webhook task verification** — GitHub, Discord, Telegram, YouTube, and link-visit task verification are fully live. TikTok requires video-based verification that's still in development; webhook-based task verification is also still under development.
 
 ---
 
 ## Future work
 
 * **Subscription billing** — Free, Standard, Pro, and Enterprise plans with card (Stripe) or wallet-balance payment, currently in development.
-
-* **Member rewards** — enable project owners to send direct ZEC tips to active community members from within the community chat to encourage participation and recognize contributions.
 
 * **Quest recommendations & AI insights** — introduce personalized quest suggestions and optional AI-assisted review tools to help surface relevant quests, summarize submissions, and assist moderators with reviewing community activity.
 

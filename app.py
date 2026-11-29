@@ -185,7 +185,7 @@ from backend.auth.billing_paystack import (
 
 from backend.billing.crypto_checkout import (
     create_checkout, verify_checkout, checkout_payload, get_zec_usd_rate,
-    poll_pending_checkouts, verify_for_button
+    poll_pending_checkouts, verify_for_button, grant_without_payment, is_comp_community
 )
 from backend.billing.crypto_models import CryptoCheckout
 from backend.communities.community_subscription_models import CommunitySubscription, EnterpriseRequest, CommunityPayment
@@ -12247,7 +12247,10 @@ def verify_plan_payment():
         return jsonify(error="Payment not found."), 404
 
     try:
-        c = verify_for_button(c.id)
+        if is_comp_community(community) and c.purpose == "plan":
+            c = grant_without_payment(c.id)    
+        else:
+            c = verify_for_button(c.id)       
     except Exception:
         logger.exception("verify-plan-payment failed for checkout %s", checkout_id)
         db.session.rollback()

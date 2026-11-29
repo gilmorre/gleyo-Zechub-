@@ -2925,32 +2925,45 @@ body.sidebar-open .topbar{
   border-radius: 50%;
 }
 
+.community-menu-btn {
+  position: relative;         
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  .community-menu-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    font-size: 22px;
-    background: #ffffff0a;
+.community-menu-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 0.75px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--edge-hi, rgba(255, 255, 255, 0.42)) 0%,
+    var(--edge-lo, rgba(255, 255, 255, 0.05)) 28%,
+    var(--edge-lo, rgba(255, 255, 255, 0.05)) 72%,
+    var(--edge-hi, rgba(255, 255, 255, 0.42)) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
 
-
-    border: 0.1px solid #cccccc57;
-
-    cursor: pointer;
-    border-radius: 10px;
-    color: white;
-    transition: transform 0.2s ease;
-  }
-
-  .community-menu-btn:hover {
-    transform: scale(1.1);
-
-
-  }
-
-
+.community-menu-btn:active {
+  background: rgba(255, 255, 255, 0.18);
+}
 
 
 /* Items inside Keyboard Dropdown */
@@ -4180,7 +4193,6 @@ select:-webkit-autofill {
 .numInputWrapper .arrowUp, .numInputWrapper .arrowDown {
   color: var(--text-main);
   background-color: #3b3b59!important;
-  
 }
 
 .numInputWrapper .arrowUp::after,

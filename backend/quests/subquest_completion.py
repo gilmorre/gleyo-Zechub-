@@ -10,7 +10,8 @@ class SubquestCompletion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
     # Link to subquest
-    subquest_id = db.Column(db.Integer, db.ForeignKey("subquest.id"), nullable=False)
+    subquest_id = db.Column(db.Integer, db.ForeignKey("subquest.id"), nullable=True)
+    quiz_id = db.Column(db.Integer, db.ForeignKey("quizzes.id"), nullable=True, index=True)
     subquest = db.relationship("Subquest", back_populates="completions")
     
     # Link to user
@@ -69,4 +70,3 @@ class SubquestCompletion(db.Model):
             return True 
     def __repr__(self):
         return f"<SubquestCompletion user={self.user_id} subquest={self.subquest_id} status={self.status}>"
-

@@ -20,6 +20,9 @@ let nameReqId    = 0;
 let resolvedAddr = '';
 let resolvedName = '';
 
+// Runs after a successful 2FA code (used by Convert). Withdraw keeps its default behaviour.
+let tfaOnSuccess = null;
+
 function truncDecimals(n, dp) {
   const s = Number(n).toFixed(8);
   const [whole, frac = ''] = s.split('.');
@@ -125,9 +128,11 @@ function setBalanceDisplay(bal) {
   const balEl   = document.getElementById('zecBalDisplay');
   const usdEl   = document.getElementById('zecUsdDisplay');
   const sheetEl = document.getElementById('sheetBal');
+  const cvBalEl = document.getElementById('cvBal');
   if (balEl)   balEl.innerHTML   = fmtZec(bal) + ' <em>ZEC</em>';
   if (usdEl)   usdEl.textContent = truncDecimals(bal * ZEC_PRICE_USD, 2);
   if (sheetEl) sheetEl.innerHTML = fmtZec(bal) + ' <em>ZEC</em>';
+  if (cvBalEl) cvBalEl.innerHTML = fmtZec(bal) + ' <em>ZEC</em>';
   updateWithdrawButton();
 }
 
@@ -337,7 +342,10 @@ function closeW() {
 }
 
 function bgClose(e, id) {
-  if (e.target === document.getElementById(id)) document.getElementById(id).classList.remove('open');
+  if (e.target !== document.getElementById(id)) return;
+  if (id === 'cvOv')  { closeConvert(); return; }
+  if (id === 'depOv') { closeDeposit(); return; }
+  document.getElementById(id).classList.remove('open');
 }
 
 function setMax() {
@@ -524,7 +532,7 @@ function doSend() {
   open2FA();
 }
 
-function prependPendingTx(amt, dest) {
+function prependPendingTx(amt, dest, remarkOverride) {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric'
@@ -538,7 +546,7 @@ function prependPendingTx(amt, dest) {
     amount: amt,
     token:  'ZEC',
     network: 'Zcash',
-    remark: `Withdrawal · ${dest.slice(0, 6)}…${dest.slice(-4)}`,
+    remark: remarkOverride || `Withdrawal · ${dest.slice(0, 6)}…${dest.slice(-4)}`,
     date:   dateStr
   };
 
@@ -639,10 +647,13 @@ function open2FA() {
   if (tfaEnabled) setTimeout(() => document.getElementById('otp0')?.focus(), 350);
 }
 
-function closeTFA() { document.getElementById('tfaOv').classList.remove('open'); }
+function closeTFA() {
+  tfaOnSuccess = null;
+  document.getElementById('tfaOv').classList.remove('open');
+}
 
 function goToSettings() {
-  closeTFA(); closeW();
+  closeTFA(); closeW(); closeConvert();
   let path = window.location.pathname + window.location.search;
   if (path.includes('/settings')) path = '/';
   sessionStorage.setItem('accountBackRoute', path);
@@ -717,7 +728,10 @@ async function autoVerify(code) {
 function handleOTPSuccess() {
   for (let i = 0; i < 6; i++) document.getElementById('otp' + i)?.classList.add('ok');
   setTimeout(() => {
+    const cb = tfaOnSuccess;
     closeTFA();
+    if (cb) { cb(); return; }   // e.g. Convert
+
     zecBalance = parseFloat((zecBalance - LAST_WITHDRAW).toFixed(8));
     setBalanceDisplay(zecBalance);
     const hb   = document.getElementById('txHashBox');
@@ -919,7 +933,9 @@ function showToast(msg, type) {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    ['wOv', 'txOv'].forEach(id => document.getElementById(id)?.classList.remove('open'));
+    ['wOv', 'txOv', 'csOv'].forEach(id => document.getElementById(id)?.classList.remove('open'));
+    if (document.getElementById('cvOv')?.classList.contains('open'))  closeConvert();
+    if (document.getElementById('depOv')?.classList.contains('open')) closeDeposit();
     closeTFA();
   }
 });
@@ -1412,12 +1428,575 @@ function closeComingSoon() {
   document.getElementById('csOv')?.classList.remove('open');
 }
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    ['wOv', 'txOv', 'csOv'].forEach(id => document.getElementById(id)?.classList.remove('open'));
-    closeTFA();
+
+/* ═══════════════════════════════════════════════════════════
+   CONVERT  (ZEC → local bank / mobile money)
+   ═══════════════════════════════════════════════════════════ */
+
+const CV_FEE = 0.03;
+
+/*
+  Per-country config. `bank` / `momo` hold the account-number rule used
+  depending on whether the selected payout provider is a bank or a mobile wallet.
+  Banks come from the backend as { code, name, type: 'bank' | 'mobile_money' }.
+*/
+const CV_COUNTRIES = {
+  NG: {
+    name: 'Nigeria', cur: 'NGN', curName: 'Naira', flag: '🇳🇬', locale: 'en-NG', dp: 2,
+    bank: { re: /^\d{10}$/, max: 10, ph: '10-digit account number', hint: 'Nigerian account numbers are exactly 10 digits' },
+    momo: { re: /^\d{10}$/, max: 10, ph: '10-digit account number', hint: 'Nigerian account numbers are exactly 10 digits' },
+  },
+  GH: {
+    name: 'Ghana', cur: 'GHS', curName: 'Cedi', flag: '🇬🇭', locale: 'en-GH', dp: 2,
+    bank: { re: /^\d{10,16}$/, max: 16, ph: 'Bank account number', hint: 'Ghana bank accounts are 10–16 digits' },
+    momo: { re: /^0\d{9}$/,    max: 10, ph: '0241234567', hint: 'Mobile money number: 10 digits starting with 0' },
+  },
+  ID: {
+    name: 'Indonesia', cur: 'IDR', curName: 'Rupiah', flag: '🇮🇩', locale: 'id-ID', dp: 0,
+    bank: { re: /^\d{8,16}$/,      max: 16, ph: 'Bank account number', hint: 'Indonesian bank accounts are 8–16 digits' },
+    momo: { re: /^0?8\d{8,12}$/,   max: 13, ph: '08123456789',         hint: 'E-wallet phone number, e.g. 08123456789' },
+  },
+  TG: {
+    name: 'Togo', cur: 'XOF', curName: 'CFA Franc', flag: '🇹🇬', locale: 'fr-TG', dp: 0,
+    bank: { re: /^\d{10,24}$/, max: 24, ph: 'Bank account number', hint: 'Togo bank accounts are 10–24 digits' },
+    momo: { re: /^\d{8}$/,     max: 8,  ph: '8-digit mobile number', hint: 'Togo mobile money numbers are 8 digits' },
+  },
+};
+const CV_ORDER = ['NG', 'GH', 'ID', 'TG'];
+
+let cvCountry   = 'NG';
+let cvBank      = null;            // { code, name, type }
+let cvBanksCache = {};             // { NG: [...], ... }
+let cvBanksReqId = 0;
+let cvRate      = 0;               // local currency per 1 ZEC
+let cvRateReqId = 0;
+let cvRateTimer = null;
+let cvAcctTimer = null;
+let cvAcctReqId = 0;
+let cvAcctState = 'idle';          // idle | checking | ok | unsupported | bad
+let cvAcctName  = '';
+let cvLocked    = null;            // snapshot shown on the confirm step
+let cvInited    = false;
+
+const cvR = id => document.getElementById(id);
+
+function cvFmtLocal(n, c) {
+  const cfg = c || CV_COUNTRIES[cvCountry];
+  try {
+    return new Intl.NumberFormat(cfg.locale, {
+      style: 'currency', currency: cfg.cur,
+      minimumFractionDigits: cfg.dp, maximumFractionDigits: cfg.dp
+    }).format(n);
+  } catch (_) {
+    return Number(n).toFixed(cfg.dp) + ' ' + cfg.cur;
   }
-});
+}
+
+// never promise more than we pay: floor to the currency's decimals
+function cvFloorLocal(n, dp) {
+  const m = Math.pow(10, dp);
+  return Math.floor(n * m + 1e-9) / m;
+}
+
+function cvRule() {
+  const c = CV_COUNTRIES[cvCountry];
+  return (cvBank && cvBank.type === 'mobile_money') ? c.momo : c.bank;
+}
+
+function cvNote(html, tone) {
+  const el = cvR('cvAcctErr');
+  if (!el) return;
+  if (!html) { el.innerHTML = ''; return; }
+  const color = tone === 'err' ? 'var(--red,#f05070)' : tone === 'ok' ? 'var(--green)' : 'var(--sub)';
+  el.innerHTML = `<span style="color:${color};font-size:11px">${html}</span>`;
+}
+
+function cvAcctReady() {
+  return cvAcctState === 'ok' || cvAcctState === 'unsupported';
+}
+
+/* ── dropdowns ── */
+function cvCloseSelects() {
+  ['cvCurSel', 'cvBankSel'].forEach(id => cvR(id)?.classList.remove('open'));
+  ['cvCurOpts', 'cvBankOpts'].forEach(id => cvR(id)?.classList.remove('open'));
+}
+
+function cvToggleSelect(selId, optsId) {
+  const sel = cvR(selId), opts = cvR(optsId);
+  if (!sel || !opts || sel.classList.contains('disabled')) return;
+  const willOpen = !opts.classList.contains('open');
+  cvCloseSelects();
+  if (willOpen) {
+    sel.classList.add('open'); opts.classList.add('open');
+    const s = opts.querySelector('.cv-search-in');
+    if (s) setTimeout(() => s.focus(), 30);
+  }
+}
+
+function cvBuildCurrencyOptions() {
+  const opts = cvR('cvCurOpts');
+  if (!opts) return;
+  opts.innerHTML = '';
+  CV_ORDER.forEach(code => {
+    const c = CV_COUNTRIES[code];
+    const div = document.createElement('div');
+    div.className = 'rp-option' + (code === cvCountry ? ' active' : '');
+    div.dataset.value = code;
+    div.textContent = `${c.flag}  ${c.cur} · ${c.curName}`;
+    div.addEventListener('click', e => {
+      e.stopPropagation();
+      cvSelectCountry(code);
+      cvCloseSelects();
+    });
+    opts.appendChild(div);
+  });
+}
+
+function cvRenderBankList(filter) {
+  const list = cvR('cvBankOpts')?.querySelector('.cv-bank-list');
+  if (!list) return;
+  const banks = cvBanksCache[cvCountry] || [];
+  const q = (filter || '').trim().toLowerCase();
+  const shown = q ? banks.filter(b => b.name.toLowerCase().includes(q)) : banks;
+  list.innerHTML = '';
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'rp-option';
+    empty.style.cursor = 'default';
+    empty.textContent = banks.length ? 'No match' : 'No banks available';
+    list.appendChild(empty);
+    return;
+  }
+  shown.forEach(b => {
+    const div = document.createElement('div');
+    div.className = 'rp-option' + (cvBank && cvBank.code === b.code ? ' active' : '');
+    div.textContent = b.name + (b.type === 'mobile_money' ? ' · Mobile money' : '');
+    div.addEventListener('click', e => {
+      e.stopPropagation();
+      cvSelectBank(b);
+      cvCloseSelects();
+    });
+    list.appendChild(div);
+  });
+}
+
+function cvBuildBankOptions() {
+  const opts = cvR('cvBankOpts');
+  if (!opts) return;
+  opts.innerHTML = `
+    <div style="padding:8px;position:sticky;top:0;z-index:2;background:var(--card-bg-glassy);backdrop-filter:blur(18px)">
+      <input class="cv-plain cv-search-in" type="text" placeholder="Search bank…" autocomplete="off" style="padding:9px 12px;font-size:.8rem"/>
+    </div>
+    <div class="cv-bank-list"></div>`;
+  const input = opts.querySelector('.cv-search-in');
+  input.addEventListener('click', e => e.stopPropagation());
+  input.addEventListener('input', () => cvRenderBankList(input.value));
+  cvRenderBankList('');
+}
+
+/* ── country / bank selection ── */
+function cvSelectCountry(code) {
+  if (!CV_COUNTRIES[code]) return;
+  cvCountry = code;
+  const c = CV_COUNTRIES[code];
+
+  cvR('cvCurLabel').textContent = `${c.flag}  ${c.cur} · ${c.curName}`;
+  cvR('cvCurOpts')?.querySelectorAll('.rp-option').forEach(o => o.classList.toggle('active', o.dataset.value === code));
+
+  // reset bank + account for the new country
+  cvBank = null;
+  cvR('cvBankLabel').textContent = 'Loading banks…';
+  cvR('cvBankSel').classList.add('disabled');
+  cvR('cvAcct').value = '';
+  cvApplyAcctRule();
+  cvResetResolve();
+  cvNote('');
+
+  cvLoadBanks();
+  cvFetchRate();
+}
+
+async function cvLoadBanks() {
+  const code  = cvCountry;
+  const myId  = ++cvBanksReqId;
+  const label = cvR('cvBankLabel');
+
+  if (cvBanksCache[code]) {
+    cvBuildBankOptions();
+    cvR('cvBankSel').classList.remove('disabled');
+    label.textContent = 'Select bank';
+    cvRecalc();
+    return;
+  }
+
+  try {
+    const res  = await fetch(`/api/wallet/zec/convert/banks?country=${code}`);
+    const data = await res.json();
+    if (myId !== cvBanksReqId) return;
+    if (!res.ok || !Array.isArray(data.banks) || !data.banks.length) throw new Error('no banks');
+    cvBanksCache[code] = data.banks;
+    cvBuildBankOptions();
+    cvR('cvBankSel').classList.remove('disabled');
+    label.textContent = 'Select bank';
+  } catch (_) {
+    if (myId !== cvBanksReqId) return;
+    label.textContent = 'Could not load banks';
+    showToast(`Couldn't load ${CV_COUNTRIES[code].name} banks — try again`, 'error');
+  }
+  cvRecalc();
+}
+
+function cvSelectBank(bank) {
+  cvBank = bank;
+  cvR('cvBankLabel').textContent = bank.name;
+  cvR('cvBankOpts')?.querySelectorAll('.rp-option').forEach(o => o.classList.remove('active'));
+  cvRenderBankList(cvR('cvBankOpts')?.querySelector('.cv-search-in')?.value || '');
+  cvApplyAcctRule();
+  cvOnAcctInput();   // re-validate whatever is already typed under the new rule
+}
+
+// updates label / placeholder / maxlength on the account field for the current bank type
+function cvApplyAcctRule() {
+  const rule  = cvRule();
+  const input = cvR('cvAcct');
+  if (!input) return;
+  input.maxLength   = rule.max;
+  input.placeholder = rule.ph;
+  const lbl = input.closest('.ig')?.querySelector('.il');
+  if (lbl) lbl.textContent = (cvBank && cvBank.type === 'mobile_money') ? 'Mobile money number' : 'Account number';
+}
+
+/* ── account name lookup ── */
+function cvResetResolve() {
+  clearTimeout(cvAcctTimer);
+  cvAcctReqId++;
+  cvAcctState = 'idle';
+  cvAcctName  = '';
+  const box = cvR('cvResolved');
+  if (box) box.style.display = 'none';
+  const nm = cvR('cvResolvedName');
+  if (nm) nm.textContent = '—';
+}
+
+function cvOnAcctInput() {
+  const el   = cvR('cvAcct');
+  const rule = cvRule();
+  if (!el) return;
+
+  const digits = el.value.replace(/\D/g, '').slice(0, rule.max);
+  if (el.value !== digits) el.value = digits;
+
+  cvResetResolve();
+
+  if (!digits) { cvNote(''); cvRecalc(); return; }
+
+  if (!rule.re.test(digits)) {
+    cvNote(rule.hint, 'sub');
+    cvAcctState = 'bad';
+    cvRecalc();
+    return;
+  }
+
+  if (!cvBank) {
+    cvNote('Select a bank to verify this account', 'sub');
+    cvRecalc();
+    return;
+  }
+
+  cvAcctState = 'checking';
+  showAddrSpinner(cvR, 'cvAcctErr', 'Verifying account…');
+  cvRecalc();
+  cvAcctTimer = setTimeout(cvResolveAccount, 500);
+}
+
+async function cvResolveAccount() {
+  const myId   = ++cvAcctReqId;
+  const acct   = cvR('cvAcct').value;
+  const bank   = cvBank;
+  const country = cvCountry;
+  if (!bank) return;
+
+  try {
+    const res  = await fetch('/api/wallet/zec/convert/resolve-account', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body:    JSON.stringify({ country, bank_code: bank.code, account_number: acct })
+    });
+    const data = await res.json();
+    if (myId !== cvAcctReqId) return;
+
+    if (res.ok && data.valid && data.account_name) {
+      cvAcctState = 'ok';
+      cvAcctName  = data.account_name;
+      cvR('cvResolvedName').textContent = cvAcctName;
+      cvR('cvResolved').style.display = '';
+      cvNote('');
+    } else if (res.ok && data.unsupported) {
+      // provider can't return a name for this bank — let them continue but warn
+      cvAcctState = 'unsupported';
+      cvNote("Name check isn't available for this provider — double-check the number before confirming", 'sub');
+    } else {
+      cvAcctState = 'bad';
+      cvNote(data.error || 'Account not found — check the number and bank', 'err');
+    }
+  } catch (_) {
+    if (myId !== cvAcctReqId) return;
+    cvAcctState = 'bad';
+    cvNote('Could not verify account — check your connection', 'err');
+  }
+  cvRecalc();
+}
+
+/* ── rate ── */
+async function cvFetchRate() {
+  const myId = ++cvRateReqId;
+  const c    = CV_COUNTRIES[cvCountry];
+  const el   = cvR('cvRate');
+  if (el && !cvRate) el.textContent = 'Loading…';
+  cvRate = 0;
+
+  try {
+    const res  = await fetch(`/api/wallet/zec/convert/rate?currency=${c.cur}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (myId !== cvRateReqId) return;
+    if (!res.ok || !(data.rate > 0)) throw new Error('bad rate');
+    cvRate = Number(data.rate);
+    if (el) el.textContent = `1 ZEC ≈ ${cvFmtLocal(cvRate, c)}`;
+  } catch (_) {
+    if (myId !== cvRateReqId) return;
+    if (el) el.textContent = 'Unavailable';
+  }
+  cvRecalc();
+}
+
+function cvStartRateRefresh() {
+  clearInterval(cvRateTimer);
+  cvRateTimer = setInterval(() => {
+    // rate is frozen once the user is on the confirm step
+    if (cvR('cv1') && cvR('cv1').style.display !== 'none') cvFetchRate();
+  }, 30000);
+}
+
+/* ── amount + valuation ── */
+function cvRecalc() {
+  const amt = parseFloat(cvR('cvAmt')?.value) || 0;
+  const c   = CV_COUNTRIES[cvCountry];
+
+  const errEl = cvR('cvErr'), hint = cvR('cvHint');
+  if (errEl) errEl.textContent = '';
+  ['cvFee', 'cvNet', 'cvRcv'].forEach(id => { if (cvR(id)) cvR(id).textContent = '—'; });
+
+  if (hint) {
+    if (amt <= 0) {
+      hint.textContent = 'Balance: ' + fmtZec(zecBalance) + ' ZEC';
+      hint.className = 'bal-remain';
+    } else if (amt > zecBalance) {
+      hint.textContent = 'Insufficient balance';
+      hint.className = 'bal-remain danger';
+    } else {
+      hint.textContent = 'Remaining: ' + fmtZec(zecBalance - amt) + ' ZEC';
+      hint.className = 'bal-remain' + ((zecBalance - amt) < ZEC_MIN ? ' warn' : '');
+    }
+  }
+
+  let amountOk = false;
+  if (amt > 0) {
+    if (amt < ZEC_MIN)            { if (errEl) errEl.textContent = `Minimum is ${ZEC_MIN} ZEC (~$1)`; }
+    else if (amt > zecBalance)    { if (errEl) errEl.textContent = 'Amount exceeds available balance'; }
+    else amountOk = true;
+  }
+
+  if (amountOk) {
+    const fee = parseFloat((amt * CV_FEE).toFixed(8));
+    const net = parseFloat((amt - fee).toFixed(8));
+    cvR('cvFee').textContent = fmtZec(fee) + ' ZEC';
+    cvR('cvNet').textContent = fmtZec(net) + ' ZEC';
+    if (cvRate > 0) {
+      cvR('cvRcv').textContent = cvFmtLocal(cvFloorLocal(net * cvRate, c.dp), c);
+    }
+  }
+
+  const next = cvR('cvNext');
+  if (next) next.disabled = !(amountOk && cvRate > 0 && cvBank && cvAcctReady());
+}
+
+function cvSetMax() {
+  if (zecBalance <= 0) return;
+  cvR('cvAmt').value = parseFloat(zecBalance.toFixed(8));
+  cvRecalc();
+}
+
+/* ── steps ── */
+function cvFillConfirm() {
+  const L = cvLocked;
+  const c = CV_COUNTRIES[L.country];
+  cvR('cvcRcv').textContent  = cvFmtLocal(L.receive, c);
+  cvR('cvcAmt').textContent  = fmtZec(L.amt) + ' ZEC';
+  cvR('cvcRate').textContent = `1 ZEC = ${cvFmtLocal(L.rate, c)}`;
+  cvR('cvcFee').textContent  = fmtZec(L.fee) + ' ZEC';
+  cvR('cvcBank').textContent = L.bank.name;
+  cvR('cvcAcct').textContent = L.acct;
+  cvR('cvcNameRow').style.display = L.name ? '' : 'none';
+  cvR('cvcName').textContent = L.name || '—';
+}
+
+function cvToStep2() {
+  if (cvR('cvNext')?.disabled) return;
+  const amt = parseFloat(cvR('cvAmt').value) || 0;
+  const c   = CV_COUNTRIES[cvCountry];
+  const fee = parseFloat((amt * CV_FEE).toFixed(8));
+  const net = parseFloat((amt - fee).toFixed(8));
+
+  cvLocked = {
+    amt, fee, net,
+    country: cvCountry,
+    cur: c.cur,
+    rate: cvRate,
+    receive: cvFloorLocal(net * cvRate, c.dp),
+    bank: cvBank,
+    acct: cvR('cvAcct').value,
+    name: cvAcctState === 'ok' ? cvAcctName : ''
+  };
+
+  cvR('cvSubmitErr').textContent = '';
+  cvFillConfirm();
+  cvR('cv1').style.display = 'none';
+  cvR('cv2').style.display = '';
+}
+
+function cvToStep1() {
+  cvR('cv2').style.display = 'none';
+  cvR('cv1').style.display = '';
+  cvFetchRate();
+}
+
+function cvConfirmClick() {
+  if (!cvLocked) return;
+  if (!tfaEnabled) { goToSettings(); return; }
+  tfaOnSuccess = executeConvert;
+  open2FA();
+}
+
+async function executeConvert() {
+  const L   = cvLocked;
+  const btn = cvR('cvGo');
+  if (!L || !btn) return;
+
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="animation:zec-spin 0.8s linear infinite;flex-shrink:0">
+      <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="16 8" stroke-linecap="round"/>
+    </svg> Submitting…`;
+  cvR('cvSubmitErr').textContent = '';
+
+  try {
+    const res = await fetch('/api/wallet/zec/convert/create', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body:    JSON.stringify({
+        amount:         L.amt,
+        country:        L.country,
+        currency:       L.cur,
+        bank_code:      L.bank.code,
+        account_number: L.acct,
+        account_name:   L.name || null,
+        rate:           L.rate          // the rate the user saw; server re-checks it
+      })
+    });
+    const data = await res.json();
+
+    // rate moved while the user was on the confirm screen
+    if (res.status === 409 && data.rate > 0) {
+      const c = CV_COUNTRIES[L.country];
+      L.rate    = Number(data.rate);
+      L.receive = cvFloorLocal(L.net * L.rate, c.dp);
+      cvFillConfirm();
+      cvR('cvSubmitErr').textContent = 'The rate just updated — review the new amount and confirm again.';
+      btn.disabled = false; btn.innerHTML = original;
+      return;
+    }
+
+    if (!res.ok) {
+      cvR('cvSubmitErr').textContent = data.error || 'Conversion failed';
+      btn.disabled = false; btn.innerHTML = original;
+      return;
+    }
+
+    zecBalance = parseFloat((zecBalance - L.amt).toFixed(8));
+    setBalanceDisplay(zecBalance);
+    prependPendingTx(L.amt, '', `Convert · ${L.cur} · ${L.bank.name} ····${L.acct.slice(-4)}`);
+
+    btn.disabled = false; btn.innerHTML = original;
+    cvR('cv2').style.display = 'none';
+    cvR('cv3').style.display = '';
+  } catch (_) {
+    cvR('cvSubmitErr').textContent = 'Network error — conversion not sent';
+    btn.disabled = false; btn.innerHTML = original;
+  }
+}
+
+/* ── open / close ── */
+function cvInit() {
+  if (cvInited) return;
+  cvInited = true;
+
+  cvR('cvCurSel')?.addEventListener('click', () => cvToggleSelect('cvCurSel', 'cvCurOpts'));
+  cvR('cvBankSel')?.addEventListener('click', () => cvToggleSelect('cvBankSel', 'cvBankOpts'));
+  document.addEventListener('click', e => {
+    const inside = ['cvCurSel', 'cvCurOpts', 'cvBankSel', 'cvBankOpts']
+      .some(id => cvR(id)?.contains(e.target));
+    if (!inside) cvCloseSelects();
+  });
+
+  cvR('cvAmt')?.addEventListener('input', cvRecalc);
+  cvR('cvMax')?.addEventListener('click', cvSetMax);
+  cvR('cvAcct')?.addEventListener('input', cvOnAcctInput);
+  cvR('cvNext')?.addEventListener('click', cvToStep2);
+  cvR('cvBack')?.addEventListener('click', cvToStep1);
+  cvR('cvGo')?.addEventListener('click', cvConfirmClick);
+  cvR('cvDone')?.addEventListener('click', () => { closeConvert(); loadTransactions(); });
+
+  cvBuildCurrencyOptions();
+}
+
+function openConvert() {
+  if (zecBalance <= 0) {
+    showToast("You don't have any funds to convert.", 'error');
+    return;
+  }
+  cvInit();
+
+  ['cv1', 'cv2', 'cv3'].forEach((id, i) => { cvR(id).style.display = i === 0 ? '' : 'none'; });
+  cvR('cvAmt').value = '';
+  cvR('cvAcct').value = '';
+  cvR('cvSubmitErr').textContent = '';
+  cvR('cvBal').innerHTML = fmtZec(zecBalance) + ' <em>ZEC</em>';
+  cvLocked = null;
+  cvRate = 0;
+  cvCloseSelects();
+  cvR('cvOv').classList.add('open');
+
+  cvSelectCountry(cvCountry);   // loads banks + rate for the current country, resets account state
+  cvStartRateRefresh();
+}
+
+function closeConvert() {
+  clearInterval(cvRateTimer);
+  clearTimeout(cvAcctTimer);
+  cvAcctReqId++;
+  cvRateReqId++;
+  cvCloseSelects();
+  cvR('cvOv')?.classList.remove('open');
+}
+
+// the Convert button used to open "Coming soon" — take it over from here so the HTML stays untouched
+(function wireConvertButton() {
+  const trigger = document.querySelector('.act-ic.green')?.closest('.act');
+  if (!trigger) return;
+  trigger.removeAttribute('onclick');
+  trigger.addEventListener('click', openConvert);
+})();
 
 setupOTPInputs();
 
@@ -1427,6 +2006,7 @@ Object.assign(window, {
   openDeposit, closeDeposit, generateDeposit, copyDepositAddress, copyDepositMemo, shareDeposit, checkDepositPayment,
   setDestMode, onNameInput,
   openComingSoon, closeComingSoon,
+  openConvert, closeConvert,
 });
 
 ensureQrLib().catch(() => {

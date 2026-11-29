@@ -15,6 +15,10 @@ from backend.quests.sub_quest_models import Subquest
 from backend.quests.subquest_completion import SubquestCompletion
 from backend.quests.quest_models import Quest
 
+import pytz
+from apscheduler.schedulers.background import BackgroundScheduler
+
+scheduler = BackgroundScheduler(timezone=pytz.utc)
 
 def get_app():
     from app import app

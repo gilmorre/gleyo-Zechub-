@@ -28,7 +28,6 @@ class CommunityChannel(db.Model):
         nullable=True
     )
 
-
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id", ondelete="SET NULL"),
@@ -37,6 +36,13 @@ class CommunityChannel(db.Model):
 
     name = db.Column(db.String(100), nullable=False)
     topic = db.Column(db.String(255), nullable=True)
+
+    channel_type = db.Column(
+        db.String(20),
+        nullable=False,
+        default="text",
+        server_default="text"
+    )
 
     is_private = db.Column(db.Boolean, default=False)
     is_quest_alert = db.Column(db.Boolean, default=False)
@@ -52,6 +58,13 @@ class CommunityChannel(db.Model):
         onupdate=datetime.utcnow
     )
 
+    deleted_at = db.Column(db.DateTime, nullable=True, index=True)
+    deleted_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
     community = db.relationship("Community", backref="channels")
 
     category = db.relationship(
@@ -59,7 +72,8 @@ class CommunityChannel(db.Model):
         back_populates="channels"
     )
 
-    created_by = db.relationship("Users")
+    created_by = db.relationship("Users", foreign_keys=[created_by_id])
+    deleted_by = db.relationship("Users", foreign_keys=[deleted_by_id])
 
     messages = db.relationship(
         "CommunityMessage",
@@ -69,7 +83,6 @@ class CommunityChannel(db.Model):
 
     def __repr__(self):
         return f"<CommunityChannel {self.name}>"
-
 
 
 

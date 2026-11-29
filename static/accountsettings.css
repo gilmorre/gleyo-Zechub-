@@ -172,7 +172,7 @@ h1, h2, h3, h4 {
 
 @media (max-width: 757px) {
   .passcode-modal {
-    background: radial-gradient(circle at 30% 20%, #151528 0%, #0b0b12 60%);
+    background: radial-gradient(circle at 30% 20%, #1515283c 0%, #0b0b1226 60%);
   }
 }
 
@@ -2190,55 +2190,22 @@ body.swipe-locked {
   100% { transform: scale(1); opacity: 1; }
 }
 
+@media (min-width: 500px) {
+  .card-pro {
+    border: 0.9px solid var(--border-lighter);
+  }
+}
+
 @media (max-width: 500px) {
   .card-pro {
     width: 100%;
-    height: 100svh;
-    border-radius: 0 !important;
-    border: none;
+    height: 90dvh;
+    border: none !important;
     box-shadow: none;
     max-height: 100svh !important;
     padding: max(env(safe-area-inset-top, 16px), 20px) 22px max(env(safe-area-inset-bottom, 16px), 16px);
     justify-content: space-evenly;
   }
-
-  #loginScreen {
-    --key-size: clamp(58px, 9vh, 72px);
-    --key-gap-x: 18px;
-    --key-gap-y: 12px;
-    justify-content: space-evenly;
-    height: 100%;
-  }
-
-  .screen .avatar { width: 54px; height: 54px; margin-bottom: 0; }
-  .screen .avatar svg { width: 26px; height: 26px; }
-  .greeting { font-size: 11px; margin-bottom: 0; }
-  .title { font-size: 24px; margin-bottom: 0; }
-  .subtitle { font-size: 13px; margin-bottom: 0; }
-  .attempts { margin-bottom: 0; }
-  .dots { gap: 16px; margin-bottom: 0; }
-  .dot { width: 14px; height: 14px; }
-  .key-num { font-size: 24px; }
-  .key-letters { font-size: 8px; }
-  .forgot { margin-top: 0; font-size: 12px; }
-
-  #forgotScreen,
-  #emailScreen,
-  #twoFAScreen,
-  #supportScreen {
-    justify-content: flex-start;
-    padding-top: 10px;
-    overflow-y: auto;
-    height: 100%;
-  }
-
-  .screen-icon { width: 54px; height: 54px; margin-bottom: 12px; }
-  .screen-title { font-size: 22px; }
-  .screen-sub { font-size: 13px; margin-bottom: 14px; }
-  .opt-row { padding: 11px 13px; }
-  .opt-ico { width: 34px; height: 34px; }
-  .otp-box { height: 48px; font-size: 18px; }
-  #successScreen { justify-content: center; gap: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

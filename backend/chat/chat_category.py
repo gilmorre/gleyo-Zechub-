@@ -2,6 +2,7 @@ from backend.utils.instance import db
 from datetime import datetime
 import uuid
 
+
 class CommunityCategory(db.Model):
     __tablename__ = "community_categories"
 
@@ -20,7 +21,6 @@ class CommunityCategory(db.Model):
         nullable=False
     )
 
-    
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id", ondelete="SET NULL"),
@@ -32,10 +32,17 @@ class CommunityCategory(db.Model):
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    deleted_at = db.Column(db.DateTime, nullable=True, index=True)
+    deleted_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True
+    )
 
     community = db.relationship("Community", backref="categories")
 
-    created_by = db.relationship("Users")
+    created_by = db.relationship("Users", foreign_keys=[created_by_id])
+    deleted_by = db.relationship("Users", foreign_keys=[deleted_by_id])
 
     channels = db.relationship(
         "CommunityChannel",

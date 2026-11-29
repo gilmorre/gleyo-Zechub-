@@ -6,7 +6,9 @@ class TaskAttemptHistory(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
-    task_id = db.Column(db.Integer, db.ForeignKey("task.id"), nullable=False)
+    task_id = db.Column(db.Integer, db.ForeignKey("task.id"), nullable=True)
+    quiz_id = db.Column(db.Integer, db.ForeignKey("quizzes.id"), nullable=True, index=True)
+    quiz_question_id = db.Column(db.Integer, db.ForeignKey("quiz_questions.id"), nullable=True, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
     # Optional: link to subquest run (so you can group attempts by attempt session)

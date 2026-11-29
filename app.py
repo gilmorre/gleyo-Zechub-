@@ -1,3 +1,8 @@
+import eventlet
+ 
+eventlet.monkey_patch()
+
+
 # ─────────────────────────────────────────────────────────────
 # STDLIB
 # ─────────────────────────────────────────────────────────────
@@ -41,9 +46,9 @@ from operator import gt, ge, lt, le, eq, ne
 from tempfile import NamedTemporaryFile
 from email.message import EmailMessage
 from email.mime.text import MIMEText
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timedelta, timezone, date, UTC
 from collections import Counter, defaultdict
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urlparse, urljoin, unquote
 from threading import Lock
 warnings.filterwarnings("ignore", category=UserWarning, module="flask_admin.contrib")
 
@@ -147,6 +152,7 @@ from backend.utils.utils import (
 from backend.notifications.notifications import increment_review_notification
 from backend.utils.scheduler import check_and_update_invite_status
 from backend.quests.check_analytics import generate_all_insights
+from backend.chat.quiz_models import Quiz, QuizQuestion, utcnow, as_utc, QuizAnswer, quiz_read_seconds, QuizReport
 from backend.auth.export import export_bp
 from backend.auth.skills_routes import skills_bp
 from backend.quests.invite_validation import invited_user_is_valid
@@ -202,6 +208,7 @@ from backend.auth.entitlements import (
 )
 from backend.promotions.twitter_promotion_models import TwitterPromotionRequest
 from backend.communities.community_twitter_bp import community_twitter_bp
+from backend.auth.convert_bp import convert_bp
 from backend.payments.wallet import ZecWithdrawalQueue
 from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment
 from backend.utils.off_ramp_to_zec import verify_evm_payment
@@ -224,7 +231,7 @@ from backend.utils.zec_worker import start_zec_worker, enqueue_zec_withdrawal
 # ─────────────────────────────────────────────────────────────
 from backend.models.models import Users, UserTwoFactor, PasswordResetToken, UserTransaction, UserBalance, UserSkill
 from backend.communities.community_models import (
-    Community, CommunityInteractionSettings, AIConversation,
+    Community, CommunityInteractionSettings, AIConversation, SendClaim,
     CommunityClaimUsage, CommunityWallet, CommunityWalletTransaction,
     EarlyAccessApplication, ProWaitlist, SprintUserXP, CommunityUserXP, CommunityCountry,
     CommunityInviteUsage, ReviewNotification, InboxNotification, AdminXPAction
@@ -313,9 +320,7 @@ def human_readable_number(n):
     else:
         return str(n)
 
-scheduler = BackgroundScheduler(timezone=pytz.utc)
-
-
+from backend.utils.scheduler import scheduler
 
 app = Flask(__name__)
 
@@ -326,9 +331,6 @@ limiter = Limiter(
 
 limiter.init_app(app)
  
-
- 
-
 
 app.secret_key = os.getenv("SECRET_KEY")
 
@@ -425,6 +427,7 @@ executor = ThreadPoolExecutor(max_workers=10)
 app.register_blueprint(skills_bp)
 app.register_blueprint(bp_discord_bot)
 app.register_blueprint(twitter_bp)
+app.register_blueprint(convert_bp)
 app.register_blueprint(telegram_bp)
 app.register_blueprint(youtube_bp)
 app.register_blueprint(discord_bp)
@@ -8788,197 +8791,6 @@ def inject_global_socket(response):
  
 
 
-def socket_login_required(f):
-    """
-    Decorator for Socket.IO events to ensure:
-    - User is logged in
-    - User is an admin in the community
-    - User is not banned
-    Handles string args (like disconnect events) safely.
-    """
-    @wraps(f)
-    def wrapped(*args, **kwargs):
-        # Prevent crash if the first arg is not a dict
-        data = args[0] if args else {}
-        if not isinstance(data, dict):
-            data = {}
-
-        community_id = data.get("community_id")
-
-        # Authenticated user check
-        if not current_user.is_authenticated:
-            print(f"❌ Unauthorized SID {request.sid} (not logged in)")
-            return
-
- 
-
-        # Role check
-        if not has_role(current_user.id, community_id, "admin"):
-            print(f"🚫 SID {request.sid} is not admin in community {community_id}")
-            return
-
-        # Ban check
-        if check_banned(current_user.id, community_id):
-            print(f"🚫 SID {request.sid} is banned in community {community_id}")
-            return
-
-        return f(*args, **kwargs)
-    return wrapped
-
-
-
-@socketio.on("join")
-@socket_login_required
-def handle_join(data):
-    community_id = data.get("community_id")
-    if not community_id:
-        return
-
-    sid = request.sid
-    join_room(f"chat_{community_id}")
-    community_sockets.setdefault(community_id, set()).add(sid)
-
-    print(f"🔹 SID {sid} joined community {community_id}")
-    print(f"Current SIDs in community {community_id}: {community_sockets[community_id]}")
-
-    # --- mark online and emit immediately after DB commit ---
-    status = CommunityOnlineStatus.query.filter_by(community_id=community_id).first()
-    if not status:
-        status = CommunityOnlineStatus(
-            community_id=community_id,
-            is_online=True,
-            last_seen=datetime.utcnow()
-        )
-        db.session.add(status)
-    else:
-        status.is_online = True
-        status.last_seen = datetime.utcnow()
-
-    db.session.commit()
-    CommunityRequestMessage.query.filter_by(recipient_community_id=community_id).update({"recipient_online": True})
-    db.session.commit()
-    
-    # Emit after DB commit
-    emit_to_all_online(
-        "online_status",
-        {"community_id": community_id, "status": "online"}
-    )
-
-    print(f"📡 Emitted online_status for community {community_id}")
-
-@socketio.on("leave")
-def handle_leave(data):
-    community_id = data.get("community_id")
-    if not community_id:
-        return
-
-    sid = request.sid
-    leave_room(f"chat_{community_id}")
-    sids = community_sockets.get(community_id, set())
-    sids.discard(sid)
-
-    print(f"🔸 SID {sid} left community {community_id}")
-    print(f"Remaining SIDs in community {community_id}: {sids}")
-
-    if len(sids) == 0:
-        status = CommunityOnlineStatus.query.filter_by(community_id=community_id).first()
-        if status:
-            status.is_online = False
-            status.last_seen = datetime.utcnow()
-            db.session.commit()
-
-            formatted_last_seen = status.last_seen.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-            # 🟡 DEBUG LOGS
-            print(f"🕒 [LEAVE] Backend last_seen (raw): {status.last_seen}")
-            print(f"🕒 [LEAVE] Backend last_seen (formatted): {formatted_last_seen}")
-
-            emit_to_all_online(
-                "offline_status",
-                {
-                    "community_id": community_id,
-                    "status": "offline",
-                    "last_seen": formatted_last_seen
-                }
-            )
-
-            print(f"📡 Emitted offline_status for community {community_id}")
-
-
-
-
-@socketio.on("disconnect")
-def handle_disconnect():
-    global active_views, community_sockets
-
-    sid = request.sid
-    print(f"❌ SID {sid} disconnected")
-
-    # -------------------------
-    # USER ONLINE TRACKING
-    # -------------------------
-    if current_user.is_authenticated:
-        user_id = current_user.id
-
-        online_users.discard(user_id)
-        user_sid_map.pop(user_id, None)
-
-        print("🔴 USER OFFLINE", user_id)
-
-    # -------------------------
-    # COMMUNITY SOCKET TRACKING
-    # -------------------------
-    leaving_communities = []
-
-    for community_id, sids in list(community_sockets.items()):
-        if sid in sids:
-            sids.discard(sid)
-            print(f"🔸 SID {sid} removed from community {community_id}")
-            broadcast_online_count(community_id)
-
-            if len(sids) == 0:
-                leaving_communities.append(community_id)
-                leave_room(f"chat_{community_id}")
-
-                status = CommunityOnlineStatus.query.filter_by(
-                    community_id=community_id
-                ).first()
-
-                if status:
-                    status.is_online = False
-                    status.last_seen = datetime.utcnow()
-                    db.session.commit()
-
-                    emit_to_all_online(
-                        "offline_status",
-                        {
-                            "community_id": community_id,
-                            "status": "offline",
-                            "last_seen": status.last_seen.strftime("%Y-%m-%dT%H:%M:%SZ")
-                        }
-                    )
-
-                    print(f"📡 Emitted offline_status for community {community_id}")
-
-    # -------------------------
-    # ACTIVE VIEWS CLEANUP
-    # -------------------------
-    for community_id in leaving_communities:
-        forward = active_views.pop(community_id, None)
-
-        if forward:
-            print(f"🧹 Emit disconnect: {community_id} → {forward}")
-
-            emit("disconnect_badge", {
-                "communityA": community_id,
-                "communityB": forward,
-                "mutual": False
-            }, broadcast=True)
-
-    print("📘 Remaining Active Views after disconnect:", active_views)
-    print("---------------------------------------------------")
-
-
 
 @app.route("/send_request", methods=["POST"])
 @login_required
@@ -10153,10 +9965,16 @@ def reviews_feed(community_slug):
 
     reviews = (
         SubquestCompletion.query
-        .join(Subquest, Subquest.id == SubquestCompletion.subquest_id)
-        .join(Quest, Quest.id == Subquest.quest_id)
+        .outerjoin(Subquest, Subquest.id == SubquestCompletion.subquest_id)
+        .outerjoin(Quest, Quest.id == Subquest.quest_id)
+        .outerjoin(Quiz, Quiz.id == SubquestCompletion.quiz_id)
         .join(Users, Users.id == SubquestCompletion.user_id)
-        .filter(Quest.community_id == community.id)
+        .filter(
+            or_(
+                Quest.community_id == community.id,
+                Quiz.community_id == community.id,
+            )
+        )
         .order_by(SubquestCompletion.started_at.desc())
         .all()
     )
@@ -10164,19 +9982,20 @@ def reviews_feed(community_slug):
     result = []
 
     for r in reviews:
+        is_live_quiz = r.subquest_id is None
+
         result.append({
-            "completion_id": r.id,  
-            "subquest_name": r.subquest.name,
+            "completion_id": r.id,
+            "subquest_name": "Live quiz" if is_live_quiz else r.subquest.name,
             "username": r.user.username,
             "profile_pic": r.user.profile_pic,
             "time_ago": format_time_ago(r.started_at),
             "time_filter": r.started_at.isoformat() if r.started_at else None,
-            "status": r.status
+            "status": r.status,
+            "is_live_quiz": is_live_quiz,
         })
 
     return jsonify(result), 200
-
-
 
 
 @app.route("/save_userinfo_state", methods=["POST"])
@@ -10415,33 +10234,27 @@ def fmt_zec(d):
 @login_required
 @community_not_deleted()
 def api_single_review(community_slug, completion_id):
-
-    # ===============================
-    # COMMUNITY
-    # ===============================
     community = Community.query.filter_by(slug=community_slug).first_or_404()
 
-    # ===============================
-    # COMPLETION
-    # ===============================
     r = (
         SubquestCompletion.query
-        .join(Subquest)
-        .join(Quest)
-        .join(Users)
-        .filter(
-            Quest.community_id == community.id,
-            SubquestCompletion.id == completion_id
-        )
+        .filter(SubquestCompletion.id == completion_id)
         .first_or_404()
     )
+
+    is_live_quiz = r.subquest_id is None
+
+    if is_live_quiz:
+        live_quiz = db.session.get(Quiz, r.quiz_id) if r.quiz_id else None
+        if not live_quiz or live_quiz.community_id != community.id:
+            abort(404)
+    else:
+        if r.subquest.quest.community_id != community.id:
+            abort(404)
 
     user = r.user
     uid = user.id
 
-    # ===============================
-    # USER COMMUNITY ROLE (JOIN DATE)
-    # ===============================
     role = CommunityUserRole.query.filter_by(
         user_id=uid,
         community_id=community.id
@@ -10453,15 +10266,9 @@ def api_single_review(community_slug, completion_id):
         else None
     )
 
-    # ===============================
-    # XP / LEVEL
-    # ===============================
     total_xp = get_total_xp(uid, community.id)
     level_info = get_level(total_xp)
 
-    # ===============================
-    # COIN HOLDER VOTES (source of truth)
-    # ===============================
     votes_by_task = {
         v.task_id: v
         for v in CoinHolderVote.query.filter_by(
@@ -10470,9 +10277,6 @@ def api_single_review(community_slug, completion_id):
         ).all()
     }
 
-    # ===============================
-    # TASK ATTEMPTS
-    # ===============================
     attempts = (
         TaskAttemptHistory.query
         .filter_by(subquest_completion_id=r.id)
@@ -10483,7 +10287,7 @@ def api_single_review(community_slug, completion_id):
     attempt_payload = []
 
     for t in attempts:
-        vote = votes_by_task.get(t.task_id)
+        vote = votes_by_task.get(t.task_id) if t.task_id else None
 
         attempt_payload.append({
             "attempt_id": t.id,
@@ -10492,9 +10296,7 @@ def api_single_review(community_slug, completion_id):
             "status": t.status,
             "user_input": t.user_input or {},
             "attempted_at": t.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-            "task_type": getattr(t.task, "type", None),
-
-            # 🗳️ exact amount the user voted (string, no float rounding)
+            "task_type": "quiz" if t.quiz_question_id else getattr(t.task, "type", None),
             "coin_holder_vote": (
                 {
                     "project_index": vote.project_index,
@@ -10508,9 +10310,6 @@ def api_single_review(community_slug, completion_id):
             ),
         })
 
-    # ===============================
-    # TASK REVIEW (FETCH OR CREATE)
-    # ===============================
     task_review = TaskReview.query.filter_by(
         subquest_completion_id=r.id,
         user_id=uid
@@ -10521,35 +10320,34 @@ def api_single_review(community_slug, completion_id):
             user_id=uid,
             subquest_completion_id=r.id,
             user_name=user.username,
-            review_status="pending"
+            review_status=r.status if is_live_quiz else "pending"
         )
         db.session.add(task_review)
         db.session.commit()
 
     history_payload = []
-    if task_review:
-        history_items = TaskReviewHistory.query.filter_by(
-            task_review_id=task_review.id
-        ).order_by(TaskReviewHistory.created_at.desc()).all()
+    history_items = TaskReviewHistory.query.filter_by(
+        task_review_id=task_review.id
+    ).order_by(TaskReviewHistory.created_at.desc()).all()
 
-        for h in history_items:
-            history_payload.append({
-                "history_id": h.id,
-                "status": h.status,
-                "comment": h.comment,
-                "reviewer_id": h.reviewer_id,
-                "reviewer_username": h.reviewer.username if h.reviewer else None,
-                "created_at": h.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-                "time_ago": format_time_ago(h.created_at),
-                "star": h.stars,
-                "free_xp": h.free_xp,
-                "flag": h.flag
-            })
+    for h in history_items:
+        history_payload.append({
+            "history_id": h.id,
+            "status": h.status,
+            "comment": h.comment,
+            "reviewer_id": h.reviewer_id,
+            "reviewer_username": h.reviewer.username if h.reviewer else None,
+            "created_at": h.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "time_ago": format_time_ago(h.created_at),
+            "star": h.stars,
+            "free_xp": h.free_xp,
+            "flag": h.flag
+        })
 
-    if task_review and task_review.pending_reward:
+    if is_live_quiz:
+        rewards = []
+    elif task_review.pending_reward:
         rewards = task_review.pending_reward
-
-    # ✅ PRIORITY 2: fallback to subquest rewards
     else:
         rewards = [
             {
@@ -10561,25 +10359,34 @@ def api_single_review(community_slug, completion_id):
             for reward in r.subquest.rewards
         ]
 
-    # ===============================
-    # RESPONSE
-    # ===============================
-    return jsonify({
+    if is_live_quiz:
+        subquest_name = "Live quiz"
+        recurrence = cooldown = max_claim = autovalidation = quest_desc = subquest_url = None
+    else:
+        subquest_name = r.subquest.name
+        recurrence = r.subquest.recurrence
+        cooldown = r.subquest.cooldown
+        max_claim = r.subquest.max_claim
+        autovalidation = r.subquest.autovalidation
+        quest_desc = r.subquest.quest.description
+        subquest_url = f"/{community_slug}/quest/admin/{r.subquest.quest.uuid}/{r.subquest.uuid}"
 
+    return jsonify({
         "completion_id": r.id,
         "task_review_id": task_review.id,
+        "is_live_quiz": is_live_quiz,
 
         "username": user.username,
         "profile_pic": user.profile_pic,
 
-        "subquest": r.subquest.name,
+        "subquest": subquest_name,
 
-        "subquest_recurrence": r.subquest.recurrence,
-        "subquest_cooldown": r.subquest.cooldown,
-        "subquest_max_claim": r.subquest.max_claim,
-        "subquest_autovalidation": r.subquest.autovalidation,
+        "subquest_recurrence": recurrence,
+        "subquest_cooldown": cooldown,
+        "subquest_max_claim": max_claim,
+        "subquest_autovalidation": autovalidation,
 
-        "quest_desc": r.subquest.quest.description,
+        "quest_desc": quest_desc,
 
         "time_ago": format_time_ago(r.started_at),
         "status": r.status,
@@ -10597,16 +10404,13 @@ def api_single_review(community_slug, completion_id):
 
         "joined_at": joined_at,
 
-        "subquest_url": f"/{community_slug}/quest/admin/{r.subquest.quest.uuid}/{r.subquest.uuid}",
+        "subquest_url": subquest_url,
 
         "task_attempts": attempt_payload,
 
         "subquest_rewards": rewards,
         "review_history": history_payload
-
     }), 200
-
-
 
 @app.route('/api/<community_slug>/reviews')
 @login_required
@@ -11865,6 +11669,27 @@ def platform_active_sprint():
             'end_date': sprint.end_date.isoformat() + 'Z'
         }
     })
+
+
+def is_channel_dead(channel):
+    """True if the channel is soft-deleted, or sits in a soft-deleted category."""
+    if channel is None:
+        return False
+    if channel.deleted_at is not None:
+        return True
+    category = channel.category
+    return category is not None and category.deleted_at is not None
+
+
+def ensure_channel_active(channel):
+    """Return a blocking response if the channel is dead, else None.
+    Safe to call with channel=None (ticket messages)."""
+    if is_channel_dead(channel):
+        return jsonify({
+            "error": "channel_deleted",
+            "message": "This channel no longer exists."
+        }), 410
+    return None
 
 @app.route('/api/comm_message/xp', methods=['POST'])
 @login_required
@@ -17337,6 +17162,386 @@ def backfill_sprint_xp(subquest, sprint_id):
 
     print(f"🏁 Backfilled sprint XP for {len(xp_by_user)} users (subquest {subquest.id}, sprint {sprint_id})")
 
+
+def _parse_quiz_payload(data):
+    """Returns (starts_at, question_seconds, clean_questions, error_response)."""
+    try:
+        raw = str(data.get("starts_at", "")).replace("Z", "+00:00")
+        starts_at = as_utc(datetime.fromisoformat(raw))
+    except ValueError:
+        return None, None, None, (jsonify({"error": "Invalid start time"}), 400)
+
+    if starts_at < utcnow() + timedelta(minutes=10):
+        return None, None, None, (jsonify({"error": "Start time must be more than 10 minutes from now"}), 400)
+
+    questions = data.get("questions") or []
+    if not 1 <= len(questions) <= 15:
+        return None, None, None, (jsonify({"error": "A quiz needs 1 to 15 questions"}), 400)
+
+    clean = []
+    for i, q in enumerate(questions, start=1):
+        text = str(q.get("text", "")).strip()
+        opts = [str(o).strip() for o in (q.get("options") or [])][:4]
+        opts += [""] * (4 - len(opts))
+        try:
+            correct = int(q.get("correct", -1))
+        except (TypeError, ValueError):
+            correct = -1
+
+        if not text:
+            return None, None, None, (jsonify({"error": f"Question {i} has no text"}), 400)
+        if sum(1 for o in opts if o) < 2:
+            return None, None, None, (jsonify({"error": f"Question {i} needs at least 2 options"}), 400)
+        if not 0 <= correct <= 3 or not opts[correct]:
+            return None, None, None, (jsonify({"error": f"Pick the correct answer for question {i}"}), 400)
+
+        clean.append((i, text, opts, correct))
+
+    try:
+        qs = int(data.get("question_seconds", 30))
+    except (TypeError, ValueError):
+        qs = 30
+    qs = max(10, min(qs, 300))
+
+    return starts_at, qs, clean, None
+
+
+def _quiz_payload(quiz):
+    """Editor-only: includes the correct answers."""
+    return {
+        "uuid": quiz.uuid,
+        "status": quiz.status,
+        "starts_at": as_utc(quiz.starts_at).isoformat(),
+        "question_seconds": quiz.question_seconds,
+        "questions": [
+            {"text": q.text, "options": q.options, "correct": q.correct_index}
+            for q in quiz.questions
+        ],
+    }
+
+@app.route("/api/quiz/schedule", methods=["POST"])
+@login_required
+def schedule_quiz():
+    data = request.get_json(silent=True) or {}
+
+    community = db.session.get(Community, data.get("community_id"))
+    if not community:
+        return jsonify({"error": "Community not found"}), 404
+
+    if not has_role(current_user.id, community.id, "admin"):
+        return jsonify({"error": "You are not allowed to schedule quizzes"}), 403
+
+    channel = CommunityChannel.query.filter_by(
+        uuid=normalize_uuid(data.get("channel_uuid")), community_id=community.id
+    ).first()
+    if not channel or channel.channel_type != "quiz":
+        return jsonify({"error": "Quiz channel not found"}), 404
+
+    starts_at, qs, clean, err = _parse_quiz_payload(data)
+    if err:
+        return err
+
+    busy = Quiz.query.filter(
+        Quiz.channel_id == channel.id,
+        Quiz.status.in_(["scheduled", "running"])
+    ).first()
+    if busy:
+        return jsonify({"error": "This channel already has a quiz scheduled or running"}), 400
+
+    quiz = Quiz(
+        community_id=community.id,
+        channel_id=channel.id,
+        created_by_id=current_user.id,
+        starts_at=starts_at,
+        question_seconds=qs,
+    )
+    for pos, text, opts, correct in clean:
+        quiz.questions.append(QuizQuestion(position=pos, text=text, options=opts, correct_index=correct))
+
+    db.session.add(quiz)
+    db.session.commit()
+
+    from backend.jobs.quiz_jobs import schedule_quiz_jobs
+    schedule_quiz_jobs(quiz)
+
+    payload = _quiz_payload(quiz)
+    event = {
+        "community_id": community.id,
+        "channel_uuid": channel.uuid,
+        "quiz": payload,
+    }
+    socketio.emit("quiz_changed", event, room=f"community_staff_{community.id}")
+    socketio.emit("quiz_changed", event, room=f"user_{current_user.id}")
+
+    return jsonify({"success": True, "quiz": payload}), 201
+
+
+@app.route("/api/quiz/edit", methods=["POST"])
+@login_required
+def edit_quiz():
+    data = request.get_json(silent=True) or {}
+
+    community = db.session.get(Community, data.get("community_id"))
+    if not community:
+        return jsonify({"error": "Community not found"}), 404
+
+    if not has_role(current_user.id, community.id, "admin"):
+        return jsonify({"error": "You are not allowed to edit quizzes"}), 403
+
+    quiz = Quiz.query.filter_by(
+        uuid=str(data.get("quiz_uuid", "")), community_id=community.id
+    ).first()
+    if not quiz:
+        return jsonify({"error": "Quiz not found"}), 404
+
+    if quiz.status != "scheduled" or quiz.reminder_sent \
+            or as_utc(quiz.starts_at) - timedelta(minutes=10) <= utcnow():
+        return jsonify({"error": "This quiz can no longer be edited"}), 400
+
+    starts_at, qs, clean, err = _parse_quiz_payload(data)
+    if err:
+        return err
+
+    quiz.starts_at = starts_at
+    quiz.question_seconds = qs
+
+    quiz.questions.clear()
+    db.session.flush()
+    for pos, text, opts, correct in clean:
+        quiz.questions.append(QuizQuestion(position=pos, text=text, options=opts, correct_index=correct))
+
+    db.session.commit()
+
+    from backend.jobs.quiz_jobs import schedule_quiz_jobs
+    schedule_quiz_jobs(quiz)
+
+    channel = db.session.get(CommunityChannel, quiz.channel_id)
+    payload = _quiz_payload(quiz)
+    event = {
+        "community_id": community.id,
+        "channel_uuid": channel.uuid,
+        "quiz": payload,
+    }
+    socketio.emit("quiz_changed", event, room=f"community_staff_{community.id}")
+    socketio.emit("quiz_changed", event, room=f"user_{current_user.id}")
+
+    return jsonify({"success": True, "quiz": payload}), 200
+
+
+
+def _fmt_duration(ms):
+    if ms is None:
+        return "–"
+    s = round(ms / 1000)
+    if s < 60:
+        return f"{s}s"
+    m, s = divmod(s, 60)
+    return f"{m}m {s:02d}s"
+
+
+def _pct(part, whole):
+    return round(100 * part / whole) if whole else 0
+
+REPORT_MIN_DAYS = 7    
+REPORT_MAX_DAYS = 92
+
+
+def _split_weeks(start, end):
+    """Oct14-Nov14 -> Oct14-21, Oct22-29, Oct30-Nov06, Nov07-14.
+    Leftover days shorter than a week join the last week."""
+    weeks, s = [], start
+    while s <= end:
+        e = s + timedelta(days=REPORT_MIN_DAYS)
+        if (end - e).days < REPORT_MIN_DAYS + 1:
+            e = end
+        weeks.append((s, e))
+        s = e + timedelta(days=1)
+    return weeks
+
+
+def _get_or_create_report(community_id, start, end):
+    found = QuizReport.query.filter_by(
+        community_id=community_id, start_date=start, end_date=end
+    ).first()
+    if found:
+        return found
+
+    slug = f"from{start:%b%d}-to{end:%b%d}"
+    # same days in another year: add the year so the old link keeps working
+    if QuizReport.query.filter_by(community_id=community_id, slug=slug).first():
+        slug = f"{slug}-{start.year}"
+
+    report = QuizReport(
+        community_id=community_id, created_by_id=current_user.id,
+        slug=slug, start_date=start, end_date=end,
+    )
+    db.session.add(report)
+    db.session.flush()
+    return report
+
+
+@app.route("/api/quiz/report-links", methods=["POST"])
+@login_required
+def create_quiz_report_links():
+    data = request.get_json(silent=True) or {}
+    try:
+        community_id = int(data.get("community_id"))
+        start = date.fromisoformat(data.get("start_date"))
+        end = date.fromisoformat(data.get("end_date"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Pick a start date and an end date"}), 400
+
+    community = db.session.get(Community, community_id)
+    if not community:
+        return jsonify({"error": "Community not found"}), 404
+    if not has_role(current_user.id, community.id, "editor"):
+        return jsonify({"error": "Not allowed"}), 403
+
+    days = (end - start).days
+    if days < REPORT_MIN_DAYS:
+        return jsonify({"error": "End date must be at least 1 week after the start date"}), 400
+    if days > REPORT_MAX_DAYS:
+        return jsonify({"error": "Pick a range of 3 months or less"}), 400
+
+    weeks = _split_weeks(start, end)
+    wanted = [(f"Week {i} Quiz Link", s, e) for i, (s, e) in enumerate(weeks, 1)]
+    if len(weeks) > 1:
+        wanted.append(("Full Summary Link", start, end))
+
+    try:
+        links = [
+            {"label": label,
+             "path": f"/{community.slug}/quiz/{_get_or_create_report(community.id, s, e).slug}"}
+            for label, s, e in wanted
+        ]
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Please try again"}), 409
+
+    return jsonify({"ok": True, "links": links}), 200
+
+
+@app.route("/<community_slug>/quiz/<report_slug>")
+def view_quiz_report(community_slug, report_slug):
+    community = Community.query.filter_by(slug=community_slug).first_or_404()
+    report = QuizReport.query.filter_by(community_id=community.id, slug=report_slug).first()
+    if not report:
+        abort(404)
+
+    # dates are UTC days
+    s, e = report.start_date, report.end_date
+    start_dt = datetime(s.year, s.month, s.day)
+    end_dt = datetime(e.year, e.month, e.day) + timedelta(days=1)   # includes the end date
+
+    window = (
+        Quiz.community_id == community.id,
+        Quiz.status == "finished",
+        Quiz.starts_at >= start_dt,
+        Quiz.starts_at < end_dt,
+    )
+
+    quizzes = Quiz.query.filter(*window).order_by(Quiz.starts_at.asc()).all()
+    q_len = {q.id: len(q.questions) for q in quizzes}
+
+    # one row per (quiz, user): how many answers, total time, how many correct
+    pair_rows = (
+        db.session.query(
+            QuizAnswer.quiz_id,
+            QuizAnswer.user_id,
+            func.count(QuizAnswer.id),
+            func.sum(QuizAnswer.response_ms),
+            func.sum(case((QuizAnswer.is_correct.is_(True), 1), else_=0)),
+        )
+        .join(Quiz, Quiz.id == QuizAnswer.quiz_id)
+        .filter(*window)
+        .group_by(QuizAnswer.quiz_id, QuizAnswer.user_id)
+        .all()
+    )
+
+    quiz_stats = {
+        q.id: {"joined": 0, "completed": 0, "answers": 0, "correct": 0, "done_ms": 0}
+        for q in quizzes
+    }
+    user_done_ms = {}          # user_id -> [total ms of each quiz they finished]
+    total_joined = total_completed = total_answers = total_correct = 0
+    total_ms = done_ms_sum = 0
+
+    for quiz_id, user_id, n, ms, corr in pair_rows:
+        ms, corr = int(ms or 0), int(corr or 0)
+        st = quiz_stats[quiz_id]
+        st["joined"] += 1
+        st["answers"] += n
+        st["correct"] += corr
+        total_joined += 1
+        total_answers += n
+        total_correct += corr
+        total_ms += ms
+        if q_len[quiz_id] and n >= q_len[quiz_id]:
+            st["completed"] += 1
+            st["done_ms"] += ms
+            total_completed += 1
+            done_ms_sum += ms
+            user_done_ms.setdefault(user_id, []).append(ms)
+
+    quiz_rows = []
+    for q in quizzes:
+        st = quiz_stats[q.id]
+        quiz_rows.append({
+            "quiz": q,
+            "questions": q_len[q.id],
+            "joined": st["joined"],
+            "completion": _pct(st["completed"], st["joined"]),
+            "accuracy": _pct(st["correct"], st["answers"]),
+            "avg_time": _fmt_duration(st["done_ms"] / st["completed"]) if st["completed"] else "–",
+        })
+
+    correct = func.sum(case((QuizAnswer.is_correct.is_(True), 1), else_=0))
+    correct_ms = func.sum(case((QuizAnswer.is_correct.is_(True), QuizAnswer.response_ms), else_=0))
+
+    players_q = (
+        db.session.query(
+            Users.id,
+            Users.username,
+            func.count(func.distinct(QuizAnswer.quiz_id)).label("played"),
+            func.count(QuizAnswer.id).label("answered"),
+            correct.label("correct"),
+        )
+        .join(QuizAnswer, QuizAnswer.user_id == Users.id)
+        .join(Quiz, Quiz.id == QuizAnswer.quiz_id)
+        .filter(*window)
+        .group_by(Users.id, Users.username)
+        .order_by(correct.desc(), correct_ms.asc())
+        .all()
+    )
+
+    players = []
+    for p in players_q:
+        times = user_done_ms.get(p.id, [])
+        players.append({
+            "username": p.username,
+            "played": p.played,
+            "answered": p.answered,
+            "correct": int(p.correct or 0),
+            "finished": len(times),
+            "avg_time": _fmt_duration(sum(times) / len(times)) if times else "–",
+        })
+
+    stats = {
+        "quizzes": len(quizzes),
+        "participants": len(players),
+        "completion": _pct(total_completed, total_joined),
+        "accuracy": _pct(total_correct, total_answers),
+        "avg_response": f"{total_ms / total_answers / 1000:.1f}s" if total_answers else "–",
+        "avg_completion": _fmt_duration(done_ms_sum / total_completed) if total_completed else "–",
+    }
+
+    return render_template(
+        "quiz_report.html",
+        community=community, report=report, quizzes=quizzes,
+        quiz_rows=quiz_rows, players=players, stats=stats,
+    )
+
 @app.route('/<community_slug>/publish_subquest', methods=['POST'])
 @login_required
 def publish_subquest(community_slug):
@@ -21584,24 +21789,39 @@ def api_quests(community_slug):
         }
 
     if user:
-        completed_subquests = {
-            sc.subquest_id
-            for sc in SubquestCompletion.query.filter_by(user_id=user_id, status="success").all()
-        }
-        pending_subquests = {
-            sc.subquest_id
-            for sc in SubquestCompletion.query.filter_by(user_id=user_id, status="pending").all()
-        }
+        success_rows = (
+            SubquestCompletion.query
+            .filter(
+                SubquestCompletion.user_id == user_id,
+                SubquestCompletion.status == "success",
+                SubquestCompletion.subquest_id.isnot(None)
+            )
+            .options(joinedload(SubquestCompletion.subquest))
+            .all()
+        )
+
+        pending_rows = (
+            SubquestCompletion.query
+            .filter(
+                SubquestCompletion.user_id == user_id,
+                SubquestCompletion.status == "pending",
+                SubquestCompletion.subquest_id.isnot(None)
+            )
+            .all()
+        )
+
+        completed_subquests = {sc.subquest_id for sc in success_rows}
+        pending_subquests = {sc.subquest_id for sc in pending_rows}
         user_subquest_completions = {
             sc.subquest.uuid: sc
-            for sc in SubquestCompletion.query.filter_by(user_id=user_id, status="success").all()
+            for sc in success_rows
+            if sc.subquest is not None
         }
+
         user_rows = {}
-        for sc in SubquestCompletion.query.filter(
-            SubquestCompletion.user_id == user_id,
-            SubquestCompletion.status.in_(["success", "pending"])
-        ).all():
+        for sc in success_rows + pending_rows:
             user_rows.setdefault(sc.subquest_id, []).append((sc.status, sc.started_at))
+
         total_xp = get_total_xp(user_id, community.id)
         level_data = get_level(total_xp)
     else:
@@ -21769,8 +21989,6 @@ def api_quests(community_slug):
         payload.append(quest_data)
 
     return jsonify({"status": "success", "data": payload})
-
-
 
 
 
@@ -26303,6 +26521,17 @@ def ensure_channel_interactions_allowed(
     return None
 
 
+SLOWMODE_EXEMPT_ROLES = {"admin", "editor"}
+
+
+def slowmode_applies_to(channel, sender_role, is_creator):
+    if not channel or (channel.slowmode_seconds or 0) < 1:
+        return False
+    if is_creator:
+        return False
+    return (sender_role or "member").lower() not in SLOWMODE_EXEMPT_ROLES
+
+
 @app.route("/api/comm_message/edit", methods=["PATCH"])
 @login_required
 @csrf.exempt
@@ -26781,11 +27010,14 @@ def handle_message_attachments(
 
     return attachments
 
-    
+
+SLOWMODE_EXEMPT_ROLES = set()
+
 @app.route("/api/comm_message/audio", methods=["POST"])
 @login_required
 @csrf.exempt
 def comm_message_audio():
+
     data = request.form
     audio_file = request.files.get("audio")
 
@@ -26797,6 +27029,10 @@ def comm_message_audio():
     wave_height = data.get("wave_height")
     duration_str = data.get("duration", "0:00")
     client_id = data.get("client_id")
+
+    # user already pressed X before we even started
+    if is_cancelled(client_id):
+        return jsonify({"status": "cancelled"}), 409
 
     if not community_id:
         return jsonify({"error": "Missing community"}), 400
@@ -26829,6 +27065,10 @@ def comm_message_audio():
 
         if not channel:
             return jsonify({"error": "Channel not found"}), 404
+
+        blocked = ensure_channel_active(channel)
+        if blocked:
+            return blocked
 
     elif ticket_uuid:
         ticket = CommunityTicket.query.filter_by(
@@ -26873,8 +27113,10 @@ def comm_message_audio():
         if blocked:
             return blocked
 
+    slowmode_applies = slowmode_applies_to(channel, sender_role, is_creator)
+
     state = None
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         state = ChannelSlowmodeState.query.filter_by(
             user_id=current_user.id,
             channel_id=channel.id
@@ -26895,6 +27137,29 @@ def comm_message_audio():
 
         reply_to = q.first()
 
+    # ---------- 1) UPLOAD FIRST: no database write is open during this ----------
+    try:
+        m, s = duration_str.split(":")
+        duration_sec = int(m) * 60 + int(s)
+    except Exception:
+        duration_sec = 0
+
+    ext = audio_file.filename.rsplit(".", 1)[-1].lower()
+    storage_name = f"audio/{community_id}/{uuid.uuid4()}.{ext}"   # no message.id
+
+    audio_bytes = audio_file.read()
+    audio_size = len(audio_bytes)
+    audio_file.seek(0)
+
+    future = upload_to_supabase(audio_bytes, storage_name, audio_file.mimetype)
+    audio_url = future.result()
+
+    # user pressed X during the upload: nothing was saved, just clean up
+    if is_cancelled(client_id):
+        delete_from_storage([audio_url])
+        return jsonify({"status": "cancelled"}), 409
+
+    # ---------- 2) NOW touch the database, quickly ----------
     message = CommunityMessage(
         channel_id=channel.id if channel else None,
         ticket_id=ticket.id if ticket else None,
@@ -26906,7 +27171,7 @@ def comm_message_audio():
     )
     db.session.add(message)
 
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         cooldown_end = now + timedelta(seconds=channel.slowmode_seconds)
 
         if not state:
@@ -26921,23 +27186,7 @@ def comm_message_audio():
             state.cooldown_started_at = now
             state.cooldown_ends_at = cooldown_end
 
-    db.session.commit()
-
-    try:
-        m, s = duration_str.split(":")
-        duration_sec = int(m) * 60 + int(s)
-    except Exception:
-        duration_sec = 0
-
-    ext = audio_file.filename.rsplit(".", 1)[-1].lower()
-    storage_name = f"audio/{community_id}/{message.id}/{uuid.uuid4()}.{ext}"
-
-    audio_bytes = audio_file.read()
-    audio_size = len(audio_bytes)
-    audio_file.seek(0)
-
-    future = upload_to_supabase(audio_bytes, storage_name, audio_file.mimetype)
-    audio_url = future.result()
+    db.session.flush()   # get message.id
 
     audio = MessageAudio(
         message_id=message.id,
@@ -26946,16 +27195,19 @@ def comm_message_audio():
         audio_size=audio_size,
         wave_height=wave_height
     )
-
     db.session.add(audio)
-    db.session.commit()
 
+    # the one and only save (also records the "sent" claim)
+    if not commit_unless_cancelled(client_id, message):
+        delete_from_storage([audio_url])
+        return jsonify({"status": "cancelled"}), 409
+
+    # ---------- everything below is unchanged ----------
     notified_user_ids = set()
     cooldown_ends_at = None
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         cooldown_ends_at = state.cooldown_ends_at.isoformat()
 
-    # 👈 moved UP so the reply block can use subs_map
     members = (
         db.session.query(CommunityUserRole)
         .filter_by(community_id=community_id, banned=False)
@@ -27148,7 +27400,6 @@ def comm_message_audio():
     }), 201
 
 
-
 def socket_community_member_required(f):
     @wraps(f)
     def wrapped(data, *args, **kwargs):
@@ -27173,13 +27424,40 @@ def socket_community_member_required(f):
     return wrapped
 
 
+online_users = set()          
+user_sid_map = {}           
+user_sids = {}              
+sid_user = {}                
+sid_communities = {}          
+
+
+def _broadcast_counts_async(community_ids):
+    """Run the db-touching online-count broadcasts off the connect/disconnect
+    handler so they can't block the handshake or detach objects mid-handler."""
+    community_ids = list(community_ids)
+    if not community_ids:
+        return
+
+    def _job():
+        with app.app_context():
+            for cid in community_ids:
+                try:
+                    broadcast_online_count(cid)
+                except Exception as e:
+                    print(f"⚠️ broadcast_online_count failed for {cid}: {e}")
+                    db.session.rollback()
+                finally:
+                    db.session.remove()
+
+    socketio.start_background_task(_job)
+
+
+# ------------------------ community chat -----------------------
 @socketio.on("join_community_chat")
 @socket_community_member_required
 def handle_join_community_chat(data):
     community_id = data.get("community_id")
     channel_uuid = data.get("channel_uuid")
-    print(community_id)
-    print(channel_uuid)
 
     if not community_id or not channel_uuid:
         return
@@ -27188,8 +27466,6 @@ def handle_join_community_chat(data):
         uuid=channel_uuid,
         community_id=community_id
     ).first()
-    print(f"Channel UUid: {channel_uuid}")
-
 
     if not channel:
         return
@@ -27221,41 +27497,264 @@ def handle_leave_community_chat(data):
 
     print(f"👋 SID {request.sid} left {room}")
 
-online_users = set()
-user_sid_map = {}
 
-
+# --------------------------- connect ---------------------------
 @socketio.on("connect")
-@login_required
-def on_connect():
-    user_id = current_user.id
+def on_connect(auth=None):
+    # No @login_required: it wraps the handler in a way that causes the
+    # "takes 0 positional arguments" TypeError. Check auth manually.
+    if not current_user.is_authenticated:
+        return False
 
-    # store online
+    user_id = current_user.id          # read once -> plain value
+    sid = request.sid
+
+    # presence bookkeeping (supports multiple tabs / reload overlap)
+    sid_user[sid] = user_id
+    user_sids.setdefault(user_id, set()).add(sid)
     online_users.add(user_id)
-    user_sid_map[user_id] = request.sid
+    user_sid_map[user_id] = sid
 
-    # 👤 personal room
     join_room(f"user_{user_id}")
 
-    roles = (
-        db.session.query(CommunityUserRole)
+    # Pull plain tuples, NOT ORM objects, so a commit/remove can't detach them
+    rows = (
+        db.session.query(CommunityUserRole.community_id, CommunityUserRole.role)
         .filter_by(user_id=user_id, banned=False)
         .all()
     )
+    rows = [(cid, role) for cid, role in rows]
+    db.session.remove()                # release the session right away
 
-    for role in roles:
-        community_id = role.community_id
-        join_room(f"community_{role.community_id}")
-        broadcast_online_count(community_id)
+    # JOIN EVERYTHING FIRST so the user never misses an emit
+    community_ids = []
+    for community_id, role in rows:
+        join_room(f"community_{community_id}")
+        if role in ("admin", "editor"):
+            join_room(f"community_staff_{community_id}")
+        community_ids.append(community_id)
 
-        if role.role in ("admin", "editor"):
-            join_room(f"community_staff_{role.community_id}")
+    sid_communities[sid] = community_ids
 
-    print("🟢 USER ONLINE", user_id, "SID", request.sid)
+    # slow, db-touching work goes to the background
+    _broadcast_counts_async(community_ids)
+
+    print("🟢 USER ONLINE", user_id, "SID", sid)
 
 
+@socketio.on("client_ping")
+def on_client_ping(*args):
+    return True
 
 
+# ------------------------- auth decorator ----------------------
+def socket_login_required(f):
+    """
+    Decorator for Socket.IO events to ensure:
+    - User is logged in
+    - User is an admin in the community
+    - User is not banned
+    Handles string args (like disconnect events) safely.
+    """
+    @wraps(f)
+    def wrapped(*args, **kwargs):
+        data = args[0] if args else {}
+        if not isinstance(data, dict):
+            data = {}
+
+        community_id = data.get("community_id")
+
+        if not current_user.is_authenticated:
+            print(f"❌ Unauthorized SID {request.sid} (not logged in)")
+            return
+
+        user_id = current_user.id
+
+        if not has_role(user_id, community_id, "admin"):
+            print(f"🚫 SID {request.sid} is not admin in community {community_id}")
+            return
+
+        if check_banned(user_id, community_id):
+            print(f"🚫 SID {request.sid} is banned in community {community_id}")
+            return
+
+        return f(*args, **kwargs)
+    return wrapped
+
+
+# ----------------------- join / leave view ---------------------
+@socketio.on("join")
+@socket_login_required
+def handle_join(data):
+    community_id = data.get("community_id")
+    if not community_id:
+        return
+
+    sid = request.sid
+    join_room(f"chat_{community_id}")
+    community_sockets.setdefault(community_id, set()).add(sid)
+
+    print(f"🔹 SID {sid} joined community {community_id}")
+    print(f"Current SIDs in community {community_id}: {community_sockets[community_id]}")
+
+    # --- mark online and emit immediately after DB commit ---
+    status = CommunityOnlineStatus.query.filter_by(community_id=community_id).first()
+    if not status:
+        status = CommunityOnlineStatus(
+            community_id=community_id,
+            is_online=True,
+            last_seen=datetime.utcnow()
+        )
+        db.session.add(status)
+    else:
+        status.is_online = True
+        status.last_seen = datetime.utcnow()
+
+    CommunityRequestMessage.query.filter_by(
+        recipient_community_id=community_id
+    ).update({"recipient_online": True})
+    db.session.commit()                # single commit
+
+    emit_to_all_online(
+        "online_status",
+        {"community_id": community_id, "status": "online"}
+    )
+
+    print(f"📡 Emitted online_status for community {community_id}")
+
+
+@socketio.on("leave")
+def handle_leave(data):
+    community_id = data.get("community_id")
+    if not community_id:
+        return
+
+    sid = request.sid
+    leave_room(f"chat_{community_id}")
+    sids = community_sockets.get(community_id, set())
+    sids.discard(sid)
+
+    print(f"🔸 SID {sid} left community {community_id}")
+    print(f"Remaining SIDs in community {community_id}: {sids}")
+
+    if len(sids) == 0:
+        status = CommunityOnlineStatus.query.filter_by(community_id=community_id).first()
+        if status:
+            status.is_online = False
+            status.last_seen = datetime.utcnow()
+            db.session.commit()
+
+            formatted_last_seen = status.last_seen.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            emit_to_all_online(
+                "offline_status",
+                {
+                    "community_id": community_id,
+                    "status": "offline",
+                    "last_seen": formatted_last_seen
+                }
+            )
+
+            print(f"📡 Emitted offline_status for community {community_id}")
+
+
+# ------------------------- disconnect --------------------------
+@socketio.on("disconnect")
+def handle_disconnect(reason=None):
+    global active_views, community_sockets
+
+    sid = request.sid
+    print(f"❌ SID {sid} disconnected (reason: {reason})")
+
+    try:
+        # -------------------------
+        # USER ONLINE TRACKING (never touches current_user / ORM objects)
+        # -------------------------
+        user_id = sid_user.pop(sid, None)
+        comm_ids_for_sid = sid_communities.pop(sid, [])
+        user_fully_offline = False
+
+        if user_id is not None:
+            sids = user_sids.get(user_id, set())
+            sids.discard(sid)
+
+            if not sids:                       # LAST socket for this user is gone
+                user_sids.pop(user_id, None)
+                online_users.discard(user_id)
+                user_fully_offline = True
+                print("🔴 USER OFFLINE", user_id)
+
+            # keep old map valid: only drop it if it points at this sid
+            if user_sid_map.get(user_id) == sid:
+                if sids:
+                    user_sid_map[user_id] = next(iter(sids))
+                else:
+                    user_sid_map.pop(user_id, None)
+
+        # -------------------------
+        # COMMUNITY SOCKET TRACKING
+        # -------------------------
+        leaving_communities = []
+        counts_to_broadcast = set()
+
+        for community_id, sids in list(community_sockets.items()):
+            if sid in sids:
+                sids.discard(sid)
+                print(f"🔸 SID {sid} removed from community {community_id}")
+                counts_to_broadcast.add(community_id)
+
+                if len(sids) == 0:
+                    leaving_communities.append(community_id)
+                    # no leave_room here: the sid is already gone, rooms clean up automatically
+
+                    status = CommunityOnlineStatus.query.filter_by(
+                        community_id=community_id
+                    ).first()
+
+                    if status:
+                        status.is_online = False
+                        status.last_seen = datetime.utcnow()
+                        db.session.commit()
+
+                        emit_to_all_online(
+                            "offline_status",
+                            {
+                                "community_id": community_id,
+                                "status": "offline",
+                                "last_seen": status.last_seen.strftime("%Y-%m-%dT%H:%M:%SZ")
+                            }
+                        )
+
+                        print(f"📡 Emitted offline_status for community {community_id}")
+
+        # the online count only changes when the user's last socket is gone
+        if user_fully_offline:
+            counts_to_broadcast.update(comm_ids_for_sid)
+        _broadcast_counts_async(counts_to_broadcast)
+
+        # -------------------------
+        # ACTIVE VIEWS CLEANUP
+        # -------------------------
+        for community_id in leaving_communities:
+            forward = active_views.pop(community_id, None)
+
+            if forward:
+                print(f"🧹 Emit disconnect: {community_id} → {forward}")
+
+                socketio.emit("disconnect_badge", {
+                    "communityA": community_id,
+                    "communityB": forward,
+                    "mutual": False
+                })
+
+        print("📘 Remaining Active Views after disconnect:", active_views)
+        print("---------------------------------------------------")
+
+    except Exception as e:
+        print(f"⚠️ disconnect handler error: {e}")
+        db.session.rollback()
+    finally:
+        db.session.remove()
     
 def resolve_author_color(*, community_id: int, core_role: str | None):
     if core_role:
@@ -27456,7 +27955,79 @@ def community_preview(slug):
         "ok": True,
         "preview": _serialize_community_preview(community, member_count)
     }), 200
+ 
 
+
+def is_cancelled(client_id):
+    return bool(client_id) and SendClaim.query.filter_by(
+        user_id=current_user.id, client_id=client_id, status="cancelled"
+    ).first() is not None
+
+
+def commit_unless_cancelled(client_id, message):
+    """Saves everything pending, unless the user already cancelled."""
+    if client_id:
+        db.session.add(SendClaim(
+            user_id=current_user.id, client_id=client_id,
+            status="sent", message_uuid=str(message.uuid)
+        ))
+    try:
+        db.session.commit()
+        return True
+    except IntegrityError:
+        db.session.rollback()
+        if is_cancelled(client_id):
+            return False
+        raise
+
+
+def delete_from_storage(urls):
+    if not urls:
+        return
+
+    prefix = f"{SUPABASE_URL}/storage/v1/object/public/uploads/"
+    paths = []
+    for url in urls:
+        if url and url.startswith(prefix):
+            paths.append(unquote(url[len(prefix):]))
+        else:
+            print("⚠️ delete_from_storage: unexpected url format:", url)
+
+    if not paths:
+        return
+
+    try:
+        print("🗑️ deleting paths:", paths)
+        res = requests.delete(
+            f"{SUPABASE_URL}/storage/v1/object/uploads",
+            headers={
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={"prefixes": paths},
+            timeout=10,
+        )
+        print("🗑️ Storage delete:", res.status_code, res.text[:300])
+    except Exception as e:
+        print("Storage cleanup failed:", e)
+
+
+@app.route("/api/comm_message/cancel", methods=["POST"])
+@login_required
+def cancel_send():
+    client_id = (request.get_json(silent=True) or {}).get("client_id")
+    if not client_id:
+        return jsonify({"error": "Missing client_id"}), 400
+
+    db.session.add(SendClaim(user_id=current_user.id, client_id=client_id, status="cancelled"))
+    try:
+        db.session.commit()
+        return jsonify({"status": "cancelled"})
+    except IntegrityError:
+        db.session.rollback()
+        claim = SendClaim.query.filter_by(user_id=current_user.id, client_id=client_id).first()
+        return jsonify({"status": claim.status, "message_uuid": claim.message_uuid})
 
 @app.route("/api/comm_message", methods=["POST"])
 @login_required
@@ -27468,6 +28039,11 @@ def comm_message():
     community_id = data.get("community_id")
 
     client_id = data.get("client_id")
+
+    # user already pressed X before we even started
+    if is_cancelled(client_id):
+        return jsonify({"status": "cancelled"}), 409
+
     channel_uuid = normalize_uuid(data.get("channel_uuid"))
     ticket_uuid = normalize_uuid(data.get("ticket_uuid"))
 
@@ -27518,6 +28094,10 @@ def comm_message():
 
         if not channel:
             return jsonify({"error": "Channel not found"}), 404
+
+        blocked = ensure_channel_active(channel)
+        if blocked:
+            return blocked
 
     elif ticket_uuid:
         ticket = CommunityTicket.query.filter_by(
@@ -27573,8 +28153,10 @@ def comm_message():
 
     now = datetime.utcnow()
 
+    slowmode_applies = slowmode_applies_to(channel, sender_role, is_creator)
+
     state = None
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         state = ChannelSlowmodeState.query.filter_by(
             user_id=current_user.id,
             channel_id=channel.id
@@ -27608,7 +28190,7 @@ def comm_message():
     )
     db.session.add(message)
 
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         cooldown_end = now + timedelta(seconds=channel.slowmode_seconds)
 
         if not state:
@@ -27623,19 +28205,38 @@ def comm_message():
             state.cooldown_started_at = now
             state.cooldown_ends_at = cooldown_end
 
+    # CHANGED: real commit, so the SQLite write lock is released right away
     db.session.commit()
+    message_id = message.id
 
+    uploaded_urls = []
     if files:
         handle_message_attachments(
             files=files,
-            message_id=message.id,
+            message_id=message_id,
             community_id=community_id,
             channel_id=channel.id if channel else None,
             ticket_id=ticket.id if ticket else None,
             client_dims=client_dims
         )
         db.session.commit()
+        uploaded_urls = [
+            a.file_url
+            for a in MessageAttachment.query.filter_by(message_id=message_id).all()
+        ]
 
+    # CHANGED: the claim. Fails if the user pressed X while we were uploading.
+    if not commit_unless_cancelled(client_id, message):
+        # undo everything that was already saved
+        MessageAttachment.query.filter_by(message_id=message_id).delete()
+        CommunityMessage.query.filter_by(id=message_id).delete()
+        if slowmode_applies and state:
+            state.cooldown_ends_at = now    # don't punish a cancelled send
+        db.session.commit()
+        delete_from_storage(uploaded_urls)
+        return jsonify({"status": "cancelled"}), 409
+
+    # ---------- everything below is unchanged ----------
     attachments = (
         db.session.query(MessageAttachment)
         .filter_by(message_id=message.id)
@@ -27645,10 +28246,10 @@ def comm_message():
     link_previews = build_link_previews([content])[0]
 
     notified_user_ids = set()
-    mentioned_ids = set()          # 👈 NEW: people who get a red badge
+    mentioned_ids = set()
 
     cooldown_ends_at = None
-    if channel and channel.slowmode_seconds >= 1:
+    if slowmode_applies:
         cooldown_ends_at = state.cooldown_ends_at.isoformat()
 
     members = (
@@ -27667,13 +28268,11 @@ def comm_message():
     for sub in subs:
         subs_map.setdefault(sub.user_id, []).append(sub)
 
-    # ---------------- REPLY NOTIFICATION ----------------
     if channel and reply_to:
         replied_user_id = reply_to.user_id
 
         if replied_user_id != current_user.id:
 
-            # 👈 NEW: a reply with the mention toggle ON counts as a mention badge
             if is_mention:
                 mentioned_ids.add(replied_user_id)
 
@@ -27730,7 +28329,6 @@ def comm_message():
                         }
                     )
 
-    # ---------------- @MENTIONS ----------------
     if channel and mentions:
         mention_names = {
             m.strip().lower()
@@ -27761,7 +28359,7 @@ def comm_message():
                 if not member:
                     continue
 
-                mentioned_ids.add(user.id)      # 👈 NEW
+                mentioned_ids.add(user.id)
 
                 level = resolve_notification_level(
                     user.id,
@@ -27814,7 +28412,6 @@ def comm_message():
 
                 notified_user_ids.add(user.id)
 
-    # ---------------- BROADCAST PUSH (level = all) ----------------
     if channel:
         for member in members:
             user_id = member.user_id
@@ -27868,7 +28465,6 @@ def comm_message():
 
             notified_user_ids.add(user_id)
 
-    # ---------------- 👈 NEW: SAVE MENTION ROWS ----------------
     if channel and mentioned_ids:
         try:
             db.session.add_all([
@@ -27921,13 +28517,30 @@ def comm_message():
         "audio": None,
         "link_previews": link_previews,
 
-        "mentions": list(mentioned_ids),     
+        "mentions": list(mentioned_ids),
 
         "is_sender": True
     }
 
     if channel:
         socketio.emit("community_notification", payload, room=f"community_{community_id}")
+
+        reader_ids = [
+            uid for (uid,) in db.session.query(ChannelReadState.user_id)
+            .filter(
+                ChannelReadState.channel_id == channel.id,
+                ChannelReadState.user_id.in_(user_ids),
+                ChannelReadState.user_id != current_user.id
+            )
+            .all()
+        ]
+
+        for uid in reader_ids:
+            socketio.emit(
+                "chat_badge_increment",
+                {"community_slug": community.slug, "amount": 1},
+                room=f"user_{uid}"
+            )
 
     elif ticket:
         socketio.emit("community_notification", payload, room=f"community_staff_{community_id}")
@@ -27949,7 +28562,6 @@ def comm_message():
         },
         "cooldown_ends_at": cooldown_ends_at
     }), 201
-
 
 def can_access_channel(user_role, channel):
     # Category roles
@@ -28285,7 +28897,6 @@ def search_community_mentionables():
     })
 
 
-
 @app.route("/api/channel/create", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -28293,12 +28904,16 @@ def create_channel():
     data = request.get_json()
 
     name = data.get("name")
-    category_uuid = data.get("category_uuid")  # OPTIONAL
+    category_uuid = data.get("category_uuid")
     community_id = data.get("community_id")
     is_private = data.get("is_private", False)
+    channel_type = (data.get("channel_type") or "text").lower()
 
     if not name or not community_id:
         return jsonify({"error": "Missing fields"}), 400
+
+    if channel_type not in ("text", "quiz"):
+        return jsonify({"error": "Invalid channel type"}), 400
 
     category = None
     if category_uuid:
@@ -28310,7 +28925,6 @@ def create_channel():
         if not category:
             return jsonify({"error": "Category not found"}), 404
 
-    # ✅ NEW: GET NEXT POSITION (THIS IS THE ONLY REAL FIX)
     last_position = (
         db.session.query(func.max(CommunityChannel.position))
         .filter(
@@ -28325,26 +28939,27 @@ def create_channel():
     locked = chat_locked(community_id)
     if locked:
         return locked
-    
+
     channel = CommunityChannel(
         name=name,
         community_id=community_id,
         category_id=category.id if category else None,
         created_by_id=current_user.id,
         is_private=is_private,
-        position=next_position  
+        channel_type=channel_type,
+        position=next_position
     )
 
     db.session.add(channel)
     db.session.commit()
 
-    # 🔥 SOCKET BROADCAST (UNCHANGED)
     room = f"community_{community_id}"
 
     payload = {
         "id": channel.id,
         "uuid": channel.uuid,
         "name": channel.name,
+        "channel_type": channel.channel_type,
         "is_private": channel.is_private,
         "community_id": community_id,
         "category_uuid": category.uuid if category else None,
@@ -28358,8 +28973,6 @@ def create_channel():
     )
 
     return jsonify(payload), 201
-
-
 
 def get_next_ticket_number(community_id):
     last_ticket = (
@@ -28689,7 +29302,6 @@ def close_ticket():
 
 
 
-
 @app.route("/api/category/delete", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -28705,13 +29317,13 @@ def delete_category():
 
     category = CommunityCategory.query.filter_by(
         uuid=category_uuid,
-        community_id=community_id
+        community_id=community_id,
+        deleted_at=None
     ).first()
 
     if not category:
         return jsonify({"error": "Category not found"}), 404
 
-    # 🔁 uncategorize channels
     CommunityChannel.query.filter_by(
         category_id=category.id
     ).update(
@@ -28719,7 +29331,8 @@ def delete_category():
         synchronize_session=False
     )
 
-    db.session.delete(category)
+    category.deleted_at = datetime.utcnow()
+    category.deleted_by_id = current_user.id
     db.session.commit()
 
     payload = {
@@ -28733,9 +29346,55 @@ def delete_category():
         room=f"community_{community_id}"
     )
 
-    return jsonify({ "success": True, **payload }), 200
+    return jsonify({"success": True, **payload}), 200
 
 
+@app.route("/api/channel/delete", methods=["POST"])
+@login_required
+@csrf.exempt
+def delete_channel():
+    data = request.get_json() or {}
+
+    community_id = data.get("community_id")
+    channel_uuid = data.get("channel_uuid")
+
+    require_admin_or_404(community_id)
+
+    if not community_id or not channel_uuid:
+        return jsonify({"error": "Missing required data"}), 400
+
+    locked = chat_locked(community_id)
+    if locked:
+        return locked
+
+    channel = CommunityChannel.query.filter_by(
+        uuid=channel_uuid,
+        community_id=community_id,
+        deleted_at=None
+    ).first()
+
+    if not channel:
+        return jsonify({"error": "Channel not found"}), 404
+
+    if channel.is_quest_alert:
+        return jsonify({
+            "error": "This channel is protected and cannot be deleted"
+        }), 403
+
+    channel.deleted_at = datetime.utcnow()
+    channel.deleted_by_id = current_user.id
+    db.session.commit()
+
+    socketio.emit(
+        "channel_delete_comm_message",
+        {
+            "community_id": community_id,
+            "channel_uuid": channel_uuid
+        },
+        room=f"community_{community_id}"
+    )
+
+    return jsonify({"success": True})
 
 
 @app.route("/api/category/rename", methods=["POST"])
@@ -28759,17 +29418,24 @@ def rename_category():
     if not category:
         return jsonify({"error": "Category not found"}), 404
 
+    if category.deleted_at is not None:
+        return jsonify({
+            "error": "category_deleted",
+            "message": "This category no longer exists."
+        }), 410
+
     old_normalized = normalize_category_name(category.name)
     new_normalized = normalize_category_name(new_name)
 
     if old_normalized == new_normalized:
-        return jsonify({ "error": "Category name is unchanged" }), 409
+        return jsonify({"error": "Category name is unchanged"}), 409
 
     duplicate = (
         CommunityCategory.query
         .filter(
             CommunityCategory.community_id == community_id,
             CommunityCategory.id != category.id,
+            CommunityCategory.deleted_at.is_(None),
             func.lower(func.trim(CommunityCategory.name)) == new_normalized
         )
         .first()
@@ -28780,7 +29446,6 @@ def rename_category():
             "error": "A category with this name already exists"
         }), 409
 
-    # ✅ UPDATE
     category.name = new_name
     db.session.commit()
 
@@ -28796,8 +29461,7 @@ def rename_category():
         room=f"community_{community_id}"
     )
 
-    return jsonify({ "success": True, **payload }), 200
-
+    return jsonify({"success": True, **payload}), 200
 
 def resolve_avatar(profile_pic):
     if not profile_pic:
@@ -29060,13 +29724,21 @@ def mark_channel_read():
         user_id=current_user.id, channel_id=channel.id
     ).first()
 
-    if UNREAD_DEBUG:
-        log.warning(
-            "[UNREAD-DEBUG] /api/channel/read user=%s channel=%s "
-            "old_last_read=%s -> latest_id=%s",
-            current_user.id, channel.id,
-            state.last_read_message_id if state else None, latest_id,
+    # How many unread were counted in the badge before this read.
+    # Same rules as nav-badges, including the 100 cap per channel.
+    cleared = 0
+    if state:
+        unread = (
+            db.session.query(func.count(CommunityMessage.id))
+            .filter(
+                CommunityMessage.channel_id == channel.id,
+                CommunityMessage.user_id != current_user.id,
+                CommunityMessage.is_deleted.is_(False),
+                CommunityMessage.id > state.last_read_message_id
+            )
+            .scalar() or 0
         )
+        cleared = min(unread, 100)
 
     if not state:
         db.session.add(ChannelReadState(
@@ -29081,14 +29753,21 @@ def mark_channel_read():
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
+        return jsonify({"ok": True})
+
+    if cleared > 0:
+        community = Community.query.get(data.get("community_id"))
+        socketio.emit(
+            "chat_badge_decrement",
+            {"community_slug": community.slug, "amount": cleared},
+            room=f"user_{current_user.id}"
+        )
 
     return jsonify({"ok": True})
-
  
 PAGE_INITIAL = 25
 
 log = logging.getLogger("gleyo.fetch")
-
 
 @app.route("/api/messages/fetch", methods=["POST"])
 @login_required
@@ -29244,237 +29923,80 @@ def get_comm_messages():
                 "username": p.pinned_by.username if p.pinned_by else "Unknown",
             })
 
+    # ---------- pending quiz (quiz channels, editors only: it contains the answers) ----------
+    quiz_payload = None
+    if (
+        channel
+        and channel.channel_type == "quiz"
+        and not after and not before
+        and has_role(current_user.id, community.id, "editor")
+    ):
+        pending = Quiz.query.filter_by(channel_id=channel.id, status="scheduled").first()
+        if pending:
+            quiz_payload = _quiz_payload(pending)
+
+    # ---------- this user's own quiz answers (so every device shows them) ----------
+    my_answers = {}
+    if channel and channel.channel_type == "quiz":
+        answer_rows = (
+            db.session.query(QuizAnswer.question_id, QuizAnswer.selected_index)
+            .join(Quiz, Quiz.id == QuizAnswer.quiz_id)
+            .filter(
+                Quiz.channel_id == channel.id,
+                QuizAnswer.user_id == current_user.id,
+            )
+            .all()
+        )
+        my_answers = {str(qid): selected for qid, selected in answer_rows}
+
     return jsonify({
         "ok": True,
         "messages": serialize_messages(messages, community),
         "pins": pins_payload,
         "has_more": has_more,
         "first_unread_uuid": first_unread_uuid,
+        "quiz": quiz_payload,
+        "my_answers": my_answers,
     }), 200
 
 
-def _get_comm_messages_impl():
-    data = request.get_json(silent=True)
-    log.warning("[FETCH-DEBUG] payload=%s", data)
-
-    if not data:
-        return _err("Invalid JSON", 400)
+@app.route("/api/messages/deleted", methods=["POST"])
+@login_required
+@csrf.exempt
+def get_deleted_messages():
+    data = request.get_json(silent=True) or {}
 
     community_id = data.get("community_id")
     channel_uuid = normalize_uuid(data.get("channel_uuid"))
     ticket_uuid = normalize_uuid(data.get("ticket_uuid"))
-    after = data.get("after")
-    before = data.get("before")
 
-    try:
-        limit = max(1, min(int(data.get("limit", 10)), 50))
-    except (TypeError, ValueError):
-        limit = 10
+    uuids = [u for u in (data.get("uuids") or []) if isinstance(u, str)][:300]
 
-    if not community_id:
-        return _err("community_id_required", 400)
-    if not channel_uuid and not ticket_uuid:
-        return _err("channel_or_ticket_required", 400)
-    if channel_uuid and ticket_uuid:
-        return _err("only_one_context_allowed", 400)
+    if not community_id or not uuids or bool(channel_uuid) == bool(ticket_uuid):
+        return jsonify({"ok": True, "deleted": []})
 
-    community = db.session.get(Community, community_id)
-    if not community:
-        return _err(f"Community not found (community_id={community_id!r})", 404)
-
-    channel = None
-    ticket = None
+    q = db.session.query(CommunityMessage.uuid).filter(
+        CommunityMessage.uuid.in_(uuids),
+        CommunityMessage.is_deleted.is_(True)
+    )
 
     if channel_uuid:
         channel = CommunityChannel.query.filter_by(
             uuid=channel_uuid, community_id=community_id
         ).first()
         if not channel:
-            return _err(
-                f"Channel not found (uuid={channel_uuid!r}, community_id={community_id!r})",
-                404,
-            )
+            return jsonify({"ok": True, "deleted": []})
+        q = q.filter(CommunityMessage.channel_id == channel.id)
     else:
         ticket = CommunityTicket.query.filter_by(
             uuid=ticket_uuid, community_id=community_id
         ).first()
         if not ticket:
-            return _err(
-                f"Ticket not found (uuid={ticket_uuid!r}, community_id={community_id!r})",
-                404,
-            )
+            return jsonify({"ok": True, "deleted": []})
+        q = q.filter(CommunityMessage.ticket_id == ticket.id)
 
-    query = CommunityMessage.query.filter_by(is_deleted=False)
-    query = (
-        query.filter_by(channel_id=channel.id)
-        if channel
-        else query.filter_by(ticket_id=ticket.id)
-    )
+    return jsonify({"ok": True, "deleted": [u for (u,) in q.all()]})
 
-    # has_more = are there OLDER messages not sent yet
-    has_more = False
-
-    if after:
-        try:
-            after_dt = _parse_cursor(after)
-        except ValueError:
-            return _err("invalid_after", 400)
-
-        messages = (
-            query.filter(CommunityMessage.created_at > after_dt)
-            .order_by(CommunityMessage.created_at.asc())
-            .all()
-        )
-
-    elif before:
-        try:
-            before_dt = _parse_cursor(before)
-        except ValueError:
-            return _err("invalid_before", 400)
-
-        rows = (
-            query.filter(CommunityMessage.created_at < before_dt)
-            .order_by(CommunityMessage.created_at.desc())
-            .limit(limit + 1)
-            .all()
-        )
-        has_more = len(rows) > limit
-        messages = list(reversed(rows[:limit]))
-
-    else:
-        rows = (
-            query.order_by(CommunityMessage.created_at.desc())
-            .limit(PAGE_INITIAL + 1)
-            .all()
-        )
-        has_more = len(rows) > PAGE_INITIAL
-        messages = list(reversed(rows[:PAGE_INITIAL]))
-
-    # ---------- "NEW MESSAGES" marker (initial channel load only) ----------
-    first_unread_uuid = None
-    dbg = None  # filled only on the initial channel load
-
-    if channel and not after and not before and messages:
-        read_state = ChannelReadState.query.filter_by(
-            user_id=current_user.id, channel_id=channel.id
-        ).first()
-
-        latest_id = (
-            db.session.query(func.max(CommunityMessage.id))
-            .filter(CommunityMessage.channel_id == channel.id)
-            .scalar()
-        ) or 0
-
-        # no row yet = first time here, treat everything as read
-        last_read = read_state.last_read_message_id if read_state else latest_id
-
-        if not read_state:
-            reason = "NO read_state row (first visit) -> treated as all read"
-        elif last_read >= latest_id:
-            reason = "last_read >= latest_id -> already read (did /api/channel/read run before this fetch?)"
-        else:
-            if has_more and messages[0].id > last_read:
-                # every loaded message is unread, older unread ones exist
-                first_unread_uuid = messages[0].uuid
-                reason = "all loaded messages unread, older unread exist -> using oldest loaded"
-            else:
-                first = next(
-                    (m for m in messages
-                     if m.id > last_read and m.user_id != current_user.id),
-                    None
-                )
-                first_unread_uuid = first.uuid if first else None
-                if first:
-                    reason = "first unread message from someone else in loaded window"
-                else:
-                    reason = "unread messages exist but none from others in loaded window (all are mine?)"
-
-        dbg = {
-            "user_id": current_user.id,
-            "channel_id": channel.id,
-            "last_read": last_read,
-            "latest_id": latest_id,
-            "has_more": has_more,
-            "loaded": len(messages),
-            "loaded_id_range": (messages[0].id, messages[-1].id),
-            "reason": reason,
-        }
-
-        # mark read here so the client never races its own marker
-        try:
-            if read_state:
-                read_state.last_read_message_id = max(
-                    read_state.last_read_message_id, latest_id
-                )
-            else:
-                db.session.add(ChannelReadState(
-                    user_id=current_user.id,
-                    channel_id=channel.id,
-                    last_read_message_id=latest_id
-                ))
-            db.session.commit()
-        except IntegrityError:
-            db.session.rollback()
-
-    # ---------- pins ----------
-    pins_payload = []
-    if channel:
-        pinned_rows = (
-            db.session.query(PinnedMessage)
-            .join(CommunityMessage)
-            .filter(PinnedMessage.channel_id == channel.id)
-            .order_by(PinnedMessage.pinned_at.asc())
-            .all()
-        )
-        for p in pinned_rows:
-            pins_payload.append({
-                "message_uuid": p.message.uuid,
-                "channel_uuid": channel_uuid,
-                "pinned_at": p.pinned_at.isoformat(),
-                "username": p.pinned_by.username if p.pinned_by else "Unknown",
-            })
-
-    log.warning("[FETCH-DEBUG] about to serialize %s messages", len(messages))
-    serialized = serialize_messages(messages, community)
-    log.warning("[FETCH-DEBUG] serialize ok")
-
-    # ---------- DEBUG: what the "new message" divider will point to ----------
-    if UNREAD_DEBUG and dbg is not None:
-        target = next(
-            (m for m in serialized if m.get("uuid") == first_unread_uuid), None
-        ) if first_unread_uuid else None
-
-        log.warning(
-            "[UNREAD-DEBUG] user=%s channel=%s last_read=%s latest_id=%s "
-            "has_more=%s loaded=%s id_range=%s",
-            dbg["user_id"], dbg["channel_id"], dbg["last_read"],
-            dbg["latest_id"], dbg["has_more"], dbg["loaded"],
-            dbg["loaded_id_range"],
-        )
-        log.warning("[UNREAD-DEBUG] reason: %s", dbg["reason"])
-
-        if first_unread_uuid:
-            log.warning(
-                "[UNREAD-DEBUG] first_unread_uuid=%s sender=%s -> %s",
-                first_unread_uuid,
-                (target or {}).get("username"),
-                _describe_serialized(target),
-            )
-            if target is None:
-                log.warning(
-                    "[UNREAD-DEBUG] uuid is NOT in serialized messages "
-                    "(serialize_messages dropped it?)"
-                )
-        else:
-            log.warning("[UNREAD-DEBUG] first_unread_uuid=None -> no divider will render")
-
-    return jsonify({
-        "ok": True,
-        "messages": serialized,
-        "pins": pins_payload,
-        "has_more": has_more,
-        "first_unread_uuid": first_unread_uuid,
-    }), 200
 
 SEARCH_PAGE_SIZE = 20
 
@@ -29683,6 +30205,122 @@ def _ctx_fail(status, error, **info):
     return jsonify({"error": error}), status
 
 
+@app.route("/api/quiz/answer", methods=["POST"])
+@login_required
+def answer_quiz():
+    data = request.get_json(silent=True) or {}
+    try:
+        question_id = int(data.get("question_id"))
+        idx = int(data.get("selected_index"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid answer"}), 400
+
+    q = db.session.get(QuizQuestion, question_id)
+    if not q:
+        return jsonify({"error": "Question not found"}), 404
+    quiz = q.quiz
+
+    # Already answered (maybe on another device): send back the saved choice.
+    # This stays above the "closed" check so a late device still gets it.
+    existing = QuizAnswer.query.filter_by(
+        question_id=q.id, user_id=current_user.id
+    ).first()
+    if existing:
+        return jsonify({
+            "error": "You already answered",
+            "selected_index": existing.selected_index,
+        }), 409
+
+    if quiz.status != "running" or quiz.current_position != q.position or not q.posted_at:
+        return jsonify({"error": "This question is closed"}), 400
+
+    now = utcnow()
+    opens = as_utc(q.posted_at) + timedelta(seconds=quiz_read_seconds(quiz))
+    closes = as_utc(q.posted_at) + timedelta(seconds=quiz.question_seconds)
+    if now < opens:
+        return jsonify({"error": "Answers are not open yet"}), 400
+    if now >= closes:
+        return jsonify({"error": "Time's up"}), 400
+    if not 0 <= idx <= 3 or idx >= len(q.options) or not q.options[idx]:
+        return jsonify({"error": "Invalid option"}), 400
+
+    is_correct = idx == q.correct_index
+
+    try:
+        db.session.add(QuizAnswer(
+            quiz_id=quiz.id,
+            question_id=q.id,
+            user_id=current_user.id,
+            selected_index=idx,
+            is_correct=is_correct,
+            answered_at=now,
+            response_ms=int((now - opens).total_seconds() * 1000),
+        ))
+
+        completion = SubquestCompletion.query.filter_by(
+            quiz_id=quiz.id, user_id=current_user.id
+        ).first()
+        if not completion:
+            completion = SubquestCompletion(
+                quiz_id=quiz.id,
+                subquest_id=None,
+                user_id=current_user.id,
+                status="success",
+                attempts=0,
+                success_count=0,
+                started_at=now,
+            )
+            db.session.add(completion)
+            db.session.flush()
+
+        completion.attempts = (completion.attempts or 0) + 1
+        if is_correct:
+            completion.success_count = (completion.success_count or 0) + 1
+        completion.status = (
+            "success" if completion.success_count == completion.attempts else "failed"
+        )
+        completion.completed_at = now
+
+        db.session.add(TaskAttemptHistory(
+            task_id=None,
+            quiz_id=quiz.id,
+            quiz_question_id=q.id,
+            user_id=current_user.id,
+            subquest_completion_id=completion.id,
+            status="success" if is_correct else "failed",
+            user_input={
+                "quiz_answer": {
+                    "question": q.text,
+                    "selected_indexes": [idx],
+                    "selected_texts": [q.options[idx]],
+                    "correct_indexes": [q.correct_index],
+                }
+            },
+        ))
+
+        db.session.commit()
+
+    except IntegrityError:
+        db.session.rollback()
+        saved = QuizAnswer.query.filter_by(
+            question_id=question_id, user_id=current_user.id
+        ).first()
+        if saved:
+            return jsonify({
+                "error": "You already answered",
+                "selected_index": saved.selected_index,
+            }), 409
+        return jsonify({"error": "Could not save answer"}), 500
+
+    socketio.emit(
+        "quiz_answered",
+        {"question_id": question_id, "selected_index": idx},
+        to=f"user_{current_user.id}",
+    )
+
+    return jsonify({"success": True, "selected_index": idx}), 200
+
+
 @app.route("/api/messages/context", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -29826,52 +30464,6 @@ def get_message_context():
         "has_more_after": has_more_after,
     }), 200
 
-@app.route("/api/channel/delete", methods=["POST"])
-@login_required
-@csrf.exempt
-def delete_channel():
-    data = request.get_json() or {}
-
-    community_id = data.get("community_id")
-    channel_uuid = data.get("channel_uuid")
-
-    require_admin_or_404(community_id)
-
-    if not community_id or not channel_uuid:
-        return jsonify({"error": "Missing required data"}), 400
-
-    channel = CommunityChannel.query.filter_by(
-        uuid=channel_uuid,
-        community_id=community_id
-    ).first()
-
-    locked = chat_locked(community_id)
-    if locked:
-        return locked
-    
-    if not channel:
-        return jsonify({"error": "Channel not found"}), 404
-
-    if channel.is_quest_alert:
-        return jsonify({
-            "error": "This channel is protected and cannot be deleted"
-        }), 403
-    
-    db.session.delete(channel)
-    db.session.commit()
-
-    # 🔥 SOCKET BROADCAST
-    socketio.emit(
-        "channel_delete_comm_message",
-        {
-            "community_id": community_id,
-            "channel_uuid": channel_uuid
-        },
-        room=f"community_{community_id}"
-    )
-
-    return jsonify({"success": True})
-
 
 @app.route("/api/messages/<string:message_uuid>/reactions", methods=["GET"])
 @csrf.exempt
@@ -29922,12 +30514,17 @@ def update_channel():
     locked = chat_locked(data.get("community_id"))
     if locked:
         return locked
+
     channel = CommunityChannel.query.filter_by(
         uuid=data["channel_uuid"],
         community_id=data["community_id"]
     ).first_or_404()
 
-    old_category_id = channel.category_id  # ✅ track old category
+    blocked = ensure_channel_active(channel)
+    if blocked:
+        return blocked
+
+    old_category_id = channel.category_id
 
     if "name" in data:
         channel.name = data["name"]
@@ -29941,24 +30538,20 @@ def update_channel():
     if "is_private" in data:
         channel.is_private = data["is_private"]
 
-    # =========================
-    # ✅ CATEGORY CHANGE + POSITION FIX
-    # =========================
     if "category_uuid" in data:
         if data["category_uuid"] is None:
             new_category_id = None
         else:
             category = CommunityCategory.query.filter_by(
                 uuid=data["category_uuid"],
-                community_id=data["community_id"]
+                community_id=data["community_id"],
+                deleted_at=None
             ).first_or_404()
             new_category_id = category.id
 
-        # 🔥 ONLY if category actually changed
         if new_category_id != old_category_id:
             channel.category_id = new_category_id
 
-            # ✅ get last position in new category
             last_position = (
                 db.session.query(func.max(CommunityChannel.position))
                 .filter(
@@ -29991,8 +30584,7 @@ def update_channel():
         room=f"community_{data['community_id']}"
     )
 
-    return jsonify({ "channel": payload })
-
+    return jsonify({"channel": payload})
 
 
 @app.route("/api/category/create", methods=["POST"])
@@ -30209,7 +30801,6 @@ def get_my_communities():
 
     include_id = request.args.get("include", type=int)
 
-    # ---------- 1. which communities are on this page ----------
     page_rows = (
         db.session.query(Community.id)
         .join(CommunityUserRole, Community.id == CommunityUserRole.community_id)
@@ -30261,7 +30852,6 @@ def get_my_communities():
 
     id_set = set(ids)
 
-    # ---------- 2. full data, only for those communities ----------
     member_count_subq = (
         db.session.query(
             CommunityUserRole.community_id.label("community_id"),
@@ -30285,12 +30875,19 @@ def get_my_communities():
         )
         .join(CommunityUserRole, Community.id == CommunityUserRole.community_id)
         .outerjoin(member_count_subq, Community.id == member_count_subq.c.community_id)
-        .outerjoin(CommunityCategory, CommunityCategory.community_id == Community.id)
+        .outerjoin(
+            CommunityCategory,
+            db.and_(
+                CommunityCategory.community_id == Community.id,
+                CommunityCategory.deleted_at.is_(None)
+            )
+        )
         .outerjoin(
             CommunityChannel,
             db.and_(
                 CommunityChannel.community_id == Community.id,
-                CommunityChannel.category_id == CommunityCategory.id
+                CommunityChannel.category_id == CommunityCategory.id,
+                CommunityChannel.deleted_at.is_(None)
             )
         )
         .filter(
@@ -30314,7 +30911,8 @@ def get_my_communities():
             .join(CommunityChannel, ChannelSlowmodeState.channel_id == CommunityChannel.id)
             .filter(
                 ChannelSlowmodeState.user_id == current_user.id,
-                CommunityChannel.community_id.in_(ids)
+                CommunityChannel.community_id.in_(ids),
+                CommunityChannel.deleted_at.is_(None)
             )
             .all()
         )
@@ -30390,6 +30988,7 @@ def get_my_communities():
                     "id": channel.id,
                     "uuid": channel.uuid,
                     "category_uuid": category.uuid,
+                    "channel_type": channel.channel_type,
                     "name": channel.name,
                     "topic": channel.topic,
                     "is_private": channel.is_private,
@@ -30404,7 +31003,8 @@ def get_my_communities():
         db.session.query(CommunityChannel)
         .filter(
             CommunityChannel.community_id.in_(ids),
-            CommunityChannel.category_id.is_(None)
+            CommunityChannel.category_id.is_(None),
+            CommunityChannel.deleted_at.is_(None)
         )
         .order_by(CommunityChannel.position.asc())
         .all()
@@ -30419,6 +31019,7 @@ def get_my_communities():
             "id": ch.id,
             "uuid": ch.uuid,
             "name": ch.name,
+            "channel_type": ch.channel_type,
             "topic": ch.topic,
             "is_private": ch.is_private,
             "slowmode_seconds": ch.slowmode_seconds,
@@ -30459,7 +31060,9 @@ def get_my_communities():
         for s in CategoryNotificationSettings.query.filter_by(
             user_id=current_user.id
         ).all()
-        if s.category and s.category.community_id in id_set
+        if s.category
+        and s.category.community_id in id_set
+        and s.category.deleted_at is None
     }
 
     channel_notifs = {
@@ -30470,13 +31073,17 @@ def get_my_communities():
         for s in ChannelNotificationSettings.query.filter_by(
             user_id=current_user.id
         ).all()
-        if s.channel and s.channel.community_id in id_set
+        if s.channel
+        and s.channel.community_id in id_set
+        and s.channel.deleted_at is None
     }
 
-    # ---------- 3. UNREAD + MENTION COUNTS (one grouped query each) ----------
     channels = (
         db.session.query(CommunityChannel.id, CommunityChannel.uuid)
-        .filter(CommunityChannel.community_id.in_(ids))
+        .filter(
+            CommunityChannel.community_id.in_(ids),
+            CommunityChannel.deleted_at.is_(None)
+        )
         .all()
     )
     channel_ids = [c.id for c in channels]
@@ -30499,7 +31106,6 @@ def get_my_communities():
             ).all()
         }
 
-        # first time this user sees a channel: start it as "all read"
         missing = [cid for cid in channel_ids if cid not in have]
         if missing:
             try:
@@ -30738,6 +31344,11 @@ def delete_comm_message():
     if not channel and not ticket:
         return jsonify({"error": "Message has no context"}), 500
 
+    # ✅ block deleted channels and channels in deleted categories
+    blocked = ensure_channel_active(channel)
+    if blocked:
+        return blocked
+
     if channel:
         community_id = channel.community_id
         room = f"community_{community_id}"
@@ -30857,8 +31468,6 @@ def delete_comm_message():
         "success": True,
         "message_uuid": msg_uuid
     }), 200
-
-
 
 
 
@@ -33412,27 +34021,35 @@ class TaskReviewHistoryAdmin(BaseAdmin):
 
 
 
-
 class CommunityCategoryAdmin(BaseAdmin):
     column_list = (
         "id", "uuid", "community", "name",
-        "position", "created_by", "created_at"
+        "position", "created_by", "created_at",
+        "deleted_at", "deleted_by"
     )
 
     column_searchable_list = ("name",)
-    column_filters = ("community",)
+    column_filters = ("community", "deleted_at", "deleted_by")
     column_default_sort = ("position", False)
 
-
+    form_columns = (
+        "community",
+        "name",
+        "position",
+        "created_by",
+        "deleted_at",
+        "deleted_by"
+    )
 
 
 class CommunityChannelAdmin(BaseAdmin):
     column_list = (
         "id", "uuid", "community", "category",
-        "name", "topic", "is_private",
-        "is_quest_alert",  
+        "name", "channel_type", "topic", "is_private",
+        "is_quest_alert",
         "slowmode_seconds", "position",
-        "created_by", "created_at"
+        "created_by", "created_at",
+        "deleted_at", "deleted_by"
     )
 
     column_searchable_list = ("name", "topic")
@@ -33440,8 +34057,11 @@ class CommunityChannelAdmin(BaseAdmin):
     column_filters = (
         "community",
         "category",
+        "channel_type",
         "is_private",
-        "is_quest_alert"  
+        "is_quest_alert",
+        "deleted_at",
+        "deleted_by"
     )
 
     column_default_sort = ("position", False)
@@ -33450,15 +34070,16 @@ class CommunityChannelAdmin(BaseAdmin):
         "community",
         "category",
         "name",
+        "channel_type",
         "topic",
         "is_private",
-        "is_quest_alert",  
+        "is_quest_alert",
         "slowmode_seconds",
         "position",
-        "created_by"
+        "created_by",
+        "deleted_at",
+        "deleted_by"
     )
-
-
 
 class CommunityMessageAdmin(BaseAdmin):
     column_list = (
@@ -36068,6 +36689,243 @@ class UserSkillAdmin(BaseAdmin):
     }
 
 
+class QuizAdmin(BaseAdmin):
+    can_create = False
+    can_edit = True
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "uuid",
+        "community",
+        "channel",
+        "status",
+        "starts_at",
+        "question_seconds",
+        "current_position",
+        "reminder_sent",
+        "created_by_id",
+        "created_at",
+    )
+
+    column_filters = (
+        "status",
+        "starts_at",
+        "reminder_sent",
+        "community.slug",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "uuid",
+        "announce_message_uuid",
+        "community.slug",
+        "community.name",
+    )
+
+    column_default_sort = ("starts_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "uuid": "UUID",
+        "community": "Community",
+        "channel": "Channel",
+        "status": "Status",
+        "starts_at": "Starts At",
+        "question_seconds": "Seconds / Question",
+        "current_position": "Current Position",
+        "reminder_sent": "Reminder Sent",
+        "announce_message_uuid": "Announce Message UUID",
+        "created_by_id": "Created By ID",
+        "created_at": "Created At",
+    }
+
+
+class QuizQuestionAdmin(BaseAdmin):
+    can_create = False
+    can_edit = True
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "quiz",
+        "position",
+        "text",
+        "correct_index",
+        "posted_at",
+    )
+
+    column_filters = (
+        "quiz.status",
+        "position",
+        "posted_at",
+    )
+
+    column_searchable_list = (
+        "text",
+        "quiz.uuid",
+    )
+
+    column_default_sort = ("quiz_id", True)
+
+    column_labels = {
+        "id": "ID",
+        "quiz": "Quiz",
+        "position": "Position",
+        "text": "Question",
+        "correct_index": "Correct Index",
+        "posted_at": "Posted At",
+    }
+
+
+class QuizAnswerAdmin(BaseAdmin):
+    """
+    Answers users submit while a quiz is running.
+    Read-only: created by the quiz answer route.
+    Delete is enabled so you can clear a test row.
+    """
+
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "quiz_id",
+        "question_id",
+        "user",
+        "selected_index",
+        "is_correct",
+        "response_ms",
+        "answered_at",
+    )
+
+    column_filters = (
+        "quiz_id",
+        "question_id",
+        "is_correct",
+        "answered_at",
+    )
+
+    column_searchable_list = (
+        "user.username",
+        "user.email",
+    )
+
+    column_default_sort = ("answered_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "quiz_id": "Quiz ID",
+        "question_id": "Question ID",
+        "user": "User",
+        "selected_index": "Selected Index",
+        "is_correct": "Correct",
+        "response_ms": "Response (ms)",
+        "answered_at": "Answered At",
+    }
+
+
+class QuizReportAdmin(BaseAdmin):
+    """
+    Report links created from the Export button.
+    Deleting a row makes its link stop working.
+    """
+
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "community",
+        "slug",
+        "start_date",
+        "end_date",
+        "created_by_id",
+        "created_at",
+    )
+
+    column_filters = (
+        "community.slug",
+        "start_date",
+        "end_date",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "slug",
+        "community.slug",
+        "community.name",
+    )
+
+    column_default_sort = ("created_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "community": "Community",
+        "slug": "Link",
+        "start_date": "Start Date",
+        "end_date": "End Date",
+        "created_by_id": "Created By ID",
+        "created_at": "Created At",
+    }
+
+    # make the slug clickable so you can open the report
+    column_formatters = {
+        "slug": lambda view, context, model, name: Markup(
+            '<a href="/{}/quiz/{}" target="_blank">{}</a>'
+        ).format(model.community.slug, model.slug, model.slug)
+    }
+
+
+
+
+class SendClaimAdmin(BaseAdmin):
+    """
+    Tracks sent and cancelled message claims.
+    """
+
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "user_id",
+        "client_id",
+        "status",
+        "message_uuid",
+        "created_at",
+    )
+
+    column_filters = (
+        "status",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "client_id",
+        "message_uuid",
+    )
+
+    column_default_sort = ("created_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "user_id": "User ID",
+        "client_id": "Client ID",
+        "status": "Status",
+        "message_uuid": "Message UUID",
+        "created_at": "Created At",
+    }
+
+
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
 admin.add_view(UserTwoFactorAdmin(UserTwoFactor, db.session))
@@ -36138,9 +36996,12 @@ admin.add_view(CommunityChannelAdmin(CommunityChannel, db.session))
 admin.add_view(ChannelAllowedRoleAdmin(ChannelAllowedRole, db.session))
 admin.add_view(CategoryAllowedRoleAdmin(CategoryAllowedRole, db.session))
 admin.add_view(CommunityTicketSettingsAdmin(CommunityTicketSettings, db.session))
-
+admin.add_view(SendClaimAdmin(SendClaim, db.session))
 admin.add_view(CommunityMessageAdmin(CommunityMessage, db.session))
-
+admin.add_view(QuizAdmin(Quiz, db.session))
+admin.add_view(QuizQuestionAdmin(QuizQuestion, db.session))
+admin.add_view(QuizAnswerAdmin(QuizAnswer, db.session))
+admin.add_view(QuizReportAdmin(QuizReport, db.session))
 admin.add_view(MessageReactionAdmin(MessageReaction, db.session))
 admin.add_view(MessageAttachmentAdmin(MessageAttachment, db.session))
 admin.add_view(
@@ -36268,5 +37129,10 @@ if __name__ == "__main__":
         replace_existing=True
     )
     scheduler.start()
+
+    import sys
+    sys.modules["app"] = sys.modules["__main__"]
+    from backend.jobs.quiz_jobs import restore_quiz_jobs
+    restore_quiz_jobs()
 
     socketio.run(app, host="0.0.0.0", port=8000)

@@ -80,13 +80,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const backLink = document.querySelector(".account-back");
   const saved = sessionStorage.getItem("accountBackRoute");
 
-
   if (!backLink) return;
 
   const url = saved || "/";
   backLink.dataset.url = url;
 
-  const path = url.split("?")[0];
+  const path = url.split(/[?#]/)[0];
   const parts = path.split("/").filter(Boolean);
 
   let label = "Home";
@@ -95,10 +94,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return /^[0-9\-]+$/.test(str) || /^[0-9a-f\-]{8,}$/i.test(str) || str.length > 12;
   };
 
-  for (let i = parts.length - 1; i >= 0; i--) {
-    if (!isIdLike(parts[i])) {
-      label = parts[i];
-      break;
+  if (parts.includes("chat")) {
+    label = "chat";
+  } else {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      if (!isIdLike(parts[i])) {
+        label = parts[i];
+        break;
+      }
     }
   }
 
@@ -110,7 +113,6 @@ document.addEventListener("DOMContentLoaded", () => {
     span.textContent = `Back to ${label}`;
   }
 });
-
 async function logoutUser(url) {
   const nextPath = window.location.pathname + window.location.search;
   const loginUrl = `/login?next=${encodeURIComponent(nextPath)}`;

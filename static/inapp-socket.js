@@ -5,6 +5,8 @@
   }
   window.__INAPP_JS_LOADED__ = true;
 
+  const NOTIFICATION_AUTO_CLOSE_MS = 7000;
+
   function navigateTo(url) {
     window.location.href = url;
   }
@@ -32,7 +34,6 @@
 
   document.addEventListener("focusout", handleFocusOut);
 
-  // ---------- gradient edge (works on any page, even without your CSS vars) ----------
   function ensureEdgeStyles() {
     if (document.getElementById("gl-edge-styles")) return;
 
@@ -82,12 +83,81 @@
         withCredentials: true,
         upgrade: false,
         rememberUpgrade: true,
+        reconnection: true,
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 500,
+        reconnectionDelayMax: 5000,
+        timeout: 10000,
       });
 
       window.__SOCKET__ = socket;
 
+      let hasConnectedOnce = false;
+      let checking = false;
+      let lastCheck = 0;
+
+      function emitResync() {
+        window.dispatchEvent(new CustomEvent("socket:resync"));
+      }
+
       socket.on("connect", () => {
         console.log("🔌 In-app socket connected:", socket.id);
+        if (hasConnectedOnce) {
+          emitResync();
+        }
+        hasConnectedOnce = true;
+      });
+
+      socket.on("disconnect", (reason) => {
+        console.log("🔌 In-app socket disconnected:", reason);
+        if (reason === "io server disconnect") {
+          socket.connect();
+        }
+      });
+
+      function ensureConnected() {
+        const now = Date.now();
+        if (now - lastCheck < 800) return;
+        lastCheck = now;
+
+        if (!socket.connected) {
+          socket.connect();
+          return;
+        }
+
+        if (checking) return;
+        checking = true;
+
+        socket.timeout(4000).emit("client_ping", (err) => {
+          checking = false;
+          if (err) {
+            socket.disconnect();
+            socket.connect();
+          } else {
+            emitResync();
+          }
+        });
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          ensureConnected();
+        }
+      });
+
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) {
+          socket.disconnect();
+          socket.connect();
+        } else {
+          ensureConnected();
+        }
+      });
+
+      window.addEventListener("focus", ensureConnected);
+      window.addEventListener("online", () => {
+        socket.disconnect();
+        socket.connect();
       });
 
       socket.on("community_publish_notification", (payload) => {
@@ -202,6 +272,10 @@
   }
 
   function animateModalOut(modal, isDesktop, done) {
+    // Mark as closing + stop the auto-close timer and visibility listener
+    modal._closing = true;
+    if (modal._cleanup) modal._cleanup();
+
     modal.style.opacity = "0";
 
     if (isDesktop) {
@@ -416,6 +490,58 @@
     updateTime();
     modal._timeInterval = setInterval(updateTime, 60000);
 
+    /* ---------- AUTO CLOSE (7s, only counted while the page is visible) ---------- */
+
+    function clearAutoClose() {
+      if (modal._autoCloseTimeout) {
+        clearTimeout(modal._autoCloseTimeout);
+        modal._autoCloseTimeout = null;
+      }
+    }
+
+    function startAutoClose() {
+      clearAutoClose();
+
+      if (modal._closing) return;
+
+      // User is in another tab / app is in background:
+      // don't start counting, wait until they come back.
+      if (document.visibilityState !== "visible") return;
+
+      modal._autoCloseTimeout = setTimeout(() => {
+        modal._autoCloseTimeout = null;
+        if (!modal.isConnected || modal._closing) return;
+        animateModalOut(modal, isDesktop);
+      }, NOTIFICATION_AUTO_CLOSE_MS);
+    }
+
+    function onVisibilityChange() {
+      if (modal._closing) return;
+
+      if (document.visibilityState === "visible") {
+        // They just came back: refresh the "time ago" label and
+        // start a fresh 7s so they actually get to see the popup.
+        updateTime();
+        startAutoClose();
+      } else {
+        // They left: stop the clock, restart from 0 when they return.
+        clearAutoClose();
+      }
+    }
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Called by animateModalOut so nothing keeps running after the modal is gone
+    modal._cleanup = () => {
+      clearAutoClose();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+
+    // Starts now if the page is visible, otherwise waits for visibilitychange
+    startAutoClose();
+
+    /* ---------- SLIDE IN ---------- */
+
     requestAnimationFrame(() => {
       modal.style.opacity = "1";
       if (isDesktop) {
@@ -428,10 +554,7 @@
     if (isDesktop) {
       modal.querySelector("#community-modal-close").onclick = (e) => {
         e.stopPropagation();
-        modal.style.opacity = "0";
-        modal.style.right = "-460px";
-        clearInterval(modal._timeInterval);
-        setTimeout(() => modal.remove(), 450);
+        animateModalOut(modal, isDesktop);
       };
     }
 
@@ -452,7 +575,13 @@
 
       modal.addEventListener("click", () => {
         if (didMove) return;
+        if (modal._closing) return;
+
         handleNotificationNavigation(data);
+
+        if (isPreviewCommunity()) {
+          animateModalOut(modal, isDesktop);
+        }
       });
     }
 
@@ -468,6 +597,9 @@
           currentY = startY;
           isSwiping = true;
           didMove = false;
+
+          // Pause the timer while the finger is on the popup
+          clearAutoClose();
 
           modal.style.transition = "none";
           lockBodyScrollMain();
@@ -509,13 +641,11 @@
           unlockBodyScrollMain();
 
           if (delta > 80) {
-            modal.style.opacity = "0";
-            modal.style.top = "-140px";
-            modal.style.transform = "translateX(-50%)";
-            clearInterval(modal._timeInterval);
-            setTimeout(() => modal.remove(), 450);
+            animateModalOut(modal, isDesktop);
           } else {
             modal.style.transform = "translateX(-50%) translateY(0)";
+            // Snapped back: give them a fresh 7s
+            startAutoClose();
           }
 
           setTimeout(() => {
@@ -530,6 +660,7 @@
         () => {
           unlockBodyScrollMain();
           isSwiping = false;
+          startAutoClose();
         },
         { passive: false }
       );

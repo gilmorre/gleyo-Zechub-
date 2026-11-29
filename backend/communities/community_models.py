@@ -183,6 +183,20 @@ class Community(db.Model):
     def __repr__(self):
         return f"<Community {self.name}>"
 
+class SendClaim(db.Model):
+    __tablename__ = "send_claim"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False)
+    client_id = db.Column(db.String(100), nullable=False)
+    status = db.Column(db.String(10), nullable=False)   # "sent" or "cancelled"
+    message_uuid = db.Column(db.String(64))
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "client_id", name="uq_send_claim_user_client"),
+    )
+    
 class CommunityCountry(db.Model):
     __tablename__ = 'community_countries'
 

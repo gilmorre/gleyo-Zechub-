@@ -2666,10 +2666,6 @@ function openReviewPanels() {
             return;
         }
 
-        
-
-        
-
         const completionId = item.dataset.completionId;
         const reviewId = item.dataset.reviewId
         if (!completionId) return;
@@ -2711,7 +2707,7 @@ function openReviewPanels() {
         const bottomStatus = donePanel.querySelector(".bottom-status");
         const statusSpan = donePanel.querySelector(".review-done-status");
 
-        // Default: hide done panelzzzzzzzzzzzzzzzzzzzzzzzzzzz
+        // Default: hide done panel
         donePanel.style.display = "none";
         actionPanel.style.display = "block";
 
@@ -2740,10 +2736,6 @@ function openReviewPanels() {
 
         }
 
-
-
-
-
         const actionWrapper = document.querySelector(".action-review-wrapper");
 
         // Toggle the active class based on status
@@ -2751,6 +2743,12 @@ function openReviewPanels() {
         actionWrapper.classList.add("active-review-done");
         } else {
         actionWrapper.classList.remove("active-review-done");
+        }
+
+        // NEW: live quizzes are auto-graded, so there is nothing to review.
+        // Hide the whole review box for them, and show it again for normal quests.
+        if (actionWrapper) {
+          actionWrapper.style.display = r.is_live_quiz ? "none" : "";
         }
 
         const freeXpInput = document.querySelector(".free-xp");
@@ -2776,6 +2774,7 @@ function openReviewPanels() {
           subquest: r.subquest,
           profilePic: r.profile_pic,
           hasPic: r.hasPic,
+          isLiveQuiz: !!r.is_live_quiz,   // NEW
 
           level: r.level,
           currentXp: r.current_xp,
@@ -2873,16 +2872,10 @@ function openReviewPanels() {
         upiBarFill.style.width = percent + "%";
         }
 
-        // rewards
-        // if (rewardRow) rewardRow.innerHTML = buildRewardHTML(CURRENT_USER_DATA.rewards);
-
         // misc details
         if (joinDateRow) joinDateRow.textContent = CURRENT_USER_DATA.joinedAt || "—";
         if (recurrenceRow) recurrenceRow.textContent = CURRENT_USER_DATA.recurrence || "None";
         if (cooldownRow) cooldownRow.textContent = CURRENT_USER_DATA.cooldown || "None";
-
-        // mobile
-
 
         reviewCenter.scrollTop = 0;
       });

@@ -1,0 +1,479 @@
+<!doctype html>
+{#- same colours as the community settings page -#}
+{%- set colors = ['#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9', '#92A8D1',
+                  '#955251', '#B565A7', '#009B77', '#DD4124', '#45B8AC'] -%}
+{%- set bg_color = colors[community.id % colors|length] -%}
+{%- set r = bg_color[1:3]|int(base=16) -%}
+{%- set g = bg_color[3:5]|int(base=16) -%}
+{%- set b = bg_color[5:7]|int(base=16) -%}
+{%- set step = -60 if (r * 0.299 + g * 0.587 + b * 0.114) > 160 else 60 -%}
+{%- set text_color = "#%02x%02x%02x"|format([0, [255, r + step]|min]|max, [0, [255, g + step]|min]|max, [0, [255, b + step]|min]|max) %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{ community.name }} quiz report</title>
+  {% if community.logo_path %}<link rel="icon" href="{{ community.logo_path }}">{% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(140,140,140,.6) transparent;
+    }
+
+    @media (min-resolution: 2dppx) {
+      :root { --edge-w: .75px; }
+    }
+
+    :root {
+      --b1: {{ bg_color }};
+      --b2: {{ text_color }};
+
+      --bg-app: #0b0b12;
+      --bg-surface-lower: #222236;
+      --bg-cell: #222236;
+      --border: rgb(52, 52, 83);
+      --text-main: #e5e7eb;
+      --text-muted: #bbbfc7;
+      --accent-color: #4285f4;
+      --radius: 24px;
+      --logo: 88px;
+      --overlap: calc(var(--logo) / 2);
+      --pad: 24px;
+      --gap: 18px;
+      --edge-hi: rgba(255,255,255,.253);
+      --edge-lo: rgba(255,255,255,.05);
+      --edge-w: 1px;
+
+      --head: 'Bricolage Grotesque', system-ui, sans-serif;
+      --body: 'Figtree', system-ui, sans-serif;
+    }
+
+    html { background: var(--bg-app); }
+
+    body {
+      min-height: 100vh;
+      font: 400 15px/1.6 var(--body);
+      color: var(--text-main);
+      background: radial-gradient(circle at 30% 20%, #151528 0%, #0b0b12 60%) fixed;
+    }
+
+    ::selection { background: #4effcd29; color: var(--text-main); }
+    button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 24px 56px;
+    }
+
+    /* ---------- Banner (original style) ---------- */
+    .banner {
+      position: relative;
+      aspect-ratio: 3 / 1;
+      min-height: 120px;
+      min-width: 0;
+      border-radius: 30px;
+      background: #1a1a2a;
+    }
+
+    .banner-media {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      isolation: isolate;
+      border-radius: 30px;
+      clip-path: inset(0 round 30px);
+      transform: translateZ(0);
+    }
+
+    .banner-art {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #25253d, #14141f);
+    }
+    .banner.has-banner .banner-art { display: none; }
+
+    .blob {
+      position: absolute;
+      width: 60%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      filter: blur(38px);
+      opacity: .7;
+      mix-blend-mode: screen;
+    }
+    .b1 { background: var(--b1); left: -10%; top: -45%; animation: drift1 14s ease-in-out infinite alternate; }
+    .b2 { background: var(--b2); right: -15%; top: 5%; animation: drift2 18s ease-in-out infinite alternate; }
+    .b3 { background: #4888f0; left: 28%; bottom: -70%; width: 48%; animation: drift3 16s ease-in-out infinite alternate; }
+
+    .sheen {
+      position: absolute;
+      inset: 0;
+      background-size: 250% 100%;
+      background-image: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.1) 50%, transparent 60%);
+      animation: sheen 8s ease-in-out infinite;
+    }
+
+    .banner-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      animation: fade .6s ease both, zoom 24s ease-in-out infinite alternate;
+    }
+
+    .banner-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.5), transparent 70%);
+    }
+
+    /* ---------- Identity row ---------- */
+    .identity {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--gap);
+      margin: calc(var(--overlap) * -1) 0 0 var(--pad);
+      position: relative;
+      z-index: 4;
+    }
+
+    .logo {
+      flex-shrink: 0;
+      position: relative;
+      width: var(--logo);
+      height: var(--logo);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--b1), #222236);
+      box-shadow: 0 0 0 4px var(--bg-app);
+      font: 800 32px var(--head);
+      color: #fff;
+    }
+    .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+    .title { min-width: 0; padding-top: calc(var(--overlap) + -3px); }
+
+    .banner h1 {
+      position: absolute;
+      z-index: 4;
+      left: calc(var(--pad) + var(--logo) + var(--gap));
+      right: 18px;
+      bottom: 8px;
+      font: 800 clamp(24px, 5vw, 32px)/1.15 var(--head);
+      letter-spacing: -.02em;
+      overflow-wrap: anywhere;
+      text-shadow: 0 1px 14px rgba(0,0,0,.45);
+    }
+
+    .period { margin-top: 4px; font-size: 14px; color: var(--text-muted); }
+
+    .site {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--accent-color);
+      text-decoration: underline dotted;
+      text-underline-offset: 4px;
+    }
+    .site:hover { text-decoration: underline; }
+
+    /* ---------- Animations ---------- */
+    @keyframes drift1 { to { transform: translate(35%, 25%) scale(1.25); } }
+    @keyframes drift2 { to { transform: translate(-40%, -15%) scale(.85); } }
+    @keyframes drift3 { to { transform: translate(-30%, -20%) scale(1.3); } }
+    @keyframes sheen { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
+    @keyframes fade { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+    @keyframes zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .blob, .sheen, .banner-img { animation: none; }
+    }
+
+    /* ---------- Gradient edges (original) ---------- */
+    .banner, .stats, .panel, .empty, .copy { position: relative; }
+
+    .banner::before,
+    .logo::after,
+    .stats::before,
+    .panel::before,
+    .empty::before,
+    .copy::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      padding: var(--edge-w);
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        var(--edge-hi) 0%,
+        var(--edge-lo) 28%,
+        var(--edge-lo) 72%,
+        var(--edge-hi) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    /* ---------- Stats strip ---------- */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1px;
+      margin-top: 32px;
+      background: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .stat {
+      background: var(--bg-cell);
+      padding: 18px 8px 16px;
+      text-align: center;
+      transition: background .2s ease;
+    }
+
+    .stat:hover { background: #2a2a40; }
+
+    .stat b {
+      display: block;
+      font: 700 24px/1.2 var(--head);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: var(--text-muted);
+    }
+
+    .stat.lead b { color: var(--accent-color); }
+
+    /* ---------- Quiz list ---------- */
+    section { margin-top: 36px; }
+
+    h2 { margin-bottom: 12px; font: 700 18px var(--head); letter-spacing: -.01em; }
+
+    .panel,
+    .empty {
+      background: var(--bg-surface-lower);
+      border-radius: var(--radius);
+    }
+    .panel { overflow: hidden; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px 20px;
+      align-items: start;
+      padding: 18px 20px;
+      transition: background .2s ease;
+    }
+    .row:hover { background: rgba(255,255,255,.04); }
+    .row + .row { border-top: 1px solid var(--border); }
+
+    .name { font: 600 16px var(--body); }
+    .sub { margin-top: 2px; font-size: 13px; color: var(--text-muted); }
+
+    .score { text-align: right; }
+    .score b {
+      display: block;
+      font: 700 26px/1.1 var(--head);
+      font-variant-numeric: tabular-nums;
+    }
+    .score span { font-size: 12.5px; color: var(--text-muted); }
+
+    .meters {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .meter-top b { font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
+
+    .bar {
+      height: 6px;
+      margin-top: 6px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent-color);
+    }
+    .bar.alt i { background: color-mix(in srgb, var(--accent-color) 55%, #ffffff); }
+
+    .time { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-muted); }
+
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* ---------- Action ---------- */
+    .actions { margin-top: 32px; text-align: center; }
+
+    .copy {
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(99,102,241,.1);
+      border: 0;
+      color: var(--accent-color);
+      font-weight: 600;
+      font-size: 14px;
+      transition: all .2s ease;
+    }
+    .copy:hover { background: rgba(99,102,241,.2); transform: translateY(-1px); }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 560px) {
+      .container { padding: 24px 16px 40px; }
+      :root { --logo: 76px; --pad: 14px; --gap: 14px; }
+      .banner { aspect-ratio: auto; height: 170px; }
+      .logo { border-radius: 22px; font-size: 28px; }
+
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stats .stat:last-child { grid-column: 1 / -1; }
+
+      .row { padding: 16px; }
+      .meters { grid-template-columns: 1fr; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="banner{% if community.banner_pic %} has-banner{% endif %}">
+        <div class="banner-media">
+          <div class="banner-art" aria-hidden="true">
+            <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+            <span class="sheen"></span>
+          </div>
+          {% if community.banner_pic %}
+            <img class="banner-img" src="{{ community.banner_pic }}" alt=""
+                 onerror="this.closest('.banner').classList.remove('has-banner'); this.remove()">
+          {% endif %}
+          <div class="banner-shade"></div>
+        </div>
+        <h1>{{ community.name }} quiz report</h1>
+      </div>
+
+      <div class="identity">
+        <div class="logo">
+          {{ community.name[:1]|upper }}
+          {% if community.logo_path %}
+            <img src="{{ community.logo_path }}" alt="{{ community.name }} logo" onerror="this.remove()">
+          {% endif %}
+        </div>
+        <div class="title">
+          <p class="period">
+            {{ report.start_date.strftime("%d %b %Y") }} to {{ report.end_date.strftime("%d %b %Y") }}
+          </p>
+          {% if community.website and community.website.startswith(("https://", "http://")) %}
+            <a class="site" href="{{ community.website }}" target="_blank" rel="noopener noreferrer">Visit website</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><b>{{ stats.quizzes }}</b><span>Quizzes held</span></div>
+      <div class="stat lead"><b>{{ stats.participants }}</b><span>Unique participants</span></div>
+      <div class="stat"><b>{{ stats.completion }}%</b><span>Completion rate</span></div>
+      <div class="stat"><b>{{ stats.accuracy }}%</b><span>Average accuracy</span></div>
+      <div class="stat"><b>{{ stats.avg_response }}</b><span>Average response time</span></div>
+    </div>
+
+    {% if not quizzes %}
+      <section><div class="empty">No finished quizzes in these dates yet. Run a quiz and it will show up here.</div></section>
+    {% else %}
+      <section>
+        <h2>Quizzes</h2>
+        <div class="panel">
+          {% for row in quiz_rows %}
+          <div class="row">
+            <div>
+              <div class="name">{{ row.quiz.starts_at.strftime("%a, %d %b %Y") }}</div>
+              <div class="sub">
+                {{ row.quiz.starts_at.strftime("%H:%M") }} UTC, {{ row.questions }} question{{ "" if row.questions == 1 else "s" }}
+              </div>
+            </div>
+            <div class="score">
+              <b>{{ row.joined }}</b>
+              <span>participant{{ "" if row.joined == 1 else "s" }}</span>
+            </div>
+
+            <div class="meters">
+              <div>
+                <div class="meter-top"><span>Completed</span><b>{{ row.completion }}%</b></div>
+                <div class="bar"><i style="width: {{ row.completion }}%"></i></div>
+              </div>
+              <div>
+                <div class="meter-top"><span>Correct</span><b>{{ row.accuracy }}%</b></div>
+                <div class="bar alt"><i style="width: {{ row.accuracy }}%"></i></div>
+              </div>
+            </div>
+
+            {% if row.avg_time != "–" %}
+              <div class="time">Average response time: {{ row.avg_time }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <div class="actions">
+      <button class="copy" type="button" id="copy-link" aria-live="polite">Copy link</button>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("copy-link").addEventListener("click", async (e) => {
+      const button = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(location.href);
+        button.innerHTML = `Copied <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -10 110 110" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-left:4px"><path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/></svg>`;
+      } catch {
+        button.innerHTML = "Copy failed";
+      }
+      setTimeout(() => { button.innerHTML = "Copy link"; }, 1500);
+    });
+  </script>
+</body>
+</html>

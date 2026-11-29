@@ -448,7 +448,7 @@ async function runPageScript() {
 
   if (document.querySelector("#username-error")) {
     document.title = "Create Username";
-    await loadScript("/static/pickUsername.js");
+    await loadScript("/static/pickUsername.js?v1");
     pickUsername();
   }
 

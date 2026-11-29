@@ -444,7 +444,7 @@ const loadedScripts = new Set();
 function loadSectionScript(slug) {
   if (!slug) return;
 
-  const version = "3";  
+  const version = "2";  
   const src = `/static/settings/${slug}.js?v=${version}`;
 
   const old = document.getElementById("section-script");

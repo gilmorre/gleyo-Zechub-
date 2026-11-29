@@ -28,11 +28,32 @@ function pickUsername() {
 
   function validate(value, strict) {
     if (value === '') return strict ? 'Username cannot be empty.' : null;
-    if (value !== value.toLowerCase()) return 'Username must be all lowercase letters.';
-    if (/\s/.test(value)) return 'Username cannot contain spaces.';
-    if (!allowedRegex.test(value)) return 'Only letters, numbers and underscores are allowed.';
-    if (value.length > 20) return 'Username must be 20 characters or less.';
-    if (strict && value.length < 3) return 'Username must be at least 3 characters.';
+
+    // Emoji guard
+    if (/\p{Extended_Pictographic}/u.test(value)) {
+      return 'Emoji not allowed in username';
+    }
+
+    if (value !== value.toLowerCase()) {
+      return 'Username must be all lowercase letters.';
+    }
+
+    if (/\s/.test(value)) {
+      return 'Username cannot contain spaces.';
+    }
+
+    if (!allowedRegex.test(value)) {
+      return 'Only letters, numbers and underscores are allowed.';
+    }
+
+    if (value.length > 20) {
+      return 'Username must be 20 characters or less.';
+    }
+
+    if (strict && value.length < 3) {
+      return 'Username must be at least 3 characters.';
+    }
+
     return null;
   }
 
@@ -105,6 +126,7 @@ function pickUsername() {
       showError('Something went wrong. Please try again.');
     } finally {
       isSaving = false;
+
       if (document.body.contains(btn)) {
         btn.disabled = false;
         btn.textContent = 'Continue';

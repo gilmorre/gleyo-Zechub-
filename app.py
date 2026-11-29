@@ -2783,14 +2783,14 @@ def pick_username_api():
     email = session.get("pending_email")
     profile_pic = session.get("pending_profile_pic")
 
-
-
     data = request.get_json() or {}
     uname = (data.get("username") or "").strip().lower()
 
-    if not re.fullmatch(USERNAME_REGEX, uname):
+    # Strictly allow ASCII lowercase letters, numbers and underscores.
+    # This blocks emojis, symbols, spaces and other Unicode characters.
+    if not re.fullmatch(r"[a-z0-9_]{3,20}", uname, flags=re.ASCII):
         return jsonify({
-            "error": "Username must be 3–20 chars, lowercase, letters/numbers/_ only"
+            "error": "Username must be 3–20 characters, lowercase letters/numbers/_ only"
         }), 400
 
     if Users.query.filter_by(username=uname).first():
@@ -2820,7 +2820,6 @@ def pick_username_api():
     return jsonify({
         "redirect": url_for("create_passcode")
     })
-
 
 @app.route('/debug-session')
 def debug_session():
@@ -3055,16 +3054,21 @@ def update_profile():
     # -----------------------------------------------------------
     # 1) Username
     # -----------------------------------------------------------
-    if username:
+    if username is not None:
         username = username.strip().lower()
 
-        if not username:
-            logger.warning("update_profile REJECT user_id=%s reason=empty_username", current_user.id)
-            return jsonify({"error": "Username is required"}), 400
-
-        if " " in username:
-            logger.warning("update_profile REJECT user_id=%s reason=username_has_spaces", current_user.id)
-            return jsonify({"error": "Username cannot contain spaces"}), 400
+        # Strict ASCII username validation.
+        # Allows only a-z, 0-9 and underscores.
+        # Rejects emoji, Unicode, spaces, symbols and punctuation.
+        if not re.fullmatch(r"[a-z0-9_]{3,20}", username, flags=re.ASCII):
+            logger.warning(
+                "update_profile REJECT user_id=%s reason=invalid_username",
+                current_user.id
+            )
+            return jsonify({
+                "error": "invalid_username",
+                "message": "Username must be 3–20 characters, lowercase letters/numbers/_ only"
+            }), 400
 
         if username != current_user.username:
             existing = Users.query.filter(
@@ -3073,14 +3077,21 @@ def update_profile():
             ).first()
 
             if existing:
-                logger.warning("update_profile REJECT user_id=%s reason=username_taken new_username=%s",
-                               current_user.id, username)
+                logger.warning(
+                    "update_profile REJECT user_id=%s reason=username_taken new_username=%s",
+                    current_user.id,
+                    username
+                )
                 return jsonify({"error": "username_taken"}), 409
 
             current_user.username = username
             updated_username = username
-            logger.info("update_profile username_updated user_id=%s new_username=%s",
-                        current_user.id, username)
+
+            logger.info(
+                "update_profile username_updated user_id=%s new_username=%s",
+                current_user.id,
+                username
+            )
 
     # -----------------------------------------------------------
     # 2) Validate BOTH images before uploading anything,
@@ -3091,67 +3102,141 @@ def update_profile():
 
     if avatar_file and avatar_file.filename:
         avatar_ext = _image_ext(avatar_file)
+
         if avatar_ext not in ALLOWED_IMAGE_EXTS:
             db.session.rollback()
-            logger.warning("update_profile REJECT user_id=%s reason=invalid_image_type kind=avatar ext=%s",
-                           current_user.id, avatar_ext)
-            return jsonify({"error": "invalid_image_type",
-                            "message": "Avatar must be a PNG, JPG or WebP image."}), 400
+
+            logger.warning(
+                "update_profile REJECT user_id=%s reason=invalid_image_type kind=avatar ext=%s",
+                current_user.id,
+                avatar_ext
+            )
+
+            return jsonify({
+                "error": "invalid_image_type",
+                "message": "Avatar must be a PNG, JPG or WebP image."
+            }), 400
+
         avatar_bytes = avatar_file.read()
 
     if banner_file and banner_file.filename:
         banner_ext = _image_ext(banner_file)
+
         if banner_ext not in ALLOWED_IMAGE_EXTS:
             db.session.rollback()
-            logger.warning("update_profile REJECT user_id=%s reason=invalid_image_type kind=banner ext=%s",
-                           current_user.id, banner_ext)
-            return jsonify({"error": "invalid_image_type",
-                            "message": "Banner must be a PNG, JPG or WebP image."}), 400
 
-        # read one byte past the limit so oversize files are caught without loading them fully
+            logger.warning(
+                "update_profile REJECT user_id=%s reason=invalid_image_type kind=banner ext=%s",
+                current_user.id,
+                banner_ext
+            )
+
+            return jsonify({
+                "error": "invalid_image_type",
+                "message": "Banner must be a PNG, JPG or WebP image."
+            }), 400
+
+        # Read one byte past the limit so oversize files are caught
+        # without loading them fully.
         banner_bytes = banner_file.read(BANNER_MAX_BYTES + 1)
+
         err_code, err_msg = _validate_banner_bytes(banner_bytes)
+
         if err_code:
             db.session.rollback()
-            logger.warning("update_profile REJECT user_id=%s reason=%s kind=banner size_bytes=%s",
-                           current_user.id, err_code, len(banner_bytes))
-            return jsonify({"error": err_code, "message": err_msg}), 400
+
+            logger.warning(
+                "update_profile REJECT user_id=%s reason=%s kind=banner size_bytes=%s",
+                current_user.id,
+                err_code,
+                len(banner_bytes)
+            )
+
+            return jsonify({
+                "error": err_code,
+                "message": err_msg
+            }), 400
 
     # -----------------------------------------------------------
     # 3) Dispatch uploads (run in parallel), then wait for each.
-    #    We wait for completion before responding so the frontend never
-    #    gets a "success" for an image that didn't actually save.
+    #    We wait for completion before responding so the frontend
+    #    never gets a success for an image that didn't actually save.
     # -----------------------------------------------------------
     uploads = {}   # kind -> (storage_name, future, started_at)
 
     if avatar_bytes is not None:
-        storage_name, future = _dispatch_upload(current_user.id, "avatar", avatar_bytes, avatar_ext)
-        logger.info("update_profile upload_dispatch user_id=%s kind=avatar storage_name=%s size_bytes=%s",
-                    current_user.id, storage_name, len(avatar_bytes))
-        uploads["avatar"] = (storage_name, future, time.monotonic())
+        storage_name, future = _dispatch_upload(
+            current_user.id,
+            "avatar",
+            avatar_bytes,
+            avatar_ext
+        )
+
+        logger.info(
+            "update_profile upload_dispatch user_id=%s kind=avatar storage_name=%s size_bytes=%s",
+            current_user.id,
+            storage_name,
+            len(avatar_bytes)
+        )
+
+        uploads["avatar"] = (
+            storage_name,
+            future,
+            time.monotonic()
+        )
 
     if banner_bytes is not None:
-        storage_name, future = _dispatch_upload(current_user.id, "banner", banner_bytes, banner_ext)
-        logger.info("update_profile upload_dispatch user_id=%s kind=banner storage_name=%s size_bytes=%s",
-                    current_user.id, storage_name, len(banner_bytes))
-        uploads["banner"] = (storage_name, future, time.monotonic())
+        storage_name, future = _dispatch_upload(
+            current_user.id,
+            "banner",
+            banner_bytes,
+            banner_ext
+        )
+
+        logger.info(
+            "update_profile upload_dispatch user_id=%s kind=banner storage_name=%s size_bytes=%s",
+            current_user.id,
+            storage_name,
+            len(banner_bytes)
+        )
+
+        uploads["banner"] = (
+            storage_name,
+            future,
+            time.monotonic()
+        )
 
     failed = []   # kinds that failed, in order
 
     for kind, (storage_name, future, started_at) in uploads.items():
         try:
             public_url = future.result()
-            logger.info("update_profile upload_success user_id=%s kind=%s duration_s=%.2f url=%s",
-                        current_user.id, kind, time.monotonic() - started_at, public_url)
+
+            logger.info(
+                "update_profile upload_success user_id=%s kind=%s duration_s=%.2f url=%s",
+                current_user.id,
+                kind,
+                time.monotonic() - started_at,
+                public_url
+            )
+
         except Exception as e:
             failed.append(kind)
-            logger.error("update_profile upload_failed user_id=%s kind=%s duration_s=%.2f error=%s",
-                         current_user.id, kind, time.monotonic() - started_at, e)
+
+            logger.error(
+                "update_profile upload_failed user_id=%s kind=%s duration_s=%.2f error=%s",
+                current_user.id,
+                kind,
+                time.monotonic() - started_at,
+                e
+            )
+
             continue
 
         if kind == "avatar":
             current_user.profile_pic = public_url
             updated_avatar_url = public_url
+
         else:
             current_user.banner_pic = public_url
             updated_banner_url = public_url
@@ -3165,21 +3250,31 @@ def update_profile():
     total_duration = time.monotonic() - request_start
 
     if failed:
-        logger.info("update_profile END (partial/failed) user_id=%s failed=%s total_duration_s=%.2f",
-                    current_user.id, failed, total_duration)
+        logger.info(
+            "update_profile END (partial/failed) user_id=%s failed=%s total_duration_s=%.2f",
+            current_user.id,
+            failed,
+            total_duration
+        )
+
         first = failed[0]
+
         return jsonify({
             "error": f"{first}_upload_failed",
             "message": f"Could not upload {' and '.join(failed)}, please try again.",
-            # what DID save, so the frontend can sync if it wants to
             "username": updated_username,
             "avatar_url": updated_avatar_url,
             "banner_url": updated_banner_url,
         }), 502
 
-    logger.info("update_profile END user_id=%s total_duration_s=%.2f username_updated=%s avatar_updated=%s banner_updated=%s",
-                current_user.id, total_duration, bool(updated_username),
-                bool(updated_avatar_url), bool(updated_banner_url))
+    logger.info(
+        "update_profile END user_id=%s total_duration_s=%.2f username_updated=%s avatar_updated=%s banner_updated=%s",
+        current_user.id,
+        total_duration,
+        bool(updated_username),
+        bool(updated_avatar_url),
+        bool(updated_banner_url)
+    )
 
     return jsonify({
         "success": True,
@@ -3187,7 +3282,6 @@ def update_profile():
         "avatar_url": updated_avatar_url,
         "banner_url": updated_banner_url,
     })
-
 
 
 def send_delete_account_email(email: str, code: str):

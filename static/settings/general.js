@@ -385,76 +385,69 @@
     saveBtn.className = "save-username-btn hidden";
     saveBtn.textContent = "Save changes";
 
-    saveBtn.onclick = async () => {
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Saving...";
+  saveBtn.onclick = async () => {
+    const cleanUsername = usernameInput.value
+      .toLowerCase()
+      .replace(/\s+/g, "");
 
-      try {
-        const formData = new FormData();
+    if (cleanUsername !== originalUsername) {
 
-        const cleanUsername = usernameInput.value
-          .toLowerCase()
-          .replace(/\s+/g, "");
+      if (/\p{Extended_Pictographic}/u.test(cleanUsername)) {
+        showToast("Emoji not allowed in username");
+        return;
+      }
 
-        // only send username if changed
-        if (cleanUsername !== originalUsername) {
-          formData.append("username", cleanUsername);
+      if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
+        showToast("Username can only contain letters, numbers and underscores");
+        return;
+      }
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
+    try {
+      const formData = new FormData();
+
+      // only send username if changed
+      if (cleanUsername !== originalUsername) {
+        formData.append("username", cleanUsername);
+      }
+
+      // only send avatar if changed
+      if (avatarChanged) {
+        const avatarInput = document.getElementById("avatarInput");
+        const file = avatarInput?.files?.[0];
+
+        if (file && file.name && file.size > 0) {
+          formData.append("avatar", file);
         }
+      }
 
-        // only send avatar if changed
-        if (avatarChanged) {
-          const avatarInput = document.getElementById("avatarInput");
-          const file = avatarInput?.files?.[0];
+      // only send banner if changed (already cropped to 1200x400)
+      if (bannerChanged && bannerBlob) {
+        formData.append("banner", bannerBlob, "banner.webp");
+      }
 
-          if (file && file.name && file.size > 0) {
-            formData.append("avatar", file);
-          }
-        }
+      // nothing changed (safety)
+      if (![...formData.keys()].length) {
+        hideSave();
+        return;
+      }
 
-        // only send banner if changed (already cropped to 1200x400)
-        // the filename matters: the backend checks banner_file.filename
-        if (bannerChanged && bannerBlob) {
-          formData.append("banner", bannerBlob, "banner.webp");
-        }
+      const res = await fetch("/api/account/profile", {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": csrfToken
+        },
+        credentials: "same-origin",
+        body: formData
+      });
 
-        // nothing changed (safety)
-        if (![...formData.keys()].length) {
-          hideSave();
-          return;
-        }
+      const data = await res.json();
 
-        const res = await fetch("/api/account/profile", {
-          method: "POST",
-          headers: {
-            "X-CSRFToken": csrfToken
-          },
-          credentials: "same-origin",
-          body: formData
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          // partial failure: keep whatever did save, then show the error
-          if (data.username) {
-            originalUsername = data.username;
-            syncUsernameEverywhere(data.username);
-          }
-
-          if (data.avatar_url) {
-            originalAvatarSrc = data.avatar_url;
-            avatarChanged = false;
-          }
-
-          if (data.banner_url) {
-            bannerChanged = false;
-            bannerBlob = null;
-          }
-
-          throw new Error(data.message || data.error || "Failed to update profile");
-        }
-
-        // sync frontend state
+      if (!res.ok) {
+        // partial failure: keep whatever did save, then show the error
         if (data.username) {
           originalUsername = data.username;
           syncUsernameEverywhere(data.username);
@@ -462,26 +455,45 @@
 
         if (data.avatar_url) {
           originalAvatarSrc = data.avatar_url;
-          document.querySelector(".avatar img").src = data.avatar_url;
+          avatarChanged = false;
         }
 
         if (data.banner_url) {
-          const bannerImg = document.querySelector(".banner-img");
-          if (bannerImg) bannerImg.src = data.banner_url;
+          bannerChanged = false;
+          bannerBlob = null;
         }
 
-        avatarChanged = false;
-        bannerChanged = false;
-        bannerBlob = null;
-        hideSave();
-
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Save changes";
+        throw new Error(data.message || data.error || "Failed to update profile");
       }
-    };
+
+      // sync frontend state
+      if (data.username) {
+        originalUsername = data.username;
+        syncUsernameEverywhere(data.username);
+      }
+
+      if (data.avatar_url) {
+        originalAvatarSrc = data.avatar_url;
+        document.querySelector(".avatar img").src = data.avatar_url;
+      }
+
+      if (data.banner_url) {
+        const bannerImg = document.querySelector(".banner-img");
+        if (bannerImg) bannerImg.src = data.banner_url;
+      }
+
+      avatarChanged = false;
+      bannerChanged = false;
+      bannerBlob = null;
+      hideSave();
+
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save changes";
+    }
+  };
 
     saveWrapper.appendChild(saveBtn);
     document.body.appendChild(saveWrapper);

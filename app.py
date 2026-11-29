@@ -30927,6 +30927,7 @@ def get_my_communities():
     for community, member_count, category, channel, my_role in rows:
 
         if community.id not in communities_map:
+            plan = plan_key(community)
             settings = community.ticket_settings
 
             tickets_disabled = False
@@ -30955,7 +30956,8 @@ def get_my_communities():
                 "creator_username": community.creator.username,
                 "is_creator": current_user.id == community.created_by_id,
                 "member_count": member_count,
-                "is_paid": community.is_paid,
+                "is_paid": plan != "free",
+                "plan": plan,
                 "categories": {},
                 "my_role": my_role,
                 "my_color": my_color,

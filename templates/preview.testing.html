@@ -18646,6 +18646,12 @@ function isCurrentCommunityCreator() {
   const community = COMMUNITIES?.find(c => c.id === CurrentActiveChat.communityId);
     return !!community?.is_creator;
 }
+
+function canUseSlashCommands() {
+  return isCurrentCommunityCreator() ||
+         getMyCommunityRole(CurrentActiveChat.communityId) === "admin";
+}
+
 function getAvatarSeed(userId, username) {
   let seed = Number(userId);
   if (!Number.isFinite(seed)) {
@@ -34163,7 +34169,7 @@ chatInput.addEventListener("input", async () => {
   const fullText = chatInput.innerText;
 
   if (
-    isCurrentCommunityCreator() &&
+    canUseSlashCommands() &&
     fullText.startsWith("/") &&
     !/\s/.test(textBeforeCaret)
   ) {

@@ -11691,6 +11691,21 @@ def ensure_channel_active(channel):
         }), 410
     return None
 
+from backend.communities.CommunityUserRole_models import CommunityUserRole
+
+
+def can_run_commands(user, community):
+    if community.created_by_id == user.id:
+        return True
+
+    role = CommunityUserRole.query.filter_by(
+        user_id=user.id,
+        community_id=community.id
+    ).first()
+
+    return bool(role and not role.banned and (role.role or "").lower() == "admin")
+
+
 @app.route('/api/comm_message/xp', methods=['POST'])
 @login_required
 def comm_message_xp():
@@ -11701,7 +11716,7 @@ def comm_message_xp():
     community_id = data.get('community_id')
     usernames = data.get('usernames', [])
     amount = data.get('amount')
-    sprint_uuid = data.get('sprint_uuid')  # optional
+    sprint_uuid = data.get('sprint_uuid')
 
     if not community_id or not usernames or amount is None:
         return jsonify({'success': False, 'error': 'Missing required fields'}), 400
@@ -11718,10 +11733,10 @@ def comm_message_xp():
     if not community:
         return jsonify({'success': False, 'error': 'Community not found'}), 404
 
-    if current_user.id != community.created_by_id:
+    if not can_run_commands(current_user, community):
         return jsonify({
             'success': False,
-            'error': 'Only the community creator can run this action.'
+            'error': 'Only the community creator or an admin can run this action.'
         }), 403
 
     sprint = None
@@ -11734,9 +11749,8 @@ def comm_message_xp():
             return jsonify({'success': False, 'error': 'Sprint not found'}), 404
 
     action_type = "grant" if amount > 0 else "removal"
-    tagger_display = current_user.username[:1].upper() + current_user.username[1:] if current_user.username else "Someone"
     results = []
-    to_notify = []  # 📧 successfully-processed target_user objects, emailed after commit
+    to_notify = []
 
     for uname in usernames:
         target_user = Users.query.filter_by(username=uname).first()
@@ -11744,7 +11758,6 @@ def comm_message_xp():
             results.append({'username': uname, 'success': False, 'error': 'User not found'})
             continue
 
-        # ── UserXP is a LOG table — one row per XP event ──
         reason = f"/xp command in {community.name}" + (f" (Sprint: {sprint.title})" if sprint else "")
 
         xp_log = UserXP(
@@ -11754,7 +11767,6 @@ def comm_message_xp():
         )
         db.session.add(xp_log)
 
-        # ── CommunityUserXP — running total, scoped to this community ──
         comm_xp = CommunityUserXP.query.filter_by(
             user_id=target_user.id,
             community_id=community.id
@@ -11769,7 +11781,6 @@ def comm_message_xp():
             db.session.flush()
         comm_xp.xp = max(0, (comm_xp.xp or 0) + amount)
 
-        # ── SprintUserXP — running total, scoped to sprint, only if toggled ──
         if sprint:
             sprint_xp = SprintUserXP.query.filter_by(
                 user_id=target_user.id,
@@ -11808,10 +11819,7 @@ def comm_message_xp():
 
     db.session.commit()
 
-    # 📧 SEPARATE PERSONAL EMAIL — distinct from the in-channel ⭐/➖
-    # admin-action announcement message.
     for target_user in to_notify:
-        # ❌ exempt — don't email the admin for XP they gave/removed themselves
         if target_user.id == current_user.id:
             continue
 
@@ -11852,6 +11860,9 @@ def comm_message_tip():
 
     try:
         amount = Decimal(str(amount))
+        if not amount.is_finite():
+            raise ValueError("not a number")
+        amount = amount.quantize(Decimal("0.00000001"), rounding="ROUND_DOWN")
     except Exception:
         return jsonify({'success': False, 'error': 'Invalid amount'}), 400
 
@@ -11862,15 +11873,12 @@ def comm_message_tip():
     if not community:
         return jsonify({'success': False, 'error': 'Community not found'}), 404
 
-    # 🔒 CREATOR-ONLY GUARD
-    if current_user.id != community.created_by_id:
+    if not can_run_commands(current_user, community):
         return jsonify({
             'success': False,
-            'error': 'Only the community creator can run this action.'
+            'error': 'Only the community creator or an admin can run this action.'
         }), 403
 
-    # Resolve target users first, before touching any balances —
-    # fail fast if any username is bad, so we don't partially debit.
     target_users = []
     for uname in usernames:
         user = Users.query.filter_by(username=uname).first()
@@ -11881,10 +11889,9 @@ def comm_message_tip():
             }), 404
         target_users.append(user)
 
-    amount_zatoshi = int(round(amount * Decimal("100000000")))
+    amount_zatoshi = int(amount * Decimal("100000000"))
     total_zatoshi_needed = amount_zatoshi * len(target_users)
 
-    # ── 🔒 DEBIT COMMUNITY WALLET — mirrors publish_subquest's fund-lock pattern ──
     wallet = CommunityWallet.query.filter_by(
         community_id=community.id
     ).with_for_update().first()
@@ -11906,10 +11913,8 @@ def comm_message_tip():
     wallet.available_balance -= total_zatoshi_needed
     wallet.updated_at = datetime.utcnow()
 
-    tagger_display = current_user.username[:1].upper() + current_user.username[1:] if current_user.username else "Someone"
     results = []
 
-    # ── 💳 CREDIT EACH RECIPIENT — mirrors verify_user_zec_deposit's crediting pattern ──
     for user in target_users:
         user_bal = UserBalance.query.filter_by(
             user_id=user.id
@@ -11929,7 +11934,6 @@ def comm_message_tip():
         user_bal.total_earned = (user_bal.total_earned or Decimal("0")) + amount
         user_bal.updated_at = datetime.utcnow()
 
-        # ── 📝 TRANSACTION HISTORY — user-facing remark names the community ──
         db.session.add(UserTransaction(
             user_id=user.id,
             type='in',
@@ -11949,10 +11953,7 @@ def comm_message_tip():
 
     db.session.commit()
 
-    # 📧 SEPARATE PERSONAL EMAIL — "you've been tipped", distinct from the
-    # in-channel 💰 admin-action announcement message.
     for user in target_users:
-        # ❌ exempt — don't email the admin for tipping themselves
         if user.id == current_user.id:
             continue
 
@@ -11975,8 +11976,6 @@ def comm_message_tip():
         'remaining_wallet_balance': (wallet.available_balance / 100_000_000),
         'results': results
     })
-
-
 
 
 
@@ -12090,6 +12089,10 @@ def enterprise(slug, interval):
     community = Community.query.filter_by(slug=slug).first_or_404()
     return render_template("enterprise.html", community=community, interval=interval)
 
+
+def generate_reference():
+    """e.g. ENT-20261129-9F3A1C7B2D"""
+    return f"ENT-{datetime.utcnow():%Y%m%d}-{secrets.token_hex(5).upper()}"
 
 @app.route("/api/enterprise/<slug>/<interval>", methods=["POST"])
 def api_enterprise(slug, interval):

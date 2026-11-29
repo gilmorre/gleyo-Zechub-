@@ -30214,7 +30214,7 @@ async function CommhandleSend() {
 
   const rawCheck = chatInput.innerText.trim();
 
-  if (isCurrentCommunityCreator()) {
+  if (canUseSlashCommands()) {
     const adminCommand = parseAdminCommand(rawCheck);
     if (adminCommand) {
       handleAdminCommand(adminCommand);

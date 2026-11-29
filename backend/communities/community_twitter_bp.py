@@ -5,8 +5,7 @@ import base64
 import urllib.parse
 import requests
 import logging
-
-from flask import Blueprint, session, redirect, url_for, request, flash
+from flask import Blueprint, session, redirect, url_for, request, flash, jsonify
 
 from backend.utils.instance import db
 from backend.utils.utils import is_safe_url
@@ -262,15 +261,19 @@ def community_twitter_callback():
     return redirect(url_for("setup1", community_slug=comm.slug))
 
 
-@community_twitter_bp.route("/community-twitter-disconnect/<int:community_id>")
+
+
+@community_twitter_bp.route("/community-twitter-disconnect/<int:community_id>", methods=["POST"])
 def community_twitter_disconnect(community_id):
     comm = Community.query.get(community_id)
-    slug = comm.slug if comm else ""
     if not comm:
-        flash("Community not found.", "error")
-        return redirect(url_for("setup1", community_slug=slug))
+        return jsonify({"ok": False, "error": "Community not found."}), 404
 
-    tw = CommunityTwitter.query.filter_by(community_id=community_id, action="connected").first()
+
+    tw = CommunityTwitter.query.filter_by(
+        community_id=community_id, action="connected"
+    ).first()
+
     if tw:
         try:
             tw.action = "disconnected"
@@ -280,8 +283,16 @@ def community_twitter_disconnect(community_id):
         except Exception as e:
             db.session.rollback()
             logger.exception("Community Twitter disconnect failed for community %s", community_id)
-            flash(f"Could not disconnect: {e}", "error")
-            return redirect(url_for("setup1", community_slug=slug))
+            return jsonify({"ok": False, "error": "Could not disconnect."}), 500
 
-    flash(f"Community {comm.name} disconnected from Twitter.", "info")
-    return redirect(url_for("setup1", community_slug=slug))
+    login_url = url_for(
+        "community_twitter.community_twitter_login",
+        community_id=comm.id,
+        next=url_for("settings_integrations_twitter", community_slug=comm.slug),
+    )
+
+    return jsonify({
+        "ok": True,
+        "message": f"Community {comm.name} disconnected from Twitter.",
+        "connect_url": login_url,
+    })

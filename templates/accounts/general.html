@@ -20,7 +20,6 @@
   :root { --edge-w: 0.75px; }
 }
 
-/* Gradient edge (shared) */
 .profile-banner::before,
 .profile-card::before,
 .modal-backdrop-email::before,
@@ -67,9 +66,7 @@
         display: none !important;
     }
 }
-/* =====================
-   BANNER (3:1 — recommended upload 1200×400)
-===================== */
+
 .profile-banner {
   position: relative;
   aspect-ratio: 3 / 1;
@@ -78,6 +75,13 @@
   background: #1a1a2a;
 }
 .profile-banner::before { z-index: 3; }
+
+@media (max-width: 769px) {
+  .profile-banner {
+    aspect-ratio: 2 / 1;
+    min-height: 170px;
+  }
+}
 
 .banner-media {
   position: absolute;
@@ -121,7 +125,6 @@
   pointer-events: none;
 }
 
-/* uploaded banner */
 .banner-img {
   position: absolute;
   inset: 0;
@@ -139,7 +142,6 @@
   pointer-events: none;
 }
 
-/* change-banner button */
 .banner-edit {
   position: absolute;
   top: 14px;
@@ -195,9 +197,9 @@
 }
 
 .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 
 }
 
@@ -265,7 +267,6 @@
   color: var(--text-main);
 }
 
-/* Editable Field */
 .editable-field {
   display: flex;
   flex-direction: column;
@@ -304,14 +305,12 @@
   color: var(--text-main);
 }
 
-/* Edit State */
 .field-edit {
   display: none;
   background: var(--bg-app);
   border-radius: var(--radius);
 }
 
-/* Inputs: gradient edge via layered backgrounds (inputs can't have ::before) */
 .field-edit input,
 .field-input-act {
   width: 100%;
@@ -437,11 +436,6 @@
   margin: 0;
 }
 
-/* =====================
-   DELETE ACCOUNT
-===================== */
-
-
 .delete-account-btn {
   position: relative;
   width: 100%;
@@ -463,17 +457,16 @@
 
 
 @media (max-width: 769px) {
-    .avatar-overlay {
-        opacity: 1;
-    }
+  .avatar-overlay {
+      opacity: 1;
+  }
 
-    .modal-emailch {
-        padding: 0 15px;
-        transition: none;
+  .modal-emailch {
+      padding: 0 15px;
+      transition: none;
 
-    }
+  }
 
-    
 }
 
 
@@ -528,13 +521,11 @@
   '#DD4124', '#45B8AC'
 ] %}
 
-{# Macro to lighten or darken a hex color safely #}
 {% macro adjust_color(hex, amount) %}
   {% set hex = hex.lstrip('#') %}
   {% set r = (hex[0:2] | int(base=16)) + amount %}
   {% set g = (hex[2:4] | int(base=16)) + amount %}
   {% set b = (hex[4:6] | int(base=16)) + amount %}
-  {# clamp each to 0–255 range manually #}
   {% if r < 0 %}{% set r = 0 %}{% elif r > 255 %}{% set r = 255 %}{% endif %}
   {% if g < 0 %}{% set g = 0 %}{% elif g > 255 %}{% set g = 255 %}{% endif %}
   {% if b < 0 %}{% set b = 0 %}{% elif b > 255 %}{% set b = 255 %}{% endif %}
@@ -544,23 +535,21 @@
 {% set color_index = user.id % colors|length %}
 {% set bg_color = colors[color_index] %}
 
-{# compute brightness to decide whether to lighten or darken text color #}
 {% set r = bg_color[1:3]|int(base=16) %}
 {% set g = bg_color[3:5]|int(base=16) %}
 {% set b = bg_color[5:7]|int(base=16) %}
 {% set brightness = (r * 0.299 + g * 0.587 + b * 0.114) %}
 
 {% if brightness > 160 %}
-  {% set text_color = adjust_color(bg_color, -60) %}  {# darker text for light bg #}
+  {% set text_color = adjust_color(bg_color, -60) %}
 {% else %}
-  {% set text_color = adjust_color(bg_color, 60) %}   {# lighter text for dark bg #}
+  {% set text_color = adjust_color(bg_color, 60) %}
 {% endif %}
 
 
 
 <div class="profile-wrapper">
 
-    <!-- Banner -->
     <div class="profile-banner{% if user.banner_pic %} has-banner{% endif %}"
          style="--b1: {{ bg_color }}; --b2: {{ text_color }}; --b3: #4888f0;">
 
@@ -653,7 +642,6 @@
 
     
         </div>
-        <!-- EMAIL -->
         <div class="editable-field" data-field="email" style="margin-top:16px;">
         <label>Email address</label>
 
@@ -665,12 +653,10 @@
                         fill="none" stroke="currentColor"
                         viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"
                         class="feather feather-edit-rounded">
-                        <!-- Outer rounded rectangle -->
                         <path d="M11 4H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-7"
                             stroke="currentColor" stroke-width="1.8" fill="none"
                             stroke-linecap="round" stroke-linejoin="round"/>
 
-                        <!-- Softer pencil shape -->
                         <path d="M18.2 2.8a2 2 0 0 1 2.8 2.8L12 14.8l-3.5.9.9-3.5L18.2 2.8z"
                             stroke="currentColor" stroke-width="1.8" fill="none"
                             stroke-linecap="round" stroke-linejoin="round"/>

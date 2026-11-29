@@ -4815,6 +4815,12 @@ body .quest-content {
 .github-initer .switch input:checked + .slider { background: #4285f4 !important; }
 .github-initer .switch input:checked + .slider::before { transform: translateX(18px) !important; }
 .github-initer .switch:active input:checked + .slider::before { transform: translateX(12px) !important; }
+
+.reward-dropdown, .condition, #sprintModal, #xpInputWrapper,
+.renocontainer, .panel-select-init {
+  position: fixed;
+  z-index: 99999;
+}
 </style>
 
   <div class="quest-creator {% if settingsinfo_visible %}settings-collapsed{% else %} {% endif %}" data-idsinit="{{ quest.uuid }}" dataset-ids="{{ subquest.uuid }}">
@@ -5601,15 +5607,7 @@ body .quest-content {
         <circle cx="16" cy="16.5" r="0.4" fill="currentColor"/>
       </svg>
       Date
-    </div>
-
-    <!-- Followers -->
-    <div class="option" style="font-size: 13px !important; display: flex; gap: 5px !important">
-      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 24 24" style="color:#000000; margin-right: 5px">
-        <path d="M18.9 1.125h3.681l-8.04 9.213L24 22.875h-7.405l-5.8-7.605-6.637 7.605H.474l8.6-9.855L0 1.125h7.595l5.243 6.95L18.901 1.125Zm-1.29 19.542h2.04L6.484 3.217H4.297z"/>
-      </svg>
-      Followers
-    </div>
+    </div> 
   </div>
 
 

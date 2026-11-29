@@ -1094,27 +1094,8 @@ function whenLayoutSettled(el, cb, maxFrames = 30) {
 }
 
 function positionXpInput(anchor) {
-  // measure invisibly first so there's no flicker / wrong height
-  xpInputWrapper.style.visibility = "hidden";
   xpInputWrapper.style.display = "flex";
-
-  const rect = anchor.getBoundingClientRect();
-  const h = xpInputWrapper.offsetHeight || 40;
-  const spaceBelow = window.innerHeight - rect.bottom;
-  const spaceAbove = rect.top;
-
-  let top;
-  if (spaceBelow >= h + XP_GAP) {
-    top = rect.bottom + window.scrollY + XP_GAP;         
-  } else if (spaceAbove >= h + XP_GAP) {
-    top = rect.top + window.scrollY - h - XP_GAP;        
-  } else {
-    top = rect.bottom + window.scrollY + XP_GAP;        
-  }
-
-  xpInputWrapper.style.top = top + "px";
-  xpInputWrapper.style.left = rect.left + window.scrollX + "px";
-  xpInputWrapper.style.visibility = "visible";
+  placeFloating(anchor, xpInputWrapper, { gap: XP_GAP });
 }
 
 function openXpInput(anchor, { clear = false } = {}) {
@@ -1151,37 +1132,7 @@ document.addEventListener("click", (e) => {
       const roleDropdown = document.querySelector(".role-select");
 
       if (roleDropdown) {
-        roleDropdown.style.display = "block";
-        roleDropdown.style.visibility = "hidden";
-        roleDropdown.style.top = "-9999px";
-        const dropdownHeight = roleDropdown.offsetHeight || 200;
-        roleDropdown.style.visibility = "visible";
-
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const spaceAbove = rect.top;
-
-        let top;
-        if (spaceBelow >= dropdownHeight) {
-          top = rect.bottom + window.scrollY;
-        } else if (spaceAbove >= dropdownHeight) {
-          top = rect.top + window.scrollY - dropdownHeight;
-        } else {
-          top = Math.max(
-            window.scrollY,
-            Math.min(rect.bottom + window.scrollY, window.innerHeight - dropdownHeight + window.scrollY)
-          );
-        }
-
-        roleDropdown.style.top = top + "px";
-
-        let left = rect.left + window.scrollX;
-        if (left + roleDropdown.offsetWidth > window.innerWidth) {
-          left = window.innerWidth - roleDropdown.offsetWidth - 10;
-        }
-        roleDropdown.style.left = left + "px";
-
-        roleDropdown.style.display = "block";
-        roleDropdown.style.visibility = "visible";
+        placeFloating(reward, roleDropdown);
       }
 
       activeReward = reward;
@@ -1200,42 +1151,8 @@ document.addEventListener("click", (e) => {
 });
 
 function smartPosition(trigger, dropdown) {
-  const tRect = trigger.getBoundingClientRect();
-  const dRect = dropdown.getBoundingClientRect();
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  const spaceBottom = vh - tRect.bottom;
-  const spaceTop    = tRect.top;
-  const spaceRight  = vw - tRect.right;
-  const spaceLeft   = tRect.left;
-
-  // reset
-  dropdown.style.top = "auto";
-  dropdown.style.bottom = "auto";
-  dropdown.style.left = "auto";
-  dropdown.style.right = "auto";
-
-  dropdown.style.position = "absolute";
-
-  /* ---- Vertical ---- */
-  if (spaceBottom >= dRect.height || spaceBottom >= spaceTop) {
-    // drop down
-    dropdown.style.top = `${tRect.bottom + window.scrollY + 6}px`;
-  } else {
-    // drop up
-    dropdown.style.top = `${tRect.top + window.scrollY - dRect.height - 6}px`;
-  }
-
-  /* ---- Horizontal ---- */
-  if (spaceRight >= dRect.width || spaceRight >= spaceLeft) {
-    dropdown.style.left = `${tRect.left + window.scrollX}px`;
-  } else {
-    dropdown.style.left = `${tRect.right + window.scrollX - dRect.width}px`;
-  }
+  placeFloating(trigger, dropdown);
 }
-
 
 function Loadotherside() {
  
@@ -2317,16 +2234,7 @@ const equalSvg = `
       <circle cx="8" cy="16.5" r="0.4" fill="currentColor"/>
       <circle cx="12" cy="16.5" r="0.4" fill="currentColor"/>
       <circle cx="16" cy="16.5" r="0.4" fill="currentColor"/>
-    </svg>`,
-"Followers": `
-  <svg xmlns="http://www.w3.org/2000/svg"  
-      width="13" height="13" 
-      fill="currentColor" 
-      viewBox="0 0 24 24" 
-      style="color:#000000; margin-right: 4px;">
-    <path d="M18.9 1.125h3.681l-8.04 9.213L24 22.875h-7.405l-5.8-7.605-6.637 7.605H.474l8.6-9.855L0 1.125h7.595l5.243 6.95L18.901 1.125Zm-1.29 19.542h2.04L6.484 3.217H4.297z"/>
-  </svg>
-`,
+    </svg>`
   };
 
 
@@ -2423,7 +2331,7 @@ function renderSavedCondition(cond) {
   `;
 
   // 👇 restore special UIs
-  if (["Level", "Followers"].includes(cond.condition_type)) {
+  if (cond.condition_type === "Level") {
     const type = cond.condition_type; 
     const dropdownClone = levelDropdownTemplate.content.cloneNode(true);
     newBlock.appendChild(dropdownClone);
@@ -2431,18 +2339,12 @@ function renderSavedCondition(cond) {
     const dropdownEl = newBlock.querySelector(".level-dropdown");
     const inputEl = dropdownEl.querySelector("input");
     const valueText = newBlock.querySelector(".valueText");
-    const typeSpan = newBlock.querySelector(".conitiontype span");
-    if (type === "Level") {
-      inputEl.placeholder = "Enter level";
-      inputEl.min = 1;
-    }
+    const typeSpan = newBlock.querySelector(".conitiontype span"); 
+    inputEl.placeholder = "Enter level";
+    inputEl.min = 1;
+    
 
-    if (type === "Followers") {
-      inputEl.placeholder = "Enter follower count";
-      inputEl.min = 0;
-    }
 
-    // restore values
     inputEl.value = cond.condition_value || "";
     valueText.textContent = cond.condition_value || "";
     validateForm(); 
@@ -2847,47 +2749,6 @@ function callingTriggerArialAsp() {
 
 
 
-  /* =========================
-    SMART POSITION ENGINE
-  ========================= */
-  function smartPosition(trigger, dropdown) {
-    const tRect = trigger.getBoundingClientRect();
-    const dRect = dropdown.getBoundingClientRect();
-
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    const spaceBottom = vh - tRect.bottom;
-    const spaceTop    = tRect.top;
-    const spaceRight  = vw - tRect.right;
-    const spaceLeft   = tRect.left;
-
-    // reset
-    dropdown.style.top = "auto";
-    dropdown.style.bottom = "auto";
-    dropdown.style.left = "auto";
-    dropdown.style.right = "auto";
-
-    dropdown.style.position = "absolute";
-
-    /* ---- Vertical logic ---- */
-    if (spaceBottom >= dRect.height || spaceBottom >= spaceTop) {
-      // drop down
-      dropdown.style.top = `${tRect.bottom + window.scrollY + 6}px`;
-    } else {
-      // drop up
-      dropdown.style.top = `${tRect.top + window.scrollY - dRect.height - 6}px`;
-    }
-
-    /* ---- Horizontal logic ---- */
-    if (spaceRight >= dRect.width || spaceRight >= spaceLeft) {
-      // align left
-      dropdown.style.left = `${tRect.left + window.scrollX}px`;
-    } else {
-      // align right
-      dropdown.style.left = `${tRect.right + window.scrollX - dRect.width}px`;
-    }
-  }
 
 
 
@@ -3576,6 +3437,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
       }
     }
     applyRenoLock(reno, wrapper);
+    placeReno(reno, rewardType);
     // show + position
     reno.style.display = "block";
     reno.style.visibility = "hidden";
@@ -3710,59 +3572,8 @@ document.querySelectorAll(".condition .option").forEach(option => {
 
   function repositionReno() {
     if (!GLOBAL_RENO || !ACTIVE_WRAPPER) return;
-
     const rewardType = ACTIVE_WRAPPER.querySelector(".reward-type");
-    if (!rewardType) return;
-
-    const reno = GLOBAL_RENO;
-
-    // measure new height after content change
-    reno.style.visibility = "hidden";
-    reno.style.display = "block";
-
-    const dropdownHeight = reno.offsetHeight || 240;
-
-    const rect = rewardType.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    let top;
-
-    if (spaceBelow >= dropdownHeight) {
-      top = rect.bottom + window.scrollY; // dropdown
-    } else if (spaceAbove >= dropdownHeight) {
-      top = rect.top + window.scrollY - dropdownHeight; // dropup
-    } else {
-      top = rect.bottom + window.scrollY; // fallback
-    }
-
-    const isMobile = window.innerWidth <= 767;
-    let left;
-    let width = reno.offsetWidth || 320;
-    const padding = 12;
-
-    if (isMobile) {
-      reno.style.width = "calc(100vw - 24px)";
-      left = 12 + window.scrollX;
-    } else {
-      left = rect.left + window.scrollX;
-
-      const viewportRight = window.scrollX + window.innerWidth;
-
-      if (left + width + padding > viewportRight) {
-        left = viewportRight - width - padding;
-      }
-
-      if (left < window.scrollX + padding) {
-        left = window.scrollX + padding;
-      }
-
-      reno.style.width = "";
-    }
-
-    reno.style.top = `${top}px`;
-    reno.style.left = `${left}px`;
-    reno.style.visibility = "visible";
+    if (rewardType) placeReno(GLOBAL_RENO, rewardType);
   }
 
 
@@ -6364,6 +6175,69 @@ function paintCorrect(taskWrap){
 }
 
 
+function placeFloating(trigger, el, { gap = 6, align = "left" } = {}) {
+  const m = 8;  
+
+  el.style.position = "fixed";
+  el.style.visibility = "hidden";
+  if (!el.style.display || el.style.display === "none") el.style.display = "block";
+  el.style.top = "0px";
+  el.style.left = "0px";
+  el.style.bottom = "auto";
+  el.style.right = "auto";
+
+  const t = trigger.getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  let top = t.bottom + gap;
+  if (top + h > vh - m) {
+    const above = t.top - gap - h;
+    top = above >= m ? above : Math.max(m, vh - h - m);
+  }
+
+  let left = align === "right" ? t.right - w : t.left;
+  left = Math.min(Math.max(m, left), vw - w - m);
+
+  el.style.top = top + "px";
+  el.style.left = left + "px";
+  el.style.visibility = "visible";
+}
+
+
+function placeReno(reno, anchor) {
+  const m = 12;
+
+  reno.style.position = "fixed";
+  reno.style.visibility = "hidden";
+  reno.style.display = "block";
+  reno.style.bottom = "auto";
+  reno.style.right = "auto";
+
+  const isMobile = window.innerWidth <= 767;
+  reno.style.width = isMobile ? "calc(100vw - 24px)" : "";
+
+  const rect = anchor.getBoundingClientRect();
+  const h = reno.offsetHeight || 240;
+  const w = reno.offsetWidth || 320;
+
+  // below, else above, else clamp
+  let top = rect.bottom + 3;
+  if (top + h > window.innerHeight - m) {
+    const above = rect.top - 3 - h;
+    top = above >= m ? above : Math.max(m, window.innerHeight - h - m);
+  }
+
+  const left = isMobile
+    ? m
+    : Math.min(Math.max(m, rect.left), window.innerWidth - w - m);
+
+  reno.style.top = top + "px";
+  reno.style.left = left + "px";
+  reno.style.visibility = "visible";
+}
 
 
 
@@ -10742,64 +10616,10 @@ function validateForm() {
   
   
 
-  function smartPositionDropdown(triggerEl, dropdownEl) {
-    // make visible invisibly to measure
-    dropdownEl.style.visibility = "hidden";
-    dropdownEl.style.display = "block";
+function smartPositionDropdown(triggerEl, dropdownEl) {
+  placeFloating(triggerEl, dropdownEl);
+}
 
-    const rect = triggerEl.getBoundingClientRect();
-    const modalRect = dropdownEl.getBoundingClientRect();
-
-    const modalHeight = modalRect.height;
-    const modalWidth  = modalRect.width;
-
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    // horizontal positioning
-    let left = rect.left;
-    if (left + modalWidth > window.innerWidth) {
-      left = window.innerWidth - modalWidth - 10; // prevent overflow
-    }
-    if (left < 10) left = 10;
-
-    // vertical logic
-    let top;
-    let dropDirection = "down";
-
-    if (spaceBelow >= modalHeight) {
-      // drop down
-      top = rect.bottom + 6;
-      dropDirection = "down";
-    } 
-    else if (spaceAbove >= modalHeight) {
-      // drop up
-      top = rect.top - modalHeight - 6;
-      dropDirection = "up";
-    } 
-    else {
-      // neither fits → choose bigger side + scroll
-      if (spaceBelow >= spaceAbove) {
-        top = rect.bottom + 6;
-        dropdownEl.style.maxHeight = (spaceBelow - 10) + "px";
-        dropDirection = "down";
-      } else {
-        top = 10;
-        dropdownEl.style.maxHeight = (spaceAbove - 10) + "px";
-        dropDirection = "up";
-      }
-      dropdownEl.style.overflowY = "auto";
-    }
-
-    dropdownEl.style.left = left + "px";
-    dropdownEl.style.top  = top + "px";
-
-    // show for real
-    dropdownEl.style.visibility = "visible";
-
-    // optional debug class (if you want animations later)
-    dropdownEl.dataset.drop = dropDirection;
-  }
 
 function updateRewardColumnState() {
     validateForm(); 
@@ -13039,7 +12859,7 @@ async function Initgrounderarial() {
   const selectBtn = document.getElementById("selectSprintBtn");
 
   sprintModal.style.display = "none";
-  sprintModal.style.position = "absolute";
+  sprintModal.style.position = "fixed";
 
 
   const sprintData = window.__SPRINT_DATA__;

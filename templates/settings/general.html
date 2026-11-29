@@ -179,7 +179,7 @@
   @media (min-width: 769px) {
     .banner-edit { opacity: 0; }
     .profile-banner:hover .banner-edit,
-    .banner-edit:focus-visible { opacity: 1; }
+    .banner-edit:focus-visible { opacity: 1; } 
   }
 
   @keyframes bannerDrift1 { to { transform: translate(35%, 25%) scale(1.25); } }
@@ -206,13 +206,12 @@
     padding: 20px;
   }
 
-
   .profile-title {
     margin: 0 0 16px;
     font-size: 16px;
     color: var(--text-main);
   }
-
+  
   .form-group {
     display: flex;
     flex-direction: column;
@@ -268,12 +267,6 @@
     --edge-lo: rgba(72, 136, 240, 0.2) !important;
     outline: none !important; 
   }
-
-
-
-
-
-
 
   .smart-select {
     width: 100%;
@@ -429,6 +422,13 @@
       padding: 0 15px;
       transition: none;
     }    
+  }
+
+  @media (max-width: 769px) {
+    .profile-banner {
+      aspect-ratio: 2 / 1 !important;
+      min-height: 170px !important;
+    }
   }
 </style>    
 

@@ -1975,10 +1975,10 @@ header .title {
   opacity: 1;
 }
 
-/* RADIO ROWS */
 .radio-row {
   display: flex;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
   padding: 14px 0;
   border-bottom: 1px solid var(--border);
   cursor: pointer;
@@ -1988,9 +1988,61 @@ header .title {
   border-bottom: none;
 }
 
-.radio-row input {
-  transform: scale(1.2);
-  accent-color: var(--accent);
+.radio-row input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.radio-row input[type="radio"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transform: scale(0);
+  transition: transform 0.18s ease;
+}
+
+.radio-row:hover input[type="radio"] {
+  border-color: #1d9bf0;
+}
+
+.radio-row input[type="radio"]:checked {
+  border-color: #1d9bf0;
+  background: #1d9bf0;
+}
+
+.radio-row input[type="radio"]:checked::after {
+  transform: scale(1);
+}
+
+.radio-row input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.35);
+}
+
+.radio-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.radio-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 
 .radio-title {
@@ -3104,7 +3156,7 @@ body.light .channel-modal {
 .init-section {
   margin-top: 20px;
   background: var(--card-bg);
-  border-radius: var(--radius);
+  border-radius: 25px;
   padding: 18px;
   border: 1px solid var(--border);
   display: flex;
@@ -3134,9 +3186,9 @@ body.light .channel-modal {
 .init-slowmode-box {
   margin-top: 24px;
   background: var(--card-bg);
-  padding: 18px;
+  padding: 19px 20px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 25px;
 }
 
 .init-slowmode-header {
@@ -12478,10 +12530,9 @@ reactionPopupMessage
 
       <header class="init-confi-pages-head init-settings-header" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; height: 55px; min-height: 55px; max-height: 55px;">
         <button class="init-back-btn" onclick="closePermissionsCate(event)" style="font-size: 14px; display: flex; align-items: center; gap: 4px;">
-          <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="14" height="14">
+          <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
             <polyline points="328 112 184 256 328 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="48"/>
-          </svg>
-          Back
+          </svg> 
         </button>
         <h2 class="init-confi-title" style="color: var(--text);">{% if not is_mobile %}Channel {% endif %}Permissions</h2>
         <div class="init-confi-saveBtn" id="save-message-per">Save</div>
@@ -12523,10 +12574,9 @@ reactionPopupMessage
 
     <div class="init-settings-header" style="display: flex; align-items: center; justify-content: space-between; height: 55px; min-height: 55px; max-height: 55px;">
       <button class="init-back-btn" onclick="closeCategoryBacktoSettingsmodal()" style="font-size: 15px; display: flex; align-items: center; gap: 4px;">
-        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="15" height="15">
+        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
           <polyline points="328 112 184 256 328 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="48"/>
-        </svg>
-        Back
+        </svg> 
       </button>
       <h2 class="init-header-title" style="padding: 0; margin: 0;">Change Category</h2>
       <div></div>
@@ -12721,7 +12771,6 @@ reactionPopupMessage
             fill="currentColor"
           />
         </svg>
-        <span style="font-size:15px;">Back</span>
       </div>
 
       <div class="confi-title">Permissions</div>
@@ -13088,7 +13137,7 @@ reactionPopupMessage
           </label>
         </div>
       </div>
-      <button id="themeToggle">Toggle Theme</button>  
+      <button id="themeToggle" style="display: none !important;">Toggle Theme</button>  
     </div>
   </div>
 
@@ -13097,1266 +13146,7 @@ reactionPopupMessage
 
 
 
-{% if is_mobile %}
-<style>
-  .show-modal-react {
-    position: fixed;
-    inset: 0;                 
-    background: rgba(0, 0, 0, 0.302); 
-    backdrop-filter: blur(0.2px); 
-    z-index: 999;             
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-.init-sheet-role-item input[type="checkbox"] {
-  appearance: auto !important;
-  -webkit-appearance: checkbox !important;
-  accent-color: #5865f2; /* or your theme color */
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-}
-  .show-who-reacted-container {
-    position: fixed;
-    inset: auto 0 0 0;
-    height: 65%;
-    background: var(--bg-chat);
-    border-radius: 22px 22px 0 0;
-    box-shadow: var(--box-shadow);
-    display: flex;
-    flex-direction: column;
-  }
-  .show-modal-react {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-  }
 
-  .show-modal-react.open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .show-who-reacted-container {
-    transform: translateY(100%);
-    transition: transform 0.25s ease;
-    touch-action: none;
-  }
-
-  .show-modal-react.open .show-who-reacted-container {
-    transform: translateY(0);
-  }
-
-  .reacted-drag-handle {
-    width: 42px;
-    height: 4px;
-    background: var(--bar-ba);
-    border-radius: 20px;
-    margin: 10px auto;
-  }
-
-  .reaction-filter-row {
-    display: flex;
-    gap: 25px;
-    padding: 10px 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    touch-action: pan-x;
-    border-bottom: 1px solid var(--border-react);
-  }
-
-  .reaction-filter {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 20px;
-    padding: 3px 6px;
-    padding-bottom: 4px !important;
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-
-  .reaction-filter.active {
-    background: var(--bg-hover-selected);
-  }
-
-
-  .reaction-filter-emoji {
-    line-height: 1;
-  }
-
-  /* the count "1" */
-  .reaction-filter-count {
-    font-size: 14px !important;
-    position: relative;
-    top: 1px;
-    opacity: 0.7;
-    color: var(--text);
-    line-height: 1;
-  }
-
-  .reaction-name {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-
-    align-self: flex-start;
-    margin: 10px 14px 6px;
-    padding: 8px 14px;
-
-    background: var(--bg-bgt);
-    border: 1px solid var(--border-react);
-    border-radius: 999px;
-
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--subtext);
-  }
-
-  /* emoji bubble */
-  #init-main-reaction {
-    font-size: 16px;
-    line-height: 1;
-  }
-
-
-  .reacted-users-list {
-    flex: 1;
-    overflow-y: auto;
-    padding-top: 6px;
-    padding-right: 3px;
-    padding-left: 3px;
-    padding-bottom: 3px;
-
-  }
-
-  .reacted-user {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border-radius: var(--radius);
-  }
-
-  .reacted-user:hover {
-    background: var(--system-hover);
-  }
-
-  .reacted-user-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .reacted-user-name {
-    font-size: 15px;
-    color: var(--text);
-  }
-
-
-
-</style>
-<div class="show-modal-react" id="reactModal">
-<div class="show-who-reacted-container" >
-
-  <div class="reacted-drag-handle"></div>
-
-  <div class="reaction-filter-row">
-    <div class="reaction-filter">😸</div>
-    <div class="reaction-filter">❤️</div>
-    <div class="reaction-filter active">👍</div>
-    <div class="reaction-filter">🤣</div>
-  </div>
-
-  <div class="reaction-name"> <span id="init-main-reaction">🤓</span>:thumbsup</div>
-
-
-
-    <div class="reacted-users-list">
- 
-    </div>
-
-</div>
-</div>
-
-<script>
-
-
-const reactionCache = {};
-const REACTION_CACHE_TTL = 15000; // ms, so the list doesn't go stale after new reactions
-
-async function getReactionUsers(messageId, emojiFilename) {
-  if (!reactionCache[messageId]) {
-    reactionCache[messageId] = {};
-  }
-
-  const cached = reactionCache[messageId][emojiFilename];
-  if (cached && Date.now() - cached.fetchedAt < REACTION_CACHE_TTL) {
-    return cached;
-  }
-
-  const res = await fetch(
-    `/api/messages/${messageId}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
-    {
-      method: "GET",
-      headers: {
-        "X-CSRFToken": csrfToken
-      },
-      credentials: "same-origin"
-    }
-  );
-
-  if (!res.ok) {
-    console.error("Failed to fetch reactions");
-    return { users: [], count: 0 };
-  }
-
-  const data = await res.json();
-
-  reactionCache[messageId][emojiFilename] = {
-    users: data.users,
-    count: data.count,
-    fetchedAt: Date.now()
-  };
-
-  return reactionCache[messageId][emojiFilename];
-}
-
-
-function renderReactedUsers(users) {
-  const list = document.querySelector(
-    ".show-who-reacted-container .reacted-users-list"
-  );
-  if (!list) return;
-
-  list.innerHTML = "";
-
-  if (!users || !users.length) {
-    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
-    return;
-  }
-
-  users.forEach(user => {
-    const row = document.createElement("div");
-    row.className = "reacted-user";
-
-    const avatarHTML = buildAvatarHTML({
-      avatar: normalizeAvatar(user.avatar),
-      userId: user.id,
-      username: user.name
-    }).replace('class="avatar', 'class="reacted-user-avatar avatar')
-      .replace('class="avatar avatar-fallback"', 'class="reacted-user-avatar avatar-fallback"');
-
-    row.innerHTML = `
-      ${avatarHTML}
-      <div class="reacted-user-name">${escapeHTML(user.name)}</div>
-    `;
-
-    list.appendChild(row);
-  });
-}
-
-
-
-
-
-function emojiFilenameToUnicode(filename) {
-  if (!filename) return "";
-
-  // expects: emoji_u1f6167 OR emoji_u1f44d_1f3fd
-  const hexPart = filename.replace("emoji_u", "");
-  const codepoints = hexPart.split("_");
-
-  try {
-    return String.fromCodePoint(
-      ...codepoints.map(cp => parseInt(cp, 16))
-    );
-  } catch (e) {
-    return "";
-  }
-}
-function updateMainReactionEmoji(visual) {
-  const root = document.getElementById("reactModal") || document;
-  const el = root.querySelector("#init-main-reaction");
-  if (!el) return;
-
-  if (typeof visual === "string") {
-    visual = { type: "char", char: visual, name: "" };
-  }
-
-  if (visual.type === "img") {
-    el.innerHTML = `<img src="${visual.src}" draggable="false" loading="lazy" decoding="async">`;
-  } else {
-    el.textContent = visual.char;
-  }
-
-  const label = el.parentElement;
-  if (label) {
-    let textNode = el.nextSibling;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
-      textNode = document.createTextNode("");
-      label.appendChild(textNode);
-    }
-    textNode.nodeValue = visual.name ? ":" + visual.name : "";
-  }
-}
-
-
-function initReactionLongPress() {
-
-  const HOLD_DELAY = 450; // ms
-  let holdTimer = null;
-  let held = false;               // true from the moment the hold fires until the finger lifts
-  let suppressClickUntil = 0;     // swallow the real click that follows the release
-  let startX = 0;
-  let startY = 0;
-
-  function cancelHold() {
-    clearTimeout(holdTimer);
-    holdTimer = null;
-  }
-
-  document.addEventListener("touchstart", (e) => {
-    const reaction = e.target.closest(".reaction");
-    if (!reaction) return;
-
-    cancelHold();
-    held = false;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-
-    holdTimer = setTimeout(() => {
-      holdTimer = null;
-      held = true;
-
-      const messageWrapper = reaction.closest(".message-wrapper");
-      // pass the raw key (emoji_u1f44d / custom name) so matching is exact
-      const activeKey = reaction.dataset.emoji || reaction.textContent.trim();
-
-      openReactionModal(messageWrapper, activeKey);
-
-    }, HOLD_DELAY);
-  }, { passive: true });
-
-  document.addEventListener("touchmove", (e) => {
-    if (!holdTimer) return;
-
-    const dx = Math.abs(e.touches[0].clientX - startX);
-    const dy = Math.abs(e.touches[0].clientY - startY);
-
-    // user is scrolling → cancel
-    if (dx > 10 || dy > 10) {
-      cancelHold();
-    }
-  }, { passive: true });
-
-  document.addEventListener("touchend", (e) => {
-    cancelHold();
-
-    if (held) {
-      held = false;
-      // stop the browser from turning this release into a tap on the pill
-      if (e.cancelable) e.preventDefault();
-      suppressClickUntil = Date.now() + 400;
-    }
-  });
-
-  document.addEventListener("touchcancel", () => {
-    cancelHold();
-    held = false;
-  });
-
-  /* =========================
-     PREVENT CLICK AFTER HOLD
-     (only real user clicks, never programmatic ones)
-  ========================= */
-  document.addEventListener("click", (e) => {
-    if (e.isTrusted && Date.now() < suppressClickUntil) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  initReactionModal();
-  initReactionLongPress();
-});
-
- 
-
-
-function initReactionModal() {
-  const modal = document.getElementById("reactModal");
-  const sheet = modal.querySelector(".show-who-reacted-container");
-
-  if (!modal || !sheet) return;
-
-
-  
-
-  modal.addEventListener("click", (e) => {
-    e.preventDefault();
-    closeReactionModal();
-  });
-
-
-  
-
-
-  sheet.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-  });
-
-
-function lockReactionFilterX() {
-  const row = document.querySelector("#reactModal .reaction-filter-row");
-  if (row) row.style.overflowX = "hidden";
-}
-
-function unlockReactionFilterX() {
-  const row = document.querySelector("#reactModal .reaction-filter-row");
-  if (row) row.style.overflowX = "auto";
-}
-
-
-
-
-let startX = 0;
-let startY = 0;
-let currentY = 0;
-let dragging = false;
-let gestureLocked = false; 
-let sheetIsDragging = false; 
-
-sheet.addEventListener("touchstart", (e) => {
-  if (e.target.closest(".reacted-users-list")) return;
-  startX = e.touches[0].clientX;
-  startY = e.touches[0].clientY;
-
-  dragging = true;
-  gestureLocked = false;
-  currentY = 0;
-
-  sheet.style.transition = "none";
-}, { passive: true });
-
-
-sheet.addEventListener("touchmove", (e) => {
-  if (!dragging) return;
-
-  const dx = e.touches[0].clientX - startX;
-  const dy = e.touches[0].clientY - startY;
-
-  // 🔍 Decide direction ONCE
-  if (!gestureLocked) {
-    if (Math.abs(dx) > Math.abs(dy)) {
-      // horizontal intent → abort sheet drag
-      dragging = false;
-      return;
-    }
-
-    // vertical intent confirmed
-    gestureLocked = true;
-    sheetIsDragging = true;
-
-    // 🔒 LOCK horizontal scroll while sheet moves
-    lockReactionFilterX();
-  }
-
-  if (dy > 0) {
-    currentY = dy;
-    sheet.style.transform = `translateY(${currentY}px)`;
-  }
-}, { passive: true });
-
-
-
-sheet.addEventListener("touchend", () => {
-  dragging = false;
-  sheet.style.transition = "";
-
-  if (sheetIsDragging) {
-    unlockReactionFilterX(); // 🔓 restore X scroll
-  }
-
-  if (currentY > 120) {
-    closeReactionModal();
-  } else {
-    sheet.style.transform = "translateY(0)";
-  }
-
-  currentY = 0;
-  sheetIsDragging = false;
-});
-
-
-}
-
-/* =========================
-   OPEN / CLOSE API
-========================= */
-function openReactionModal(messageWrapper, activeKey) {
-  const modal = document.getElementById("reactModal");
-  const sheet = modal?.querySelector(".show-who-reacted-container");
-  if (!modal || !sheet) return;
-
-  sheet.style.transform = "";
-  sheet.style.transition = "";
-
-  if (messageWrapper) {
-    buildReactionFiltersFromMessage(messageWrapper, activeKey);
-  }
-
-  if (MessageBody) {
-    MessageBody.classList.add("overflow-hidden");
-  }
-  modal.classList.add("open");
-}
-
-let reactionLoadToken = 0;   // so a slow response can't overwrite a newer filter tap
-
-function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
-  const filterRow = document.querySelector("#reactModal .reaction-filter-row");
-  if (!filterRow || !messageWrapper) return;
-
-  filterRow.innerHTML = "";
-
-  const reactionsContainer = messageWrapper.querySelector(".reactions-container");
-  if (!reactionsContainer) return;
-
-  const reactions = reactionsContainer.querySelectorAll(".reaction");
-
-  // called directly (no fake .click()), so nothing can swallow it
-  async function selectFilter(filter, emojiKey, visual) {
-    filterRow
-      .querySelectorAll(".reaction-filter")
-      .forEach(el => el.classList.remove("active"));
-
-    filter.classList.add("active");
-
-    updateMainReactionEmoji(visual);
-
-    const token = ++reactionLoadToken;
-    const messageId = messageWrapper.dataset.msgIds;
-
-    try {
-      const data = await getReactionUsers(messageId, emojiKey);
-      if (token !== reactionLoadToken) return;   // a newer tap won
-      renderReactedUsers(data.users);
-    } catch (err) {
-      console.error("Reaction users load failed:", err);
-      if (token !== reactionLoadToken) return;
-      renderReactedUsers([]);
-    }
-  }
-
-  let activeFilter = null;
-  let firstFilter = null;
-
-  reactions.forEach(reaction => {
-    const emojiKey = reaction.dataset.emoji || reaction.textContent.trim();
-    if (!emojiKey) return;
-
-    const img = reaction.querySelector("img");
-    let emojiChar = reaction.querySelector(".reaction-emoji")?.textContent?.trim() || "";
-
-    if (!img && !emojiChar) {
-      emojiChar = emojiKey.startsWith("emoji_u")
-        ? emojiFilenameToUnicode(emojiKey)
-        : reaction.textContent.trim();
-    }
-
-    const count =
-      reaction.querySelector(".reaction-count")?.textContent ||
-      reaction.dataset.count ||
-      "";
-
-    const filter = document.createElement("div");
-    filter.className = "reaction-filter";
-    filter.dataset.emoji = emojiKey;
-
-    let emojiEl;
-    if (img) {
-      emojiEl = document.createElement("img");
-      emojiEl.src = img.src;
-      emojiEl.className = "reaction-filter-emoji";
-      emojiEl.draggable = false;
-      emojiEl.loading = "lazy";
-      emojiEl.decoding = "async";
-    } else {
-      emojiEl = document.createElement("span");
-      emojiEl.className = "reaction-filter-emoji";
-      emojiEl.textContent = emojiChar;
-    }
-    filter.appendChild(emojiEl);
-
-    if (count) {
-      const countSpan = document.createElement("span");
-      countSpan.className = "reaction-filter-count";
-      countSpan.textContent = count;
-      filter.appendChild(countSpan);
-    }
-
-    const visual = img
-      ? { type: "img", src: img.src }
-      : { type: "char", char: emojiChar };
-
-    filter.addEventListener("click", () => selectFilter(filter, emojiKey, visual));
-
-    filterRow.appendChild(filter);
-
-    if (!firstFilter) firstFilter = { filter, emojiKey, visual };
-    if (!activeFilter && emojiKey === activeKey) {
-      activeFilter = { filter, emojiKey, visual };
-    }
-  });
-
-  const start = activeFilter || firstFilter;
-  if (start) selectFilter(start.filter, start.emojiKey, start.visual);
-}
-
-
-
-function closeReactionModal() {
-  const modal = document.getElementById("reactModal");
-  const sheet = modal?.querySelector(".show-who-reacted-container");
-  if (!modal || !sheet) return;
-
-  modal.classList.remove("open");
-  if (MessageBody) {
-    MessageBody.classList.remove("overflow-hidden")
-  }
-  // ✅ reset drag state AFTER animation
-  setTimeout(() => {
-    sheet.style.transform = "";
-    sheet.style.transition = "";
-  }, 250);
-  unlockReactionFilterX();
-
-}
-
-
-
-
-</script>
-{% else %}
-<style>
-
-.show-modal-react {
-  position: fixed;
-  inset: 0;                 
-  background: rgba(0, 0, 0, 0.302); 
-  backdrop-filter: blur(0.2px); 
-  z-index: 999;             
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-
-  .show-who-reacted-container {
-    position: fixed;
-    inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
-    width: 520px;
-    height: 420px;
-    display: flex;
-    background: var(--bg-chat);
-    border-radius: 18px;
-    box-shadow: var(--box-shadow);
-    overflow: hidden;
-  }
-
-
-
-  .reaction-filter-column {
-    width: 72px;
-    border-right: 1px solid var(--border-react);
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    gap: 8px;
-  }
-  .desktop-divider{
-    height: 1px;
-    background-color: var(--border-react);
-    width: 100%;
-
-  }
-
-  .reaction-filter {
-    font-size: 22px;
-    padding: 10px;
-    border-radius: var(--radius);
-    text-align: center;
-  }
-
-  .reaction-filter.active {
-    background: var(--bg-hover-selected);
-  }
-  .reaction-filter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-
-  .reaction-filter img {
-    width: 22px;
-    height: 22px;
-  }
-
-  .reaction-filter .count {
-    font-size: 12px;
-    color: var(--subtext);
-  }
-
-  #init-main-reaction img {
-    width: 18px;
-    height: 18px;
-  }
-
-  .desktop-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .desktop-reaction-title {
-     display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    align-self: flex-start;
-    margin: 10px 14px 6px;
-    padding: 8px 14px;
-    background: var(--bg-bgt);
-    border: 1px solid var(--border-react);
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--subtext);
-    border-bottom: 1px solid var(--border-react);
-  }
-  #init-main-reaction {
-    font-size: 16px;
-    line-height: 1;
-  }
-
-  .reacted-users-list {
-    padding: 10px;
-    overflow-y: auto;
-  }
-  .reacted-users-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 6px 10px 12px;
-  }
-
-  .reacted-user {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border-radius: var(--radius);
-  }
-
-  .reacted-user:hover {
-    background: var(--system-hover);
-  }
-
-  .reacted-user-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .reacted-user-name {
-    font-size: 15px;
-    color: var(--text);
-  }
-
-@property --edge-hi {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: rgba(255, 255, 255, 0.42);
-}
-@property --edge-lo {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: rgba(255, 255, 255, 0.05);
-}
-
-:root {
-  --edge-hi: rgba(255, 255, 255, 0.42);
-  --edge-lo: rgba(255, 255, 255, 0.05);
-  --edge-w: 1px;
-}
-
-.reaction-view-modal {
-  position: absolute;
-  width: 220px;
-  max-height: 220px;
-  min-height: 120px;
-  background: var(--card-bg-glassy);
-  border-radius: 18px;
-  backdrop-filter: blur(4px);
-  box-shadow: var(--box-shadow);
-  display: flex;
-  flex-direction: column;
-
-  opacity: 0;
-  transform: translateY(6px) scale(0.98);
-  pointer-events: none;
-
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
-
-  z-index: 1000;
-}
-
-/* gradient edge, same as the profile card / modals */
-.reaction-view-modal::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: var(--edge-w);
-  border-radius: inherit;
-  background: linear-gradient(
-    135deg,
-    var(--edge-hi) 0%,
-    var(--edge-lo) 28%,
-    var(--edge-lo) 72%,
-    var(--edge-hi) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.reaction-view-modal.open {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-
-  .reaction-view-header {
-    padding: 16px 12px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .reaction-view-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .reaction-view-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px 2px;
-  }
-
-  .reaction-view-user {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-
-  .reaction-view-user:hover {
-    background: var(--system-hover);
-  }
-
-  .reaction-view-avatar {
-    width: 30px;
-    height: 30px;
-    object-fit: cover;
-    border-radius: 50%;
-  }
-
-  .reaction-view-name {
-    font-size: 15px;
-    color: var(--text);
-  }
-
-
-</style>
-
-
-<div class="reaction-view-modal" id="reactionViewModal" >
-
-  <div class="reaction-view-header">
-    <div class="reaction-view-title">Show all reactions</div>
-  </div>
-
-  <div class="reaction-view-list" id="reactionViewList"></div>
-
-</div>
-
-
-<div class="show-modal-react" style="display: none;">
-<div class="show-who-reacted-container" >
-
-
-  <div class="reaction-filter-column">
-    <div class="reaction-filter">❤️</div>
-    <div class="reaction-filter">🤣</div>
-  </div>
-
-
-
-  <div class="desktop-content">
-    <div class="desktop-reaction-title"> <span id="init-main-reaction"></span>:thumbsup</div>
-
-   <div class="desktop-divider"></div>
-
-    <div class="reacted-users-list">
-
-    </div>
-  </div>
-
-</div>  
-</div>
-<script>
-/* ===============================
-   DESKTOP REACTION CACHE
-================================ */
-const desktopReactionCache = {};
-function toggleShowAllReactionsHeader(messageWrapper) {
-  const header = document.querySelector(
-    "#reactionViewModal .reaction-view-header"
-  );
-  if (!header || !messageWrapper) return;
-
-  const reactionCount =
-    messageWrapper.querySelectorAll(".reaction").length;
-
-  // 👇 only show if more than one reaction exists
-  header.style.display = reactionCount > 1 ? "flex" : "none";
-}
-
-/* ===============================
-   FETCH USERS (DESKTOP)
-================================ */
-async function getDesktopReactionUsers(messageUUID, emojiFilename) {
-  if (!desktopReactionCache[messageUUID]) {
-    desktopReactionCache[messageUUID] = {};
-  }
-
-  if (desktopReactionCache[messageUUID][emojiFilename]) {
-    return desktopReactionCache[messageUUID][emojiFilename];
-  }
-
-  const res = await fetch(
-    `/api/messages/${messageUUID}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
-    { credentials: "same-origin" }
-  );
-
-  if (!res.ok) {
-    console.error("Failed to fetch reactions");
-    return { users: [], count: 0 };
-  }
-
-  const data = await res.json();
-
-  desktopReactionCache[messageUUID][emojiFilename] = data;
-  return data;
-}
-
-function renderReactedUsers(users) {
-  const list = document.querySelector(
-    ".show-who-reacted-container .reacted-users-list"
-  );
-  if (!list) return;
-
-  list.innerHTML = "";
-
-  if (!users || !users.length) {
-    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
-    return;
-  }
-
-  users.forEach(user => {
-    const row = document.createElement("div");
-    row.className = "reacted-user";
-
-    const avatarHTML = buildAvatarHTML({
-      avatar: normalizeAvatar(user.avatar),
-      userId: user.id,
-      username: user.name
-    }).replace('class="avatar', 'class="reacted-user-avatar avatar')
-      .replace('class="avatar avatar-fallback"', 'class="reacted-user-avatar avatar-fallback"');
-
-    row.innerHTML = `
-      ${avatarHTML}
-      <div class="reacted-user-name">${escapeHTML(user.name)}</div>
-    `;
-
-    list.appendChild(row);
-  });
-}
-
-
-function positionReactionViewModal(modal, anchorEl) {
-  const rect = anchorEl.getBoundingClientRect();
-  const modalRect = modal.getBoundingClientRect();
-
-  const padding = 8;
-
-  let top = rect.top + window.scrollY;
-  let left = rect.right + padding + window.scrollX;
-
-  // 🔄 Flip to left if overflowing right
-  if (left + modalRect.width > window.innerWidth) {
-    left = rect.left - modalRect.width - padding + window.scrollX;
-  }
-
-  // 🔄 Clamp vertically
-  if (top + modalRect.height > window.innerHeight + window.scrollY) {
-    top =
-      window.innerHeight +
-      window.scrollY -
-      modalRect.height -
-      padding;
-  }
-
-  if (top < window.scrollY + padding) {
-    top = window.scrollY + padding;
-  }
-
-  modal.style.top = `${top}px`;
-  modal.style.left = `${left}px`;
-}
-
-
-
-
-/* ===============================
-   RENDER MINI VIEW USERS
-================================ */
-function renderReactionViewUsers(users) {
-  const list = document.getElementById("reactionViewList");
-  if (!list) return;
-
-  list.innerHTML = "";
-
-  if (!users || !users.length) {
-    list.innerHTML = `<div class="reaction-view-empty" style="padding:12px;color:#777;">No reactions</div>`;
-    return;
-  }
-
-  const frag = document.createDocumentFragment();
-
-  users.forEach(user => {
-    const row = document.createElement("div");
-    row.className = "reaction-view-user";
-
-    // build the avatar (image or initials fallback) the same way as the other list
-    const avatarHTML = buildAvatarHTML({
-      avatar: normalizeAvatar(user.avatar),
-      userId: user.id,
-      username: user.name
-    });
-
-    row.innerHTML = `
-      ${avatarHTML}
-      <div class="reaction-view-name">${escapeHTML(user.name)}</div>
-    `;
-
-    // add our class to the avatar element without string-replacing HTML
-    const avatarEl = row.firstElementChild;
-    if (avatarEl) avatarEl.classList.add("reaction-view-avatar");
-
-    frag.appendChild(row);
-  });
-
-  list.appendChild(frag);
-}
-
-function buildDesktopReactionFilters(messageWrapper, activeEmojiKey) {
-  const column = document.querySelector(".reaction-filter-column");
-  if (!column || !messageWrapper) return;
-
-  column.innerHTML = "";
-
-  const reactions = messageWrapper.querySelectorAll(".reaction");
-
-  reactions.forEach(reaction => {
-    const emojiKey = reaction.dataset.emoji;
-    if (!emojiKey) return;
-
-    const img = reaction.querySelector("img");
-    const emojiChar = reaction.querySelector(".reaction-emoji")?.textContent;
-
-    // need at least one of them
-    if (!img && !emojiChar) return;
-
-    const count =
-      reaction.querySelector(".reaction-count")?.textContent || "1";
-
-    const filter = document.createElement("div");
-    filter.className = "reaction-filter";
-    filter.dataset.emoji = emojiKey;
-
-    const visualHTML = img
-      ? `<img src="${img.src}" draggable="false" loading="lazy" decoding="async">`
-      : `<span class="reaction-emoji">${emojiChar}</span>`;
-
-    filter.innerHTML = `${visualHTML}<span class="count">${count}</span>`;
-
-    const visual = img ? { type: "img", src: img.src } : { type: "char", char: emojiChar };
-
-    if (emojiKey === activeEmojiKey) {
-      filter.classList.add("active");
-      updateDesktopMainReaction(visual, emojiKey);
-    }
-
-    filter.addEventListener("click", async () => {
-      column.querySelectorAll(".reaction-filter")
-        .forEach(el => el.classList.remove("active"));
-
-      filter.classList.add("active");
-      updateDesktopMainReaction(visual, emojiKey);
-
-      const messageUUID = messageWrapper.dataset.msgIds;
-      const data = await getDesktopReactionUsers(messageUUID, emojiKey);
-      renderReactedUsers(data.users);
-    });
-
-    column.appendChild(filter);
-  });
-}
-
-function updateDesktopMainReaction(visual, emojiKey) {
-  const el = document.getElementById("init-main-reaction");
-  if (!el) return;
-
-  if (visual.type === "img") {
-    el.innerHTML = `<img src="${visual.src}" draggable="false" loading="lazy" decoding="async">`;
-  } else {
-    el.textContent = visual.char;
-  }
-
-  // update the ":name" text next to it however you were doing it before
-}
-
-
-
-
-
-/* ===============================
-   RIGHT CLICK HANDLER
-================================ */
-document.addEventListener("contextmenu", async (e) => {
-  const reaction = e.target.closest(".reaction");
-  if (!reaction) return;
-
-  e.preventDefault();
-
-  const messageWrapper = reaction.closest(".message-wrapper");
-  if (!messageWrapper) return;
-
-  const messageUUID = messageWrapper.dataset.msgIds;
-  const emojiFilename = reaction.dataset.emoji;
-
-  const modal = document.getElementById("reactionViewModal");
-
-  // ⛔ reset before measuring
-  modal.classList.remove("open");
-  modal.style.top = "0px";
-  modal.style.left = "0px";
-
-  hideMessagePopup();
-  closeCategoryMenu();
-  closeChannelMenuDesktop();
-  ShubShowRemove();
-  toggleShowAllReactionsHeader(messageWrapper);
-  positionReactionViewModal(modal, reaction);
-
-
-  requestAnimationFrame(() => {
-    modal.classList.add("open");
-  });
-  MessageBody.classList.add("overflow-hidden")
-
-  const data = await getDesktopReactionUsers(messageUUID, emojiFilename);
-  renderReactionViewUsers(data.users);
-
-  modal.dataset.messageUuid = messageUUID;
-  modal.dataset.emoji = emojiFilename;
-});
-
-function closeReactionViewModal() {
-  const modal = document.getElementById("reactionViewModal");
-  modal.classList.remove("open");
-  
-  
-}
-
-document.addEventListener("click", (e) => {
-  const modal = document.getElementById("reactionViewModal");
-  if (!modal.classList.contains("open")) return;
-
-  if (!e.target.closest(".reaction-view-modal")) {
-    closeReactionViewModal();
-  }
-});
-
-window.addEventListener("scroll", closeReactionViewModal, { passive: true });
-
-/* ===============================
-   SHOW ALL REACTIONS (DESKTOP)
-================================ */
-document
-  .querySelector(".reaction-view-title")
-  ?.addEventListener("click", async () => {
-    const miniModal = document.getElementById("reactionViewModal");
-    const bigModal = document.querySelector(".show-modal-react");
-
-    const messageUUID = miniModal.dataset.messageUuid;
-    const emojiKey = miniModal.dataset.emoji;
-
-    const messageWrapper = document.querySelector(
-      `.message-wrapper[data-msg-ids="${messageUUID}"]`
-    );
-
-    closeReactionViewModal();
-    bigModal.style.display = "flex";
-
-    // this already sets the main reaction for the active one
-    buildDesktopReactionFilters(messageWrapper, emojiKey);
-
-    const data = await getDesktopReactionUsers(messageUUID, emojiKey);
-    renderReactedUsers(data.users);
-  });
-
-/* ===============================
-   CLOSE ON BACKDROP
-================================ */
-document
-  .querySelector(".show-modal-react")
-  ?.addEventListener("click", (e) => {
-    if (e.target.classList.contains("show-modal-react")) {
-      e.currentTarget.style.display = "none";
-    }
-  });
-</script>
- 
-
-{% endif %}
 
 
 
@@ -20786,52 +19576,104 @@ function getMuteValue() {
 }
 
 
-async function saveNotificationSettings() {
-  const ctxSnapshot = { ...NotificationScopeContext }; // ✅ freeze it
+function getNotifStoreBucket(scope) {
+  if (scope === "community") return NotificationStore.community;
+  if (scope === "category") return NotificationStore.category;
+  if (scope === "channel") return NotificationStore.channel;
+  return null;
+}
 
-  const level = getSelectedRadioLevel();  
+function getNotifStoreKey(ctx) {
+  if (ctx.scope === "community") return ctx.communityId;
+  if (ctx.scope === "category") return ctx.categoryUuid;
+  if (ctx.scope === "channel") return ctx.channelUuid;
+  return null;
+}
+
+async function saveNotificationSettings() {
+  const ctx = { ...NotificationScopeContext }; // freeze it
+
+  const bucket = getNotifStoreBucket(ctx.scope);
+  const key = getNotifStoreKey(ctx);
+  if (!bucket || key == null) return;
+
+  const level = getSelectedRadioLevel();
   const isMuted = document
     .getElementById("muteCard")
-    ?.classList.contains("muted");
+    ?.classList.contains("muted") === true;
+
+  const muteValue = isMuted ? getMuteValue() : null;
+  const muteSeconds = isMuted ? getMuteSeconds() : null;
+  const notifyNewQuest = document.getElementById("newquest")?.checked;
+  const notifyReward = document.getElementById("get-reward")?.checked;
 
   const payload = {
-    scope: ctxSnapshot.scope,
-    community_id: ctxSnapshot.communityId,
-    category_uuid: ctxSnapshot.categoryUuid,
-    channel_uuid: ctxSnapshot.channelUuid,
+    scope: ctx.scope,
+    community_id: ctx.communityId,
+    category_uuid: ctx.categoryUuid,
+    channel_uuid: ctx.channelUuid,
     notification_level: level,
     is_muted: isMuted,
-    mute_seconds: getMuteSeconds(),
-    mute_value: getMuteValue(),
-    notify_new_quest: document.getElementById("newquest")?.checked,
-    notify_reward_payout: document.getElementById("get-reward")?.checked
+    mute_seconds: muteSeconds,
+    mute_value: muteValue,
+    notify_new_quest: notifyNewQuest,
+    notify_reward_payout: notifyReward
   };
 
-  // ✅ OPTIMISTIC UPDATE (BEFORE FETCH)
-  if (ctxSnapshot.scope === "channel") {
-    NotificationStore.channel[ctxSnapshot.channelUuid] = {
-      notification_level: level,
-      is_muted: isMuted
+  // keep a copy so we can roll back if the request fails
+  const previous = bucket[key];
+
+  // optimistic update for EVERY scope
+  // community scope reads message_level, so set both names
+  bucket[key] = {
+    ...(previous || {}),
+    notification_level: level,
+    message_level: level,
+    is_muted: isMuted,
+    mute_duration: muteValue,
+    notify_new_quest: notifyNewQuest,
+    notify_reward_payout: notifyReward
+  };
+
+  renderBadges(); // unread dots depend on mute/level
+
+  try {
+    const res = await fetch("/api/notifications/update", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) throw new Error(res.status);
+
+    const data = await res.json();
+
+    bucket[key] = {
+      ...bucket[key],
+      ...data,
+      message_level: data.message_level ?? data.notification_level ?? level,
+      notification_level: data.notification_level ?? data.message_level ?? level
     };
-  }
 
-  const res = await fetch("/api/notifications/update", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken
-    },
-    body: JSON.stringify(payload)
-  });
+    renderBadges();
+  } catch (err) {
+    console.error("Notification save failed:", err);
 
-  if (!res.ok) return;
+    if (previous) bucket[key] = previous;
+    else delete bucket[key];
 
-  const data = await res.json();
+    renderBadges();
 
-  // ✅ SAFE UPDATE (using snapshot, not live ctx)
-  if (ctxSnapshot.scope === "channel") {
-    NotificationStore.channel[ctxSnapshot.channelUuid] = data;
+    if (
+      NotificationScopeContext.scope === ctx.scope &&
+      getNotifStoreKey(NotificationScopeContext) === key
+    ) {
+      hydrateNotificationUIFromScope();
+    }
   }
 }
 
@@ -24788,6 +23630,27 @@ const Messagehidden = document.querySelector(".messages");
 let allChatVideos = [];
 let currentlyPlayingAudio = null;
 let currentlyPlayingButton = null;
+const loadedMedia = new Set();
+const loadedImages = new Map();
+const MAX_CACHED_IMAGES = 150;
+
+function takeCachedImage(url) {
+  const cached = loadedImages.get(url);
+  if (!cached) return null;
+
+  const img = cached.isConnected ? cached.cloneNode(false) : cached;
+  img.decoding = "sync";
+  return img;
+}
+
+function rememberImage(url, img) {
+  loadedImages.delete(url);
+  loadedImages.set(url, img);
+
+  if (loadedImages.size > MAX_CACHED_IMAGES) {
+    loadedImages.delete(loadedImages.keys().next().value);
+  }
+}
 
 const audioState = {
   pause: `
@@ -24960,7 +23823,6 @@ function fitMedia(file) {
   return { w: Math.round(w * s), rw: w, rh: h };
 }
 
-// dark overlay with spinner + X, placed on top of one tile while uploading
 function buildUploadOverlay(index) {
     const ov = document.createElement("div");
     ov.className = "upload-overlay";
@@ -25002,11 +23864,26 @@ function renderImageMessage(files, wrapper, opts = {}) {
                 imgBox.style.aspectRatio = `${dims.rw} / ${dims.rh}`;
             }
 
-            const img = document.createElement("img");
-            img.decoding = "async";
-            img.onload = () => imgBox.classList.add("loaded");
-            img.onerror = () => imgBox.classList.add("loaded");
-            img.src = url;
+            let img = takeCachedImage(url);
+
+            if (img) {
+                imgBox.classList.add("loaded");
+            } else {
+                img = document.createElement("img");
+                img.decoding = "async";
+
+                const markLoaded = () => {
+                    rememberImage(url, img);
+                    imgBox.classList.add("loaded");
+                };
+
+                img.onload = markLoaded;
+                img.onerror = () => imgBox.classList.add("loaded");
+
+                img.src = url;
+
+                if (img.complete && img.naturalWidth > 0) markLoaded();
+            }
 
             imgBox.appendChild(img);
             container.appendChild(imgBox);
@@ -25255,7 +24132,12 @@ function renderImageMessage(files, wrapper, opts = {}) {
                 vBox.style.aspectRatio = `${dims.rw} / ${dims.rh}`;
                 vBox.style.marginTop = "8px";
 
-                video.addEventListener("loadeddata", () => vBox.classList.add("loaded"), { once: true });
+                if (loadedMedia.has(url)) vBox.classList.add("loaded");
+
+                video.addEventListener("loadeddata", () => {
+                    loadedMedia.add(url);
+                    vBox.classList.add("loaded");
+                }, { once: true });
                 video.addEventListener("error", () => vBox.classList.add("loaded"), { once: true });
                 video.src = url;
 
@@ -25323,7 +24205,6 @@ function renderImageMessage(files, wrapper, opts = {}) {
         let tile = container.lastElementChild;
         if (!tile || tile === before) return;
 
-        // a bare <video> can't hold an overlay, so wrap it
         if (tile.tagName === "VIDEO") {
             const holder = document.createElement("div");
             tile.replaceWith(holder);
@@ -26269,7 +25150,6 @@ function injectReplyHeader(wrapper, source = null) {
   let replyData = null;
   let repliedWrapper = null;
 
-  // ---------- 1. NEW: { msg, repliedWrapper? } from the render functions ----------
   if (source && source.msg) {
     const msg = source.msg;
     const messagesEl = document.getElementById("messages");
@@ -26282,7 +25162,6 @@ function injectReplyHeader(wrapper, source = null) {
       null;
 
     if (repliedWrapper) {
-      // original is on screen -> read everything from its wrapper
       const authorEl = repliedWrapper.querySelector(".author");
       let username = "User";
       if (authorEl) {
@@ -26300,7 +25179,6 @@ function injectReplyHeader(wrapper, source = null) {
         isMention: msg.is_mention
       };
     } else if (msg.reply_preview && !msg.reply_preview.is_deleted) {
-      // original is NOT on screen -> use what the server sent
       const rp = msg.reply_preview;
 
       let html = escapeHTML(rp.content || "");
@@ -26318,7 +25196,6 @@ function injectReplyHeader(wrapper, source = null) {
         isMention: msg.is_mention
       };
     } else {
-      // really deleted
       replyData = {
         username: null,
         avatar: DELETED_REPLY_AVATAR,
@@ -26329,7 +25206,6 @@ function injectReplyHeader(wrapper, source = null) {
     }
   }
 
-  // ---------- 2. Already-built data object ----------
   else if (source && "previewHTML" in source) {
     replyData = source;
     if (replyData.replyToUuid) {
@@ -26341,7 +25217,6 @@ function injectReplyHeader(wrapper, source = null) {
     }
   }
 
-  // ---------- 3. Live reply bar (sending a message) ----------
   else {
     const replyBlob = document.getElementById("replyBlobContainer");
 
@@ -26369,7 +25244,6 @@ function injectReplyHeader(wrapper, source = null) {
 
   if (!replyData) return;
 
-  // ---------- build the header ----------
   const replyHeader = document.createElement("div");
   replyHeader.className = "reply-header";
 
@@ -26388,15 +25262,12 @@ function injectReplyHeader(wrapper, source = null) {
   const container = document.createElement("div");
   container.className = "reply-contains";
 
-  // ---------- AVATAR ----------
   let avatarEl = null;
 
-  // a) copy the real avatar (image OR colored letter fallback) from the wrapper
   const srcAvatar = repliedWrapper?.querySelector(".message .avatar");
   if (srcAvatar) {
     avatarEl = srcAvatar.cloneNode(true);
   }
-  // b) not on screen -> build it the same way a normal message does
   else if (replyData.username && typeof buildAvatarHTML === "function") {
     const tpl = document.createElement("template");
     tpl.innerHTML = buildAvatarHTML({
@@ -26413,7 +25284,6 @@ function injectReplyHeader(wrapper, source = null) {
     avatarEl.removeAttribute("id");
     container.appendChild(avatarEl);
   }
-  // c) deleted message placeholder (only when there is no username)
   else if (replyData.avatar) {
     const img = document.createElement("img");
     img.className = "reply-avatar";
@@ -26484,8 +25354,6 @@ let activeSwipeWrapper = null;
 
 if (is_mobile) {
 
-  // Adds a class to a date divider touching the swiping wrapper
-  // Next element in a direction, skipping the "New messages" marker
   function getNeighbor(el, direction) {
     let node = el[direction];
     while (node && node.classList.contains("new-messages-marker")) {
@@ -26494,8 +25362,6 @@ if (is_mobile) {
     return node;
   }
 
-  // Adds a class to a date divider touching the swiping wrapper,
-  // and stops the rounding from jumping past it to the next message
   function updateDividerNeighbors(wrapper) {
     clearDividerNeighbors();
 
@@ -31410,7 +30276,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-
 <script>
 chatInput.addEventListener("paste", function (e) {
   const clipboardItems = e.clipboardData?.items;
@@ -31524,21 +30389,19 @@ function openCropModal(file, url) {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const stage = overlay.querySelector(".crop-stage");
     const img = overlay.querySelector(".crop-img");
-    img.src = url;
 
-    const cropper = new Cropper(img, {
-      viewMode: 1,
-      autoCropArea: 1,
-      background: false,
-      responsive: true,
-      checkOrientation: true,
-    });
+    let cropper = null;
+    let working = false;
+    let currentSrc = url;
+    const tempUrls = [];
 
     function close(result) {
       document.removeEventListener("keydown", onKey);
-      cropper.destroy();
+      cropper?.destroy();
       overlay.remove();
+      tempUrls.forEach((u) => URL.revokeObjectURL(u));
       document.body.style.overflow = prevOverflow;
       resolve(result);
     }
@@ -31549,9 +30412,60 @@ function openCropModal(file, url) {
 
     document.addEventListener("keydown", onKey);
 
+    img.onload = () => {
+      if (cropper) return;
+      cropper = new Cropper(img, {
+        viewMode: 1,
+        dragMode: "move",
+        autoCropArea: 1,
+        background: false,
+        responsive: true,
+        restore: false,
+        checkOrientation: true,
+        toggleDragModeOnDblclick: false,
+      });
+    };
+    img.src = url;
+
+    // rotate by redrawing the image, then let Cropper reload and fit it fresh
+    function rotateBy(deg) {
+      if (!cropper || working) return;
+      working = true;
+
+      const src = new Image();
+      src.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = src.naturalHeight;
+        c.height = src.naturalWidth;
+
+        const ctx = c.getContext("2d");
+        ctx.translate(c.width / 2, c.height / 2);
+        ctx.rotate((deg * Math.PI) / 180);
+        ctx.drawImage(src, -src.naturalWidth / 2, -src.naturalHeight / 2);
+
+        c.toBlob(
+          (blob) => {
+            if (!blob) {
+              working = false;
+              return;
+            }
+            const u = URL.createObjectURL(blob);
+            tempUrls.push(u);
+            currentSrc = u;
+            cropper.replace(u);
+            working = false;
+          },
+          outType,
+          0.95
+        );
+      };
+      src.onerror = () => { working = false; };
+      src.src = currentSrc;
+    }
+
     overlay.querySelectorAll("[data-rotate]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        cropper.rotate(parseInt(btn.dataset.rotate, 10));
+        rotateBy(parseInt(btn.dataset.rotate, 10));
       });
     });
 
@@ -31559,6 +30473,7 @@ function openCropModal(file, url) {
 
     const saveBtn = overlay.querySelector(".crop-save");
     saveBtn.addEventListener("click", () => {
+      if (!cropper) return;
       saveBtn.disabled = true;
 
       const canvas = cropper.getCroppedCanvas({
@@ -31809,7 +30724,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 </script>
-
 
 {% if not is_iphone %}
 <script>
@@ -38942,7 +37856,7 @@ onSocketReady((socket) => {
   const menu = document.getElementById("profile-dropdown");
   if (!trigger || !menu) return;
 
-  const LIFT = 17; 
+  const LIFT = 17;
 
   window.closeProfileMenu = () => menu.classList.remove("open");
 
@@ -38962,6 +37876,7 @@ onSocketReady((socket) => {
 
   trigger.addEventListener("click", (e) => {
     if (document.querySelector(".profile-left")?.classList.contains("is-loading")) return;
+
     e.stopPropagation();
     menu.classList.contains("open") ? closeProfileMenu() : openMenu();
   });
@@ -38973,6 +37888,8 @@ onSocketReady((socket) => {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeProfileMenu();
   });
+
+  window.addEventListener("scroll", closeProfileMenu, true);
 
   window.addEventListener("resize", closeProfileMenu);
 })();
@@ -39015,8 +37932,1267 @@ async function logoutUser(url) {
 </script>
 
 
+{% if is_mobile %}
 <style>
-.crop-stage,
+  .show-modal-react {
+    position: fixed;
+    inset: 0;                 
+    background: rgba(0, 0, 0, 0.302); 
+    z-index: 999;             
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+.init-sheet-role-item input[type="checkbox"] {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  accent-color: #5865f2; /* or your theme color */
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+  .show-who-reacted-container {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 65%;
+    background: var(--card-bg-glassy);
+    border-radius: 26px 26px 0 0;
+    backdrop-filter: blur(9px) !important;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .show-modal-react {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .show-modal-react.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .show-who-reacted-container {
+    transform: translateY(100%);
+    transition: transform 0.25s ease;
+    touch-action: none;
+  }
+
+  .show-modal-react.open .show-who-reacted-container {
+    transform: translateY(0);
+  }
+
+  .reacted-drag-handle {
+    width: 42px;
+    height: 4px;
+    background: var(--bar-ba);
+    border-radius: 20px;
+    margin: 10px auto;
+  }
+
+  .reaction-filter-row {
+    display: flex;
+    gap: 25px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    border-bottom: 1px solid var(--border-react);
+  }
+
+  .reaction-filter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 20px;
+    padding: 3px 6px;
+    padding-bottom: 4px !important;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  .reaction-filter.active {
+    background: var(--bg-hover-selected);
+  }
+
+
+  .reaction-filter-emoji {
+    line-height: 1;
+  }
+
+  /* the count "1" */
+  .reaction-filter-count {
+    font-size: 14px !important;
+    position: relative;
+    top: 1px;
+    opacity: 0.7;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .reaction-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    align-self: flex-start;
+    margin: 10px 14px 6px;
+    padding: 8px 14px;
+
+    background: var(--bg-bgt);
+    border: 1px solid var(--border-react);
+    border-radius: 999px;
+
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--subtext);
+  }
+
+  /* emoji bubble */
+  #init-main-reaction {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+
+  .reacted-users-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 6px;
+    padding-right: 3px;
+    padding-left: 3px;
+    padding-bottom: 3px;
+
+  }
+
+  .reacted-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: var(--radius);
+  }
+
+  .reacted-user:hover {
+    background: var(--bg-hover);
+  }
+
+  .reacted-user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .reacted-user-name {
+    font-size: 15px;
+    color: var(--text);
+  }
+
+
+
+</style>
+<div class="show-modal-react" id="reactModal">
+<div class="show-who-reacted-container" >
+
+  <div class="reacted-drag-handle"></div>
+
+  <div class="reaction-filter-row">
+    <div class="reaction-filter">😸</div>
+    <div class="reaction-filter">❤️</div>
+    <div class="reaction-filter active">👍</div>
+    <div class="reaction-filter">🤣</div>
+  </div>
+
+  <div class="reaction-name"> <span id="init-main-reaction">🤓</span>:thumbsup</div>
+
+
+
+    <div class="reacted-users-list">
+ 
+    </div>
+
+</div>
+</div>
+
+<script>
+
+
+const reactionCache = {};
+const REACTION_CACHE_TTL = 15000; // ms, so the list doesn't go stale after new reactions
+
+async function getReactionUsers(messageId, emojiFilename) {
+  if (!reactionCache[messageId]) {
+    reactionCache[messageId] = {};
+  }
+
+  const cached = reactionCache[messageId][emojiFilename];
+  if (cached && Date.now() - cached.fetchedAt < REACTION_CACHE_TTL) {
+    return cached;
+  }
+
+  const res = await fetch(
+    `/api/messages/${messageId}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
+    {
+      method: "GET",
+      headers: {
+        "X-CSRFToken": csrfToken
+      },
+      credentials: "same-origin"
+    }
+  );
+
+  if (!res.ok) {
+    console.error("Failed to fetch reactions");
+    return { users: [], count: 0 };
+  }
+
+  const data = await res.json();
+
+  reactionCache[messageId][emojiFilename] = {
+    users: data.users,
+    count: data.count,
+    fetchedAt: Date.now()
+  };
+
+  return reactionCache[messageId][emojiFilename];
+}
+
+
+function renderReactedUsers(users) {
+  const list = document.querySelector(
+    ".show-who-reacted-container .reacted-users-list"
+  );
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (!users || !users.length) {
+    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
+    return;
+  }
+
+  users.forEach(user => {
+    const row = document.createElement("div");
+    row.className = "reacted-user";
+
+    const avatarHTML = buildAvatarHTML({
+      avatar: normalizeAvatar(user.avatar),
+      userId: user.id,
+      username: user.name
+    }).replace('class="avatar', 'class="reacted-user-avatar avatar')
+      .replace('class="avatar avatar-fallback"', 'class="reacted-user-avatar avatar-fallback"');
+
+    row.innerHTML = `
+      ${avatarHTML}
+      <div class="reacted-user-name">${escapeHTML(user.name)}</div>
+    `;
+
+    list.appendChild(row);
+  });
+}
+
+
+
+
+
+function emojiFilenameToUnicode(filename) {
+  if (!filename) return "";
+
+  // expects: emoji_u1f6167 OR emoji_u1f44d_1f3fd
+  const hexPart = filename.replace("emoji_u", "");
+  const codepoints = hexPart.split("_");
+
+  try {
+    return String.fromCodePoint(
+      ...codepoints.map(cp => parseInt(cp, 16))
+    );
+  } catch (e) {
+    return "";
+  }
+}
+function updateMainReactionEmoji(visual) {
+  const root = document.getElementById("reactModal") || document;
+  const el = root.querySelector("#init-main-reaction");
+  if (!el) return;
+
+  if (typeof visual === "string") {
+    visual = { type: "char", char: visual, name: "" };
+  }
+
+  if (visual.type === "img") {
+    el.innerHTML = `<img src="${visual.src}" draggable="false" loading="lazy" decoding="async">`;
+  } else {
+    el.textContent = visual.char;
+  }
+
+  const label = el.parentElement;
+  if (label) {
+    let textNode = el.nextSibling;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
+      textNode = document.createTextNode("");
+      label.appendChild(textNode);
+    }
+    textNode.nodeValue = visual.name ? ":" + visual.name : "";
+  }
+}
+
+
+function initReactionLongPress() {
+
+  const HOLD_DELAY = 450; // ms
+  let holdTimer = null;
+  let held = false;               // true from the moment the hold fires until the finger lifts
+  let suppressClickUntil = 0;     // swallow the real click that follows the release
+  let startX = 0;
+  let startY = 0;
+
+  function cancelHold() {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    const reaction = e.target.closest(".reaction");
+    if (!reaction) return;
+
+    cancelHold();
+    held = false;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      held = true;
+
+      const messageWrapper = reaction.closest(".message-wrapper");
+      // pass the raw key (emoji_u1f44d / custom name) so matching is exact
+      const activeKey = reaction.dataset.emoji || reaction.textContent.trim();
+
+      openReactionModal(messageWrapper, activeKey);
+
+    }, HOLD_DELAY);
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!holdTimer) return;
+
+    const dx = Math.abs(e.touches[0].clientX - startX);
+    const dy = Math.abs(e.touches[0].clientY - startY);
+
+    // user is scrolling → cancel
+    if (dx > 10 || dy > 10) {
+      cancelHold();
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    cancelHold();
+
+    if (held) {
+      held = false;
+      // stop the browser from turning this release into a tap on the pill
+      if (e.cancelable) e.preventDefault();
+      suppressClickUntil = Date.now() + 400;
+    }
+  });
+
+  document.addEventListener("touchcancel", () => {
+    cancelHold();
+    held = false;
+  });
+
+  /* =========================
+     PREVENT CLICK AFTER HOLD
+     (only real user clicks, never programmatic ones)
+  ========================= */
+  document.addEventListener("click", (e) => {
+    if (e.isTrusted && Date.now() < suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initReactionModal();
+  initReactionLongPress();
+});
+
+ 
+
+
+function initReactionModal() {
+  const modal = document.getElementById("reactModal");
+  const sheet = modal.querySelector(".show-who-reacted-container");
+
+  if (!modal || !sheet) return;
+
+
+  
+
+  modal.addEventListener("click", (e) => {
+    e.preventDefault();
+    closeReactionModal();
+  });
+
+
+  
+
+
+  sheet.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+
+function lockReactionFilterX() {
+  const row = document.querySelector("#reactModal .reaction-filter-row");
+  if (row) row.style.overflowX = "hidden";
+}
+
+function unlockReactionFilterX() {
+  const row = document.querySelector("#reactModal .reaction-filter-row");
+  if (row) row.style.overflowX = "auto";
+}
+
+
+
+
+let startX = 0;
+let startY = 0;
+let currentY = 0;
+let dragging = false;
+let gestureLocked = false; 
+let sheetIsDragging = false; 
+
+sheet.addEventListener("touchstart", (e) => {
+  if (e.target.closest(".reacted-users-list")) return;
+  startX = e.touches[0].clientX;
+  startY = e.touches[0].clientY;
+
+  dragging = true;
+  gestureLocked = false;
+  currentY = 0;
+
+  sheet.style.transition = "none";
+}, { passive: true });
+
+
+sheet.addEventListener("touchmove", (e) => {
+  if (!dragging) return;
+
+  const dx = e.touches[0].clientX - startX;
+  const dy = e.touches[0].clientY - startY;
+
+  // 🔍 Decide direction ONCE
+  if (!gestureLocked) {
+    if (Math.abs(dx) > Math.abs(dy)) {
+      // horizontal intent → abort sheet drag
+      dragging = false;
+      return;
+    }
+
+    // vertical intent confirmed
+    gestureLocked = true;
+    sheetIsDragging = true;
+
+    // 🔒 LOCK horizontal scroll while sheet moves
+    lockReactionFilterX();
+  }
+
+  if (dy > 0) {
+    currentY = dy;
+    sheet.style.transform = `translateY(${currentY}px)`;
+  }
+}, { passive: true });
+
+
+
+sheet.addEventListener("touchend", () => {
+  dragging = false;
+  sheet.style.transition = "";
+
+  if (sheetIsDragging) {
+    unlockReactionFilterX(); // 🔓 restore X scroll
+  }
+
+  if (currentY > 120) {
+    closeReactionModal();
+  } else {
+    sheet.style.transform = "translateY(0)";
+  }
+
+  currentY = 0;
+  sheetIsDragging = false;
+});
+
+
+}
+
+/* =========================
+   OPEN / CLOSE API
+========================= */
+function openReactionModal(messageWrapper, activeKey) {
+  const modal = document.getElementById("reactModal");
+  const sheet = modal?.querySelector(".show-who-reacted-container");
+  if (!modal || !sheet) return;
+
+  sheet.style.transform = "";
+  sheet.style.transition = "";
+
+  if (messageWrapper) {
+    buildReactionFiltersFromMessage(messageWrapper, activeKey);
+  }
+
+  if (MessageBody) {
+    MessageBody.classList.add("overflow-hidden");
+  }
+  modal.classList.add("open");
+}
+
+let reactionLoadToken = 0;   // so a slow response can't overwrite a newer filter tap
+
+function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
+  const filterRow = document.querySelector("#reactModal .reaction-filter-row");
+  if (!filterRow || !messageWrapper) return;
+
+  filterRow.innerHTML = "";
+
+  const reactionsContainer = messageWrapper.querySelector(".reactions-container");
+  if (!reactionsContainer) return;
+
+  const reactions = reactionsContainer.querySelectorAll(".reaction");
+
+  // called directly (no fake .click()), so nothing can swallow it
+  async function selectFilter(filter, emojiKey, visual) {
+    filterRow
+      .querySelectorAll(".reaction-filter")
+      .forEach(el => el.classList.remove("active"));
+
+    filter.classList.add("active");
+
+    updateMainReactionEmoji(visual);
+
+    const token = ++reactionLoadToken;
+    const messageId = messageWrapper.dataset.msgIds;
+
+    try {
+      const data = await getReactionUsers(messageId, emojiKey);
+      if (token !== reactionLoadToken) return;   // a newer tap won
+      renderReactedUsers(data.users);
+    } catch (err) {
+      console.error("Reaction users load failed:", err);
+      if (token !== reactionLoadToken) return;
+      renderReactedUsers([]);
+    }
+  }
+
+  let activeFilter = null;
+  let firstFilter = null;
+
+  reactions.forEach(reaction => {
+    const emojiKey = reaction.dataset.emoji || reaction.textContent.trim();
+    if (!emojiKey) return;
+
+    const img = reaction.querySelector("img");
+    let emojiChar = reaction.querySelector(".reaction-emoji")?.textContent?.trim() || "";
+
+    if (!img && !emojiChar) {
+      emojiChar = emojiKey.startsWith("emoji_u")
+        ? emojiFilenameToUnicode(emojiKey)
+        : reaction.textContent.trim();
+    }
+
+    const count =
+      reaction.querySelector(".reaction-count")?.textContent ||
+      reaction.dataset.count ||
+      "";
+
+    const filter = document.createElement("div");
+    filter.className = "reaction-filter";
+    filter.dataset.emoji = emojiKey;
+
+    let emojiEl;
+    if (img) {
+      emojiEl = document.createElement("img");
+      emojiEl.src = img.src;
+      emojiEl.className = "reaction-filter-emoji";
+      emojiEl.draggable = false;
+      emojiEl.loading = "lazy";
+      emojiEl.decoding = "async";
+    } else {
+      emojiEl = document.createElement("span");
+      emojiEl.className = "reaction-filter-emoji";
+      emojiEl.textContent = emojiChar;
+    }
+    filter.appendChild(emojiEl);
+
+    if (count) {
+      const countSpan = document.createElement("span");
+      countSpan.className = "reaction-filter-count";
+      countSpan.textContent = count;
+      filter.appendChild(countSpan);
+    }
+
+    const visual = img
+      ? { type: "img", src: img.src }
+      : { type: "char", char: emojiChar };
+
+    filter.addEventListener("click", () => selectFilter(filter, emojiKey, visual));
+
+    filterRow.appendChild(filter);
+
+    if (!firstFilter) firstFilter = { filter, emojiKey, visual };
+    if (!activeFilter && emojiKey === activeKey) {
+      activeFilter = { filter, emojiKey, visual };
+    }
+  });
+
+  const start = activeFilter || firstFilter;
+  if (start) selectFilter(start.filter, start.emojiKey, start.visual);
+}
+
+
+
+function closeReactionModal() {
+  const modal = document.getElementById("reactModal");
+  const sheet = modal?.querySelector(".show-who-reacted-container");
+  if (!modal || !sheet) return;
+
+  modal.classList.remove("open");
+  if (MessageBody) {
+    MessageBody.classList.remove("overflow-hidden")
+  }
+  // ✅ reset drag state AFTER animation
+  setTimeout(() => {
+    sheet.style.transform = "";
+    sheet.style.transition = "";
+  }, 250);
+  unlockReactionFilterX();
+
+}
+
+
+
+
+</script>
+{% else %}
+<style>
+
+.show-modal-react {
+  position: fixed;
+  inset: 0;                 
+  background: rgba(0, 0, 0, 0.302); 
+  z-index: 999;             
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+  .show-who-reacted-container {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: 520px;
+    height: 420px;
+    display: flex;
+    background: var(--bg-chat);
+    border-radius: 18px;
+    box-shadow: var(--box-shadow);
+    overflow: hidden;
+  }
+
+
+
+  .reaction-filter-column {
+    width: 72px;
+    border-right: 1px solid var(--border-react);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .desktop-divider{
+    height: 1px;
+    background-color: var(--border-react);
+    width: 100%;
+
+  }
+
+  .reaction-filter {
+    font-size: 22px;
+    padding: 10px;
+    border-radius: var(--radius);
+    text-align: center;
+  }
+
+  .reaction-filter.active {
+    background: var(--bg-hover-selected);
+  }
+  .reaction-filter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .reaction-filter img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .reaction-filter .count {
+    font-size: 12px;
+    color: var(--subtext);
+  }
+
+  #init-main-reaction img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .desktop-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .desktop-reaction-title {
+     display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    margin: 10px 14px 6px;
+    padding: 8px 14px;
+    background: var(--bg-bgt);
+    border: 1px solid var(--border-react);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--subtext);
+    border-bottom: 1px solid var(--border-react);
+  }
+  #init-main-reaction {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .reacted-users-list {
+    padding: 10px;
+    overflow-y: auto;
+  }
+  .reacted-users-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 10px 12px;
+  }
+
+  .reacted-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: var(--radius);
+  }
+
+  .reacted-user:hover {
+    background: var(--system-hover);
+  }
+
+  .reacted-user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .reacted-user-name {
+    font-size: 15px;
+    color: var(--text);
+  }
+
+@property --edge-hi {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.42);
+}
+@property --edge-lo {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.05);
+}
+
+:root {
+  --edge-hi: rgba(255, 255, 255, 0.42);
+  --edge-lo: rgba(255, 255, 255, 0.05);
+  --edge-w: 1px;
+}
+
+.reaction-view-modal {
+  position: absolute;
+  width: 220px;
+  max-height: 220px;
+  min-height: 120px;
+  background: var(--card-bg-glassy);
+  border-radius: 18px;
+  backdrop-filter: blur(4px);
+  box-shadow: var(--box-shadow);
+  display: flex;
+  flex-direction: column;
+
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  pointer-events: none;
+
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+
+  z-index: 1000;
+}
+
+/* gradient edge, same as the profile card / modals */
+.reaction-view-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--edge-w);
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--edge-hi) 0%,
+    var(--edge-lo) 28%,
+    var(--edge-lo) 72%,
+    var(--edge-hi) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.reaction-view-modal.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+  .reaction-view-header {
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reaction-view-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .reaction-view-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 2px;
+  }
+
+  .reaction-view-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  .reaction-view-user:hover {
+    background: var(--system-hover);
+  }
+
+  .reaction-view-avatar {
+    width: 30px;
+    height: 30px;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+
+  .reaction-view-name {
+    font-size: 15px;
+    color: var(--text);
+  }
+
+
+</style>
+
+
+<div class="reaction-view-modal" id="reactionViewModal" >
+
+  <div class="reaction-view-header">
+    <div class="reaction-view-title">Show all reactions</div>
+  </div>
+
+  <div class="reaction-view-list" id="reactionViewList"></div>
+
+</div>
+
+
+<div class="show-modal-react" style="display: none;">
+<div class="show-who-reacted-container" >
+
+
+  <div class="reaction-filter-column">
+    <div class="reaction-filter">❤️</div>
+    <div class="reaction-filter">🤣</div>
+  </div>
+
+
+
+  <div class="desktop-content">
+    <div class="desktop-reaction-title"> <span id="init-main-reaction"></span>:thumbsup</div>
+
+   <div class="desktop-divider"></div>
+
+    <div class="reacted-users-list">
+
+    </div>
+  </div>
+
+</div>  
+</div>
+<script>
+/* ===============================
+   DESKTOP REACTION CACHE
+================================ */
+const desktopReactionCache = {};
+function toggleShowAllReactionsHeader(messageWrapper) {
+  const header = document.querySelector(
+    "#reactionViewModal .reaction-view-header"
+  );
+  if (!header || !messageWrapper) return;
+
+  const reactionCount =
+    messageWrapper.querySelectorAll(".reaction").length;
+
+  // 👇 only show if more than one reaction exists
+  header.style.display = reactionCount > 1 ? "flex" : "none";
+}
+
+/* ===============================
+   FETCH USERS (DESKTOP)
+================================ */
+async function getDesktopReactionUsers(messageUUID, emojiFilename) {
+  if (!desktopReactionCache[messageUUID]) {
+    desktopReactionCache[messageUUID] = {};
+  }
+
+  if (desktopReactionCache[messageUUID][emojiFilename]) {
+    return desktopReactionCache[messageUUID][emojiFilename];
+  }
+
+  const res = await fetch(
+    `/api/messages/${messageUUID}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
+    { credentials: "same-origin" }
+  );
+
+  if (!res.ok) {
+    console.error("Failed to fetch reactions");
+    return { users: [], count: 0 };
+  }
+
+  const data = await res.json();
+
+  desktopReactionCache[messageUUID][emojiFilename] = data;
+  return data;
+}
+
+function renderReactedUsers(users) {
+  const list = document.querySelector(
+    ".show-who-reacted-container .reacted-users-list"
+  );
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (!users || !users.length) {
+    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
+    return;
+  }
+
+  users.forEach(user => {
+    const row = document.createElement("div");
+    row.className = "reacted-user";
+
+    const avatarHTML = buildAvatarHTML({
+      avatar: normalizeAvatar(user.avatar),
+      userId: user.id,
+      username: user.name
+    }).replace('class="avatar', 'class="reacted-user-avatar avatar')
+      .replace('class="avatar avatar-fallback"', 'class="reacted-user-avatar avatar-fallback"');
+
+    row.innerHTML = `
+      ${avatarHTML}
+      <div class="reacted-user-name">${escapeHTML(user.name)}</div>
+    `;
+
+    list.appendChild(row);
+  });
+}
+
+
+function positionReactionViewModal(modal, anchorEl) {
+  const rect = anchorEl.getBoundingClientRect();
+  const modalRect = modal.getBoundingClientRect();
+
+  const padding = 8;
+
+  let top = rect.top + window.scrollY;
+  let left = rect.right + padding + window.scrollX;
+
+  // 🔄 Flip to left if overflowing right
+  if (left + modalRect.width > window.innerWidth) {
+    left = rect.left - modalRect.width - padding + window.scrollX;
+  }
+
+  // 🔄 Clamp vertically
+  if (top + modalRect.height > window.innerHeight + window.scrollY) {
+    top =
+      window.innerHeight +
+      window.scrollY -
+      modalRect.height -
+      padding;
+  }
+
+  if (top < window.scrollY + padding) {
+    top = window.scrollY + padding;
+  }
+
+  modal.style.top = `${top}px`;
+  modal.style.left = `${left}px`;
+}
+
+
+
+
+/* ===============================
+   RENDER MINI VIEW USERS
+================================ */
+function renderReactionViewUsers(users) {
+  const list = document.getElementById("reactionViewList");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (!users || !users.length) {
+    list.innerHTML = `<div class="reaction-view-empty" style="padding:12px;color:#777;">No reactions</div>`;
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+
+  users.forEach(user => {
+    const row = document.createElement("div");
+    row.className = "reaction-view-user";
+
+    // build the avatar (image or initials fallback) the same way as the other list
+    const avatarHTML = buildAvatarHTML({
+      avatar: normalizeAvatar(user.avatar),
+      userId: user.id,
+      username: user.name
+    });
+
+    row.innerHTML = `
+      ${avatarHTML}
+      <div class="reaction-view-name">${escapeHTML(user.name)}</div>
+    `;
+
+    // add our class to the avatar element without string-replacing HTML
+    const avatarEl = row.firstElementChild;
+    if (avatarEl) avatarEl.classList.add("reaction-view-avatar");
+
+    frag.appendChild(row);
+  });
+
+  list.appendChild(frag);
+}
+
+function buildDesktopReactionFilters(messageWrapper, activeEmojiKey) {
+  const column = document.querySelector(".reaction-filter-column");
+  if (!column || !messageWrapper) return;
+
+  column.innerHTML = "";
+
+  const reactions = messageWrapper.querySelectorAll(".reaction");
+
+  reactions.forEach(reaction => {
+    const emojiKey = reaction.dataset.emoji;
+    if (!emojiKey) return;
+
+    const img = reaction.querySelector("img");
+    const emojiChar = reaction.querySelector(".reaction-emoji")?.textContent;
+
+    // need at least one of them
+    if (!img && !emojiChar) return;
+
+    const count =
+      reaction.querySelector(".reaction-count")?.textContent || "1";
+
+    const filter = document.createElement("div");
+    filter.className = "reaction-filter";
+    filter.dataset.emoji = emojiKey;
+
+    const visualHTML = img
+      ? `<img src="${img.src}" draggable="false" loading="lazy" decoding="async">`
+      : `<span class="reaction-emoji">${emojiChar}</span>`;
+
+    filter.innerHTML = `${visualHTML}<span class="count">${count}</span>`;
+
+    const visual = img ? { type: "img", src: img.src } : { type: "char", char: emojiChar };
+
+    if (emojiKey === activeEmojiKey) {
+      filter.classList.add("active");
+      updateDesktopMainReaction(visual, emojiKey);
+    }
+
+    filter.addEventListener("click", async () => {
+      column.querySelectorAll(".reaction-filter")
+        .forEach(el => el.classList.remove("active"));
+
+      filter.classList.add("active");
+      updateDesktopMainReaction(visual, emojiKey);
+
+      const messageUUID = messageWrapper.dataset.msgIds;
+      const data = await getDesktopReactionUsers(messageUUID, emojiKey);
+      renderReactedUsers(data.users);
+    });
+
+    column.appendChild(filter);
+  });
+}
+
+function updateDesktopMainReaction(visual, emojiKey) {
+  const el = document.getElementById("init-main-reaction");
+  if (!el) return;
+
+  if (visual.type === "img") {
+    el.innerHTML = `<img src="${visual.src}" draggable="false" loading="lazy" decoding="async">`;
+  } else {
+    el.textContent = visual.char;
+  }
+
+  // update the ":name" text next to it however you were doing it before
+}
+
+
+
+
+
+/* ===============================
+   RIGHT CLICK HANDLER
+================================ */
+document.addEventListener("contextmenu", async (e) => {
+  const reaction = e.target.closest(".reaction");
+  if (!reaction) return;
+
+  e.preventDefault();
+
+  const messageWrapper = reaction.closest(".message-wrapper");
+  if (!messageWrapper) return;
+
+  const messageUUID = messageWrapper.dataset.msgIds;
+  const emojiFilename = reaction.dataset.emoji;
+
+  const modal = document.getElementById("reactionViewModal");
+
+  // ⛔ reset before measuring
+  modal.classList.remove("open");
+  modal.style.top = "0px";
+  modal.style.left = "0px";
+
+  hideMessagePopup();
+  closeCategoryMenu();
+  closeChannelMenuDesktop();
+  ShubShowRemove();
+  toggleShowAllReactionsHeader(messageWrapper);
+  positionReactionViewModal(modal, reaction);
+
+
+  requestAnimationFrame(() => {
+    modal.classList.add("open");
+  });
+  MessageBody.classList.add("overflow-hidden")
+
+  const data = await getDesktopReactionUsers(messageUUID, emojiFilename);
+  renderReactionViewUsers(data.users);
+
+  modal.dataset.messageUuid = messageUUID;
+  modal.dataset.emoji = emojiFilename;
+});
+
+function closeReactionViewModal() {
+  const modal = document.getElementById("reactionViewModal");
+  modal.classList.remove("open");
+  
+  
+}
+
+document.addEventListener("click", (e) => {
+  const modal = document.getElementById("reactionViewModal");
+  if (!modal.classList.contains("open")) return;
+
+  if (!e.target.closest(".reaction-view-modal")) {
+    closeReactionViewModal();
+  }
+});
+
+window.addEventListener("scroll", closeReactionViewModal, { passive: true });
+
+/* ===============================
+   SHOW ALL REACTIONS (DESKTOP)
+================================ */
+document
+  .querySelector(".reaction-view-title")
+  ?.addEventListener("click", async () => {
+    const miniModal = document.getElementById("reactionViewModal");
+    const bigModal = document.querySelector(".show-modal-react");
+
+    const messageUUID = miniModal.dataset.messageUuid;
+    const emojiKey = miniModal.dataset.emoji;
+
+    const messageWrapper = document.querySelector(
+      `.message-wrapper[data-msg-ids="${messageUUID}"]`
+    );
+
+    closeReactionViewModal();
+    bigModal.style.display = "flex";
+
+    // this already sets the main reaction for the active one
+    buildDesktopReactionFilters(messageWrapper, emojiKey);
+
+    const data = await getDesktopReactionUsers(messageUUID, emojiKey);
+    renderReactedUsers(data.users);
+  });
+
+/* ===============================
+   CLOSE ON BACKDROP
+================================ */
+document
+  .querySelector(".show-modal-react")
+  ?.addEventListener("click", (e) => {
+    if (e.target.classList.contains("show-modal-react")) {
+      e.currentTarget.style.display = "none";
+    }
+  });
+</script>
+ 
+
+{% endif %}
+
+<style>
 .crop-tools button,
 .crop-actions button {
   --edge-hi: rgba(255, 255, 255, 0.7);
@@ -39025,7 +39201,6 @@ async function logoutUser(url) {
   position: relative;
 }
 
-.crop-stage::before,
 .crop-tools button::before,
 .crop-actions button::before {
   content: "";
@@ -39052,27 +39227,29 @@ async function logoutUser(url) {
   position: fixed;
   inset: 0;
   z-index: 1000000;
-  background: rgba(0, 0, 0, 0.88);
+  background: #000;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 12px;
 }
 
 .crop-panel {
   width: 100%;
   max-width: 720px;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 24px 22px calc(16px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
 }
 
 .crop-stage {
-  width: 100%;
-  height: 60vh;
-  background: #000;
-  border-radius: 14px;
-  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  touch-action: none;
+  margin: 18px 14px 26px;
 }
 
 .crop-img {
@@ -39080,43 +39257,68 @@ async function logoutUser(url) {
   max-width: 100%;
 }
 
+/* handles */
+.cropper-point {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 1;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.cropper-point::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.cropper-point.point-e  { right: -12px;  top: 50%;  margin-top: -12px; }
+.cropper-point.point-w  { left: -12px;   top: 50%;  margin-top: -12px; }
+.cropper-point.point-n  { top: -12px;    left: 50%; margin-left: -12px; }
+.cropper-point.point-s  { bottom: -12px; left: 50%; margin-left: -12px; }
+.cropper-point.point-ne { right: -12px;  top: -12px; }
+.cropper-point.point-nw { left: -12px;   top: -12px; }
+.cropper-point.point-se { right: -12px;  bottom: -12px; }
+.cropper-point.point-sw { left: -12px;   bottom: -12px; }
+
+.cropper-line {
+  background: transparent;
+  opacity: 1;
+}
+
+.cropper-line.line-e { right: -10px;  width: 20px; }
+.cropper-line.line-w { left: -10px;   width: 20px; }
+.cropper-line.line-n { top: -10px;    height: 20px; }
+.cropper-line.line-s { bottom: -10px; height: 20px; }
+
+.cropper-view-box {
+  outline: 2px solid #fff;
+}
+
+.cropper-dashed {
+  border-color: rgba(255, 255, 255, 0.35);
+  opacity: 1;
+}
+
+/* rotate buttons */
 .crop-tools {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-
-.crop-tools button {
-  border: none;
-  cursor: pointer;
-  border-radius: 50%;
-  height: 20px;
-  width: 20px;
-  align-items: center;
-  justify-content: center;
-  display: flex;
-  font-size: 13px;
-  color: #fff;
-  background: var(--bg-surface);
-}
-
-.crop-actions {
-  display: flex;
   gap: 10px;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .crop-tools button {
   border: none;
   cursor: pointer;
   border-radius: 50%;
-  height: 38px;
-  width: 38px;
+  height: 42px;
+  width: 42px;
   padding: 0;
   align-items: center;
   justify-content: center;
   display: flex;
-  font-size: 13px;
   color: #fff;
   background: var(--bg-surface);
 }
@@ -39126,28 +39328,26 @@ async function logoutUser(url) {
   flex-shrink: 0;
 }
 
+/* cancel / save */
+.crop-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .crop-actions button {
   flex: 1;
   border: none;
   cursor: pointer;
-  padding: 12px;
+  padding: 13px;
   border-radius: 19px;
   font-size: 15px;
   color: #fff;
 }
 
-
-.crop-cancel {
-  background: var(--bg-surface);
-}
-
-.crop-save {
-  background: #4284f4;
-}
-
-.crop-save:disabled {
-  opacity: 0.6;
-}
+.crop-cancel { background: var(--bg-surface); }
+.crop-save { background: #4284f4; }
+.crop-save:disabled { opacity: 0.6; }
 </style>
 
 </body>

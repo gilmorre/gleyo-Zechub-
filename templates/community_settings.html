@@ -492,6 +492,7 @@ window.CURRENT_COMMUNITY_SLUG = "{{ community.slug }}";
 </script>
 
 
+
 <script>
 
 const SETTINGS_TITLES = {
@@ -601,6 +602,10 @@ async function loadSettingsSection(path, push = true) {
 
     if (finalPath.includes("/integrations/webhooks")) {
       WebHooks();
+    }
+
+    if (finalPath.includes("/integrations/twitter")) {
+      initTwitterIntegration();
     }
   }
 
@@ -3702,6 +3707,62 @@ async function confirmDeleteWithOTPComm(code) {
 
 
 
+</script>
+
+
+<script>
+function initTwitterIntegration() {
+  const root = document.getElementById("twitter");
+  const btn = document.getElementById("twitter-action");
+  const status = document.getElementById("twitter-status");
+  if (!root || !btn) return;
+
+  // the section HTML is re-injected on each visit, so this only guards double calls
+  if (btn.dataset.bound) return;
+  btn.dataset.bound = "1";
+
+  btn.addEventListener("click", async (e) => {
+    // "Connect" is a normal link to the OAuth login, let it through
+    if (btn.dataset.state !== "connected") return;
+
+    e.preventDefault();
+    if (btn.dataset.busy) return;
+
+    btn.dataset.busy = "1";
+    const oldText = btn.textContent;
+    btn.textContent = "Disconnecting...";
+    btn.style.opacity = "0.6";
+
+    try {
+      const res = await fetch(root.dataset.disconnectUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken
+        }
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not disconnect");
+
+      // flip the card to the "Connect" state
+      btn.href = data.connect_url || root.dataset.connectUrl;
+      btn.dataset.state = "disconnected";
+      btn.textContent = "Connect";
+
+      status.textContent = "Connect your Twitter to verify your social presence.";
+      status.removeAttribute("style");
+    } catch (err) {
+      console.error(err);
+      btn.textContent = oldText;
+      showError(err.message);
+    } finally {
+      delete btn.dataset.busy;
+      btn.style.opacity = "";
+    }
+  });
+}
 </script>
 
 <script>

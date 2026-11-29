@@ -1306,3 +1306,21 @@ body.sidebar-open .bar-bottom {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+.profile-banner {
+  position: relative;
+  aspect-ratio: 3 / 1;
+  min-height: 120px;
+  border-radius: 30px;
+  background: #1a1a2a;
+  width: 100% !important;
+  min-width: 100% !important;
+}
+
+@media (max-width: 769px) {
+  .profile-banner {
+    aspect-ratio: 2 / 1;
+    min-height: 170px;
+  }
+}

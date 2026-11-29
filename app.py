@@ -19227,17 +19227,62 @@ def api_quest_info(community_slug, quest_uuid, subquest_uuid):
 
 
 
-def extract_channel_id(channel_url: str) -> str:
+def extract_channel_id(youtube, channel_url: str):
     """
-    Extracts the channelId from different YouTube URL formats.
-    Supports /channel/UCxxxx and @handle (for handles you might need to resolve via YouTube API).
+    Returns the UCxxxx channel id for:
+      - youtube.com/channel/UCxxxx
+      - youtube.com/@handle
+      - youtube.com/user/legacyName
+      - a bare "@handle" or "UCxxxx"
+    Returns None if it can't be resolved.
     """
-    
-    if "/channel/" in channel_url:
-        return channel_url.split("/channel/")[-1].split("/")[0]
-    if "@" in channel_url:
-        # TODO: Use YouTube API 'channels.list' with forUsername/handle to resolve → UCxxxx
+    if not channel_url:
         return None
+
+    raw = channel_url.strip()
+
+    # bare id or bare handle
+    if raw.startswith("UC") and "/" not in raw:
+        return raw
+    if raw.startswith("@"):
+        raw = "https://www.youtube.com/" + raw
+
+    if not raw.startswith("http"):
+        raw = "https://" + raw
+
+    path = unquote(urlparse(raw).path).strip("/")
+    parts = path.split("/") if path else []
+    if not parts:
+        return None
+
+    try:
+        # /channel/UCxxxx
+        if parts[0] == "channel" and len(parts) > 1:
+            return parts[1]
+
+        # /@handle
+        if parts[0].startswith("@"):
+            res = youtube.channels().list(
+                part="id",
+                forHandle=parts[0]          # "@ZcashNigeria" works with or without the @
+            ).execute()
+            items = res.get("items")
+            return items[0]["id"] if items else None
+
+        # legacy /user/name
+        if parts[0] == "user" and len(parts) > 1:
+            res = youtube.channels().list(
+                part="id",
+                forUsername=parts[1]
+            ).execute()
+            items = res.get("items")
+            return items[0]["id"] if items else None
+
+    except Exception as e:
+        print("extract_channel_id failed:", e)
+
+    # /c/CustomName has no cheap lookup (search.list costs 100 units),
+    # so ask the admin to use a /channel/ or /@handle link instead
     return None
 
 
@@ -19350,8 +19395,6 @@ def check_youtube_task_for_user(user, task):
         if not task.config or "link" not in task.config:
             return {"success": False, "error": "Invalid YouTube task configuration."}
 
-        channel_id = extract_channel_id(task.config["link"])
-
         # ✅ Correct credentials creation
         creds = Credentials(
             token=yt_conn.access_token,
@@ -19374,6 +19417,19 @@ def check_youtube_task_for_user(user, task):
 
         youtube = build("youtube", "v3", credentials=creds)
 
+        # ✅ Resolve channel id AFTER youtube client exists (needed for @handle lookup)
+        channel_id = task.config.get("channel_id")  # optional cached value
+        if not channel_id:
+            channel_id = extract_channel_id(youtube, task.config["link"])
+
+        # 🚫 NEVER continue with None: forChannelId=None gets dropped by the API
+        # and it returns the user's first subscription to ANY channel
+        if not channel_id:
+            return {
+                "success": False,
+                "error": "Could not resolve this YouTube channel. Ask the quest admin to check the link."
+            }
+
         subscribed = False
 
         for attempt in range(3):
@@ -19390,7 +19446,8 @@ def check_youtube_task_for_user(user, task):
                 subscribed = True
                 break
 
-            time.sleep(2)
+            if attempt < 2:
+                time.sleep(2)
 
         if not subscribed:
             print("❌ NOT SUBSCRIBED")
@@ -19415,17 +19472,26 @@ def check_youtube_task_for_user(user, task):
         }
 
     except Exception as e:
-        if "invalid_grant" in str(e).lower():
+        print("YouTube check error:", repr(e))
+        msg = str(e).lower()
+
+        if "invalid_grant" in msg:
             return {
                 "success": False,
-                "error": "Subscribe to the YouTube channel to claim this quest"
+                "error": "Your YouTube connection expired. Please reconnect YouTube and try again."
+            }
+
+        if "quota" in msg or "ratelimit" in msg:
+            return {
+                "success": False,
+                "error": "YouTube is busy right now. Please try again in a few minutes."
             }
 
         return {
             "success": False,
             "error": "Subscribe to the YouTube channel to claim this quest"
         }
- 
+    
 def check_quiz_answer(user, task, answer_obj):
     """
     Validates quiz answers sent from frontend.
@@ -37237,4 +37303,4 @@ if __name__ == "__main__":
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     restore_quiz_jobs()
 
-    socketio.run(app, host="0.0.0.0", port=8000)
+    socketio.run(app, host="0.0.0.0", port=8000, debug=True)

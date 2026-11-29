@@ -115,61 +115,94 @@ def telegram_disconnect():
         "message": f"Telegram {user_telegram.tusername} disconnected"
     })
 
-
 @telegram_bp.route("/callback")
 def telegram_callback():
     return """
         <script>
-            const hash = window.location.hash.substring(1);
+            (function () {
+                const FALLBACK = "/settings/linked-accounts";
 
-            let data;
+                function getNext() {
+                    let next = null;
+                    try {
+                        next = sessionStorage.getItem("tg_next");
+                        sessionStorage.removeItem("tg_next");
+                    } catch (_) {}
 
-            // 🔥 FORCE detect tgAuthResult
-            if (hash.startsWith("tgAuthResult=")) {
-                const raw = hash.replace("tgAuthResult=", "");
+                    // same-site relative paths only (prevents open redirect)
+                    if (!next || !next.startsWith("/") || next.startsWith("//")) {
+                        next = FALLBACK;
+                    }
+                    return next;
+                }
+
+                function finish(ok, message) {
+                    const next = getNext();
+
+                    // tell the destination page what happened
+                    try {
+                        sessionStorage.setItem(
+                            "tg_result",
+                            JSON.stringify({ ok: ok, message: message || "" })
+                        );
+                    } catch (_) {}
+
+                    window.location.replace(next);
+                }
 
                 function decodeBase64Url(str) {
-                    str = str.replace(/-/g, '+').replace(/_/g, '/');
+                    str = str.replace(/-/g, "+").replace(/_/g, "/");
                     const pad = str.length % 4;
-                    if (pad) str += '='.repeat(4 - pad);
+                    if (pad) str += "=".repeat(4 - pad);
                     return atob(str);
                 }
 
+                const hash = window.location.hash.substring(1);
+                let data;
+
                 try {
-                    data = JSON.parse(decodeBase64Url(raw));
+                    if (hash.startsWith("tgAuthResult=")) {
+                        const raw = hash.replace("tgAuthResult=", "");
+                        data = JSON.parse(decodeBase64Url(raw));
+                    } else {
+                        const params = new URLSearchParams(hash);
+                        data = {};
+                        for (const [key, value] of params.entries()) {
+                            data[key] = value;
+                        }
+                    }
                 } catch (e) {
                     console.error("DECODE FAILED", e);
-                    document.body.innerHTML = "<h3>Decode failed</h3>";
-                    throw e;
+                    finish(false, "Telegram response could not be read.");
+                    return;
                 }
 
-            } else {
-                // fallback (normal Telegram mode)
-                const params = new URLSearchParams(hash);
-                data = {};
-                for (const [key, value] of params.entries()) {
-                    data[key] = value;
+                // nothing to connect (user cancelled / empty hash)
+                if (!data || !data.hash) {
+                    finish(false, "Telegram connection was cancelled.");
+                    return;
                 }
-            }
 
-            fetch("/telegram/connect", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify(data)
-            })
-            .then(async (res) => {
-                const result = await res.json();
+                fetch("/telegram/connect", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify(data)
+                })
+                .then(async (res) => {
+                    let result = {};
+                    try { result = await res.json(); } catch (_) {}
 
-                if (res.ok) {
-                    window.location.href = "/settings/linked-accounts";
-                } else {
-                    document.body.innerHTML = "<h3>Telegram connect failed</h3>";
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                document.body.innerHTML = "<h3>Something went wrong</h3>";
-            });
+                    if (res.ok) {
+                        finish(true, result.message || "Telegram connected.");
+                    } else {
+                        finish(false, result.error || "Telegram connect failed.");
+                    }
+                })
+                .catch((err) => {
+                    console.error(err);
+                    finish(false, "Something went wrong. Please try again.");
+                });
+            })();
         </script>
     """

@@ -3054,17 +3054,17 @@ function bindSocialConnectNext() {
     const btn = e.target.closest(".js-social-connect-btn");
     if (!btn) return;
 
-    // Telegram's widget flow doesn't take `next` the same way
-    if (btn.dataset.platform === "telegram") return;
+    if (btn.dataset.platform === "telegram") {
+      try {
+        sessionStorage.setItem("tg_next", window.location.pathname);
+      } catch (_) {}
+      return; 
+    }
 
     e.preventDefault();
-
-    // ✅ always accurate — pushSubquestURL/updateURL keep this in sync
     const currentPath = window.location.pathname;
-
     const url = new URL(btn.href, window.location.origin);
     url.searchParams.set("next", currentPath);
-
     window.location.href = url.toString();
   }, true);
 }

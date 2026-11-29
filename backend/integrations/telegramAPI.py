@@ -5,6 +5,7 @@ from datetime import datetime
 import hmac
 import hashlib
 import os
+import time
 
 from backend.utils.instance import db
 from backend.models.models import Users
@@ -15,6 +16,8 @@ from backend.utils.utils import csrf
 telegram_bp = Blueprint("telegram", __name__, url_prefix="/telegram")
 bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
 
+AUTH_MAX_AGE_SECONDS = 86400  # reject Telegram payloads older than 24h
+
 
 def verify_telegram_auth(data: dict, bot_token: str) -> bool:
     if not data or not bot_token:
@@ -24,7 +27,7 @@ def verify_telegram_auth(data: dict, bot_token: str) -> bool:
     if not check_hash:
         return False
 
-    # 🔥 DO NOT mutate original
+    # do not mutate the original payload
     data_for_check = {
         k: str(v)
         for k, v in data.items()
@@ -43,42 +46,68 @@ def verify_telegram_auth(data: dict, bot_token: str) -> bool:
         hashlib.sha256
     ).hexdigest()
 
-    return computed_hash == check_hash
+    return hmac.compare_digest(computed_hash, str(check_hash))
 
 
 @telegram_bp.route("/connect", methods=["POST"])
 @csrf.exempt
 def telegram_connect():
-    data = request.get_json()
+    # return JSON (not a redirect/HTML page) so the callback page can read it
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Please log in to connect Telegram."}), 401
+
+    data = request.get_json(silent=True)
     if not verify_telegram_auth(data, bot_token):
         return jsonify({"error": "Invalid Telegram auth"}), 403
+
+    # freshness check (stops replay of an old valid payload)
+    try:
+        auth_ts = int(data.get("auth_date", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid Telegram auth"}), 403
+
+    if auth_ts <= 0 or (time.time() - auth_ts) > AUTH_MAX_AGE_SECONDS:
+        return jsonify({"error": "Telegram login expired. Please try again."}), 403
+
+    auth_date = datetime.utcfromtimestamp(auth_ts)
 
     telegram_user_id = str(data.get("id"))
     tusername = data.get("username")
     phone_number = data.get("phone_number")
-    auth_date = datetime.fromtimestamp(int(data.get("auth_date", 0)))
 
-    user_telegram = UserTelegram.query.filter_by(
-        telegram_user_id=telegram_user_id,
-        action="connected"
-    ).first()
-    if user_telegram and user_telegram.user_id != current_user.id:
+    # look at ANY row for this telegram id (connected or disconnected)
+    existing = (
+        UserTelegram.query
+        .filter_by(telegram_user_id=telegram_user_id)
+        .order_by(UserTelegram.timestamp.desc())
+        .first()
+    )
+
+    # block only if it is actively linked to someone else
+    if (
+        existing
+        and existing.action == "connected"
+        and existing.user_id != current_user.id
+    ):
         return jsonify({
             "error": "This Telegram account is already linked to another user"
         }), 400
-    if not user_telegram:
+
+    if not existing:
         user_telegram = UserTelegram(
             user_id=current_user.id,
-            telegram_user_id=str(telegram_user_id),
+            telegram_user_id=telegram_user_id,
             tusername=tusername,
-            phone_number=None,
+            phone_number=phone_number,
             action="connected",
             photo_url=data.get("photo_url"),
             auth_date=auth_date,
-            hash=data.get("hash")
+            hash=data.get("hash"),
+            timestamp=datetime.utcnow(),
         )
         db.session.add(user_telegram)
     else:
+        user_telegram = existing
         user_telegram.user_id = current_user.id
         user_telegram.action = "connected"
         user_telegram.tusername = tusername
@@ -86,19 +115,18 @@ def telegram_connect():
         user_telegram.auth_date = auth_date
         user_telegram.photo_url = data.get("photo_url")
         user_telegram.hash = data.get("hash")
+        user_telegram.timestamp = datetime.utcnow()
 
     db.session.commit()
-    return jsonify({"success": True, "message": f"Telegram {tusername} connected"})
+
+    label = f"@{tusername}" if tusername else "account"
+    return jsonify({"success": True, "message": f"Telegram {label} connected"})
 
 
 @telegram_bp.route("/disconnect", methods=["GET"])
 @login_required
 def telegram_disconnect():
-    # Only ever disconnect the CURRENT user's currently-connected record.
-    # Previously this took user_id from the URL (no auth check — anyone
-    # could disconnect anyone else's Telegram) and used .first() with no
-    # order_by, which could grab a stale already-disconnected row instead
-    # of the real active one, making disconnect silently do nothing.
+    # only ever disconnect the CURRENT user's currently-connected record
     user_telegram = (
         UserTelegram.query.filter_by(user_id=current_user.id, action="connected")
         .order_by(UserTelegram.timestamp.desc())
@@ -106,14 +134,20 @@ def telegram_disconnect():
     )
 
     if not user_telegram:
-        return jsonify({"error": "No connected Telegram account found"}), 404
+        return jsonify({
+            "success": False,
+            "message": "No connected Telegram account found"
+        }), 404
 
     user_telegram.action = "disconnected"
+    user_telegram.timestamp = datetime.utcnow()
     db.session.commit()
+
     return jsonify({
         "success": True,
         "message": f"Telegram {user_telegram.tusername} disconnected"
     })
+
 
 @telegram_bp.route("/callback")
 def telegram_callback():
@@ -139,7 +173,6 @@ def telegram_callback():
                 function finish(ok, message) {
                     const next = getNext();
 
-                    // tell the destination page what happened
                     try {
                         sessionStorage.setItem(
                             "tg_result",
@@ -177,7 +210,6 @@ def telegram_callback():
                     return;
                 }
 
-                // nothing to connect (user cancelled / empty hash)
                 if (!data || !data.hash) {
                     finish(false, "Telegram connection was cancelled.");
                     return;

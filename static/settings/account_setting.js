@@ -527,7 +527,8 @@ async function loadSettingsSection(path, push = true) {
     showWalletSkeleton(injectCard);
   }
   const res = await fetch(finalPath, {
-    headers: { "X-Partial": "1" }
+    headers: { "X-Partial": "1" },
+    cache: "no-store"
   });
   if (res.status === 403) {
     const data = await res.json();

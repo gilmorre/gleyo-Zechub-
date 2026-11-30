@@ -366,12 +366,14 @@ else:
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     )
 
+MAX_FILE_BYTES = 10 * 1024 * 1024
+
 app.config.update(
     SESSION_COOKIE_NAME="gleyo_session",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=False,
     SESSION_COOKIE_SAMESITE="Lax",
-    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=50 * 1024 * 1024,
     MAIL_SERVER="smtp.gmail.com",
     MAIL_PORT=587,
     MAIL_USE_TLS=True,
@@ -383,6 +385,14 @@ app.config.update(
     REMEMBER_COOKIE_SAMESITE="Lax",
     REMEMBER_COOKIE_SECURE=True
 )
+
+
+@app.errorhandler(413)
+def request_too_large(e):
+    return jsonify({
+        "error": "File too large. Max is 10 MB per file.",
+        "code": "file_too_large"
+    }), 413
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
@@ -9849,8 +9859,6 @@ def nav_badges(slug):
         ).first()
         reviews_count = review.pending_count if review else 0
 
-    # Chat: missed messages across all channels in this community
-    # (same rules as /api/my-communities: not mine, not deleted, id > last_read)
     rows = (
         db.session.query(
             CommunityMessage.channel_id,
@@ -29930,7 +29938,8 @@ def mark_channel_read():
         )
 
     return jsonify({"ok": True})
- 
+
+
 PAGE_INITIAL = 25
 
 log = logging.getLogger("gleyo.fetch")
@@ -29948,6 +29957,7 @@ def get_comm_messages():
     ticket_uuid = normalize_uuid(data.get("ticket_uuid"))
     after = data.get("after")
     before = data.get("before")
+    peek = bool(data.get("peek"))
 
     try:
         limit = max(1, min(int(data.get("limit", 10)), 50))
@@ -29970,7 +29980,7 @@ def get_comm_messages():
 
     if channel_uuid:
         channel = CommunityChannel.query.filter_by(
-            uuid=channel_uuid, community_id=community_id
+            uuid=channel_uuid, community_id=community_id, deleted_at=None
         ).first()
         if not channel:
             return jsonify({"error": "Channel not found"}), 404
@@ -29988,7 +29998,6 @@ def get_comm_messages():
         else query.filter_by(ticket_id=ticket.id)
     )
 
-    # has_more = are there OLDER messages not sent yet
     has_more = False
 
     if after:
@@ -30019,18 +30028,18 @@ def get_comm_messages():
         messages = list(reversed(rows[:limit]))
 
     else:
+        page = limit if peek else PAGE_INITIAL
         rows = (
             query.order_by(CommunityMessage.created_at.desc())
-            .limit(PAGE_INITIAL + 1)
+            .limit(page + 1)
             .all()
         )
-        has_more = len(rows) > PAGE_INITIAL
-        messages = list(reversed(rows[:PAGE_INITIAL]))
+        has_more = len(rows) > page
+        messages = list(reversed(rows[:page]))
 
-    # ---------- "NEW MESSAGES" marker (initial channel load only) ----------
     first_unread_uuid = None
 
-    if channel and not after and not before and messages:
+    if channel and not after and not before and messages and not peek:
         read_state = ChannelReadState.query.filter_by(
             user_id=current_user.id, channel_id=channel.id
         ).first()
@@ -30041,21 +30050,17 @@ def get_comm_messages():
             .scalar()
         ) or 0
 
-        # no row yet = first time here, treat everything as read
         last_read = read_state.last_read_message_id if read_state else latest_id
 
         if last_read < latest_id:
             if has_more and messages[0].id > last_read:
-                # every loaded message is unread, older unread ones exist
                 first_unread_uuid = messages[0].uuid
             else:
-                # plain loop on purpose: `next` is shadowed in app.py
                 for m in messages:
                     if m.id > last_read and m.user_id != current_user.id:
                         first_unread_uuid = m.uuid
                         break
 
-        # mark read here so the client never races its own marker
         try:
             if read_state:
                 read_state.last_read_message_id = max(
@@ -30071,7 +30076,6 @@ def get_comm_messages():
         except IntegrityError:
             db.session.rollback()
 
-    # ---------- pins ----------
     pins_payload = []
     if channel:
         pinned_rows = (
@@ -30089,7 +30093,6 @@ def get_comm_messages():
                 "username": p.pinned_by.username if p.pinned_by else "Unknown",
             })
 
-    # ---------- pending quiz (quiz channels, editors only: it contains the answers) ----------
     quiz_payload = None
     if (
         channel
@@ -30101,7 +30104,6 @@ def get_comm_messages():
         if pending:
             quiz_payload = _quiz_payload(pending)
 
-    # ---------- this user's own quiz answers (so every device shows them) ----------
     my_answers = {}
     if channel and channel.channel_type == "quiz":
         answer_rows = (
@@ -30124,7 +30126,6 @@ def get_comm_messages():
         "quiz": quiz_payload,
         "my_answers": my_answers,
     }), 200
-
 
 @app.route("/api/messages/deleted", methods=["POST"])
 @login_required

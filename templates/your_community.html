@@ -3842,33 +3842,35 @@ const IsloadingInit = `
 `;
 
 const FILE_TYPE_MAP = {
-  Document: [".pdf", ".doc", ".docx", ".txt"],
-  Presentation: [".ppt", ".pptx", ".key"],
-  Spreadsheet: [".xls", ".xlsx", ".csv"],
-  Image: [".png", ".jpg", ".jpeg", ".gif", ".webp"],
-  Drawing: [".psd", ".ai", ".eps", ".svg"],
-  Video: [".mp4", ".mov", ".avi", ".webm", ".mkv"],
-  Audio: [".mp3", ".wav", ".ogg", ".aac"],
-  Archive: [".zip", ".rar", ".7z", ".tar", ".gz"]
+  document: [".pdf", ".doc", ".docx", ".txt"],
+  presentation: [".ppt", ".pptx", ".key"],
+  spreadsheet: [".xls", ".xlsx", ".csv"],
+  image: [".png", ".jpg", ".jpeg", ".gif", ".webp"],
+  drawing: [".psd", ".ai", ".eps", ".svg"],
+  video: [".mp4", ".mov", ".avi", ".webm", ".mkv"],
+  audio: [".mp3", ".wav", ".ogg", ".aac"],
+  archive: [".zip", ".rar", ".7z", ".tar", ".gz"]
+};
+
+const FILE_TYPE_WILDCARD = {
+  image: "image/*",
+  video: "video/*",
+  audio: "audio/*"
 };
 
 function buildAcceptString(fileTypes){
   if(!Array.isArray(fileTypes)) return "";
 
-  const exts = [];
+  const parts = [];
 
   fileTypes.forEach(type=>{
-    if(FILE_TYPE_MAP[type]){
-      exts.push(...FILE_TYPE_MAP[type]);
-    }
+    const key = String(type || "").toLowerCase();
+    if(FILE_TYPE_WILDCARD[key]) parts.push(FILE_TYPE_WILDCARD[key]);
+    if(FILE_TYPE_MAP[key]) parts.push(...FILE_TYPE_MAP[key]);
   });
 
-  // remove duplicates
-  return [...new Set(exts)].join(",");
+  return [...new Set(parts)].join(",");
 }
-
-
-
 
 
 
@@ -4049,21 +4051,174 @@ function isValidTweetReplyUrl(url){
 
 function initSubquestTasks() {
 
+  window.__SUBQUEST_ABORT__?.abort();
+  window.__SUBQUEST_ABORT__ = new AbortController();
+  const signal = window.__SUBQUEST_ABORT__.signal;
+
+  let activeDropCard = null;
+
   window.__VALIDATORS__ = [];
+
+  const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|svg|heic|heif)$/i;
+
+  function isImageFile(file){
+    return (file.type && file.type.startsWith("image/")) || IMAGE_EXT_RE.test(file.name || "");
+  }
+
+  function fileKey(f){
+    return f.name + "|" + f.size + "|" + f.lastModified;
+  }
+
+  const ADD_FILE_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-hidden="true">
+      <path d="M13.5 3H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H11 M13.5 3L19 8.625 M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19 M19 8.625V11.8125" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M17 15V21M14 18H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Add another file</span>
+  `;
+
+  function syncAddButton(card){
+    const input = card.querySelector(".fileUpload-init-makein");
+    const previewBox = card.querySelector(".file-preview");
+    const root = card.querySelector(".uploader-root");
+    if(!input || !previewBox) return;
+
+    const maxCount = parseInt(root?.dataset.fileCount || "1") || 1;
+    const count = (card.__files || []).length;
+    const allowMultiple = input.hasAttribute("multiple");
+    let addBtn = card.querySelector(".add-more-files");
+
+    if(allowMultiple && count >= 1 && count < maxCount){
+      if(!addBtn){
+        addBtn = document.createElement("button");
+        addBtn.className = "add-more-files";
+        addBtn.type = "button";
+        addBtn.innerHTML = ADD_FILE_SVG;
+        addBtn.addEventListener("click", ()=> input.click());
+        previewBox.after(addBtn);
+      }
+    } else if(addBtn){
+      addBtn.remove();
+    }
+  }
+
+  function addPreview(card, file){
+    const previewBox = card.querySelector(".file-preview");
+    if(!previewBox) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "upload-preview-item";
+
+    let objectUrl = null;
+
+    function showNameFallback(){
+      wrap.querySelector(".upload-preview-img")?.remove();
+      if(wrap.querySelector(".upload-preview-file")) return;
+      const label = document.createElement("div");
+      label.className = "upload-preview-file";
+      label.textContent = file.name || "File";
+      wrap.insertBefore(label, wrap.firstChild);
+    }
+
+    if(isImageFile(file)){
+      const img = document.createElement("img");
+      img.className = "upload-preview-img";
+      objectUrl = URL.createObjectURL(file);
+      img.onerror = showNameFallback;
+      img.src = objectUrl;
+      wrap.appendChild(img);
+    } else {
+      showNameFallback();
+    }
+
+    const btn = document.createElement("div");
+    btn.className = "upload-remove-btn";
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M6 6L18 18M6 18L18 6"/>
+      </svg>
+    `;
+
+    btn.addEventListener("click", (ev)=>{
+      ev.stopPropagation();
+
+      const idx = card.__files.indexOf(file);
+      if(idx > -1) card.__files.splice(idx, 1);
+
+      if(objectUrl) URL.revokeObjectURL(objectUrl);
+      wrap.remove();
+
+      const uploadBox = card.querySelector(".upload-box-init-q");
+      const prompt = card.querySelector(".dragPrompt");
+
+      if(card.__files.length === 0){
+        if(uploadBox) uploadBox.classList.remove("has-file");
+        if(prompt) prompt.style.display = "flex";
+      }
+
+      card.dataset.uploaded = card.__files.length > 0 ? "true" : "false";
+      syncAddButton(card);
+      if(typeof syncPreviewDisplay === "function") syncPreviewDisplay(card);
+      validateAll();
+    });
+
+    wrap.appendChild(btn);
+    previewBox.appendChild(wrap);
+  }
+
+  function handleFiles(card, input, incoming){
+    const previewBox = card.querySelector(".file-preview");
+    const uploadBox = card.querySelector(".upload-box-init-q");
+    const prompt = card.querySelector(".dragPrompt");
+    const root = card.querySelector(".uploader-root");
+
+    if(!card.__files) card.__files = [];
+
+    const maxCount = parseInt(root?.dataset.fileCount || "1") || 1;
+
+    if(maxCount === 1 && incoming.length){
+      card.__files = [];
+      if(previewBox) previewBox.innerHTML = "";
+    }
+
+    const existing = new Set(card.__files.map(fileKey));
+
+    for(const file of incoming){
+      if(card.__files.length >= maxCount) break;
+      if(existing.has(fileKey(file))) continue;
+      existing.add(fileKey(file));
+      card.__files.push(file);
+      addPreview(card, file);
+    }
+
+    if(card.__files.length > 0){
+      if(prompt) prompt.style.display = "none";
+      if(uploadBox) uploadBox.classList.add("has-file");
+    }
+
+    card.dataset.uploaded = card.__files.length > 0 ? "true" : "false";
+
+    syncAddButton(card);
+    if(typeof syncPreviewDisplay === "function") syncPreviewDisplay(card);
+
+    try { input.value = ""; } catch(_) {}
+
+    validateAll();
+  }
+
   registerValidator(function(){
     let valid = true;
 
     getValidTaskCards('.card-container-quest.file-upload').forEach(card=>{
-      const input = card.querySelector('.fileUpload-init-makein');
-      const root  = card.querySelector('.uploader-root');
+      const root = card.querySelector('.uploader-root');
 
-      if(!input || !root){
+      if(!root){
         valid = false;
         return;
       }
 
-      const maxCount = parseInt(root.dataset.fileCount || "1");
-      const files = input.files || [];
+      const maxCount = parseInt(root.dataset.fileCount || "1") || 1;
+      const files = card.__files || [];
 
       if(files.length === 0) valid = false;
       if(files.length > maxCount) valid = false;
@@ -4071,7 +4226,7 @@ function initSubquestTasks() {
 
     return valid;
   });
-  
+
   registerValidator(function(){
     let valid = true;
 
@@ -4125,9 +4280,9 @@ function initSubquestTasks() {
         const state   = card.dataset.spaceState;
 
         if(state === "upcoming"){
-          valid = false;       
+          valid = false;
         } else if(state === "live"){
-          if(!clicked) valid = false;  
+          if(!clicked) valid = false;
         }
         return;
       }
@@ -4164,7 +4319,7 @@ function initSubquestTasks() {
         valid = false;
       }
     });
-    
+
     return valid;
   });
 
@@ -4204,14 +4359,14 @@ function initSubquestTasks() {
 
   registerValidator(function(){
     let valid = true;
-  getValidTaskCards(
-    '.card-container-quest.discord,' +
-    '.card-container-quest.github,' +
-    '.card-container-quest.youtube,' +
-    '.card-container-quest.telegram,' +
-    '.card-container-quest.partnership,' +
-    '.card-container-quest.partnership_quest'
-  ).forEach(card=>{
+    getValidTaskCards(
+      '.card-container-quest.discord,' +
+      '.card-container-quest.github,' +
+      '.card-container-quest.youtube,' +
+      '.card-container-quest.telegram,' +
+      '.card-container-quest.partnership,' +
+      '.card-container-quest.partnership_quest'
+    ).forEach(card=>{
       if(card.dataset.clicked !== "true"){
         valid = false;
       }
@@ -4312,77 +4467,79 @@ function initSubquestTasks() {
     return valid;
   });
 
-document.addEventListener("click", (e)=>{
-  if(e.target.closest("#uniqueItems")) return;
-  const quizOrPollInput = e.target.closest(
-    '.card-container-quest.quiz input,' +
-    '.card-container-quest.poll input'
-  );
+  document.addEventListener("click", (e)=>{
+    if(e.target.closest("#uniqueItems")) return;
 
-  if(quizOrPollInput){
-    validateAll();
-    return;
-  }
-  const fileTask = e.target.closest(".card-container-quest.file-upload");
-  if(fileTask){
+    const quizOrPollInput = e.target.closest(
+      '.card-container-quest.quiz input,' +
+      '.card-container-quest.poll input'
+    );
 
-    const input   = fileTask.querySelector(".fileUpload-init-makein");
-    const badge  = e.target.closest(".badge-quest");
-    const addBtn = fileTask.querySelector(".add-more-files");
-
-    if(badge){
-      e.preventDefault();
-      e.stopPropagation();
+    if(quizOrPollInput){
+      validateAll();
       return;
     }
 
-    if(addBtn){
+    const fileTask = e.target.closest(".card-container-quest.file-upload");
+    if(fileTask){
+
+      const input  = fileTask.querySelector(".fileUpload-init-makein");
+      const badge  = e.target.closest(".badge-quest");
+
+      if(badge){
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      if(e.target === input) return;
+      if(e.target.closest(".add-more-files")) return;
+      if(e.target.closest(".upload-remove-btn")) return;
+      if(e.target.closest(".upload-preview-item")) return;
+
+      if(input){
+        input.click();
+      }
+
       return;
     }
 
-    if(input){
-      input.click();
+    const star = e.target.closest(".js-stars-container svg");
+    if(star){
+      const container = star.closest(".js-stars-container");
+      const stars = [...container.querySelectorAll("svg")];
+      const index = stars.indexOf(star);
+
+      container.dataset.selected = "true";
+      container.dataset.value = index + 1;
+
+      stars.forEach((s,i)=>{
+        s.classList.toggle("active", i <= index);
+      });
+
+      validateAll();
+      return;
     }
 
-    return;
-  }
+    const numBox = e.target.closest(".number-box");
+    if(numBox){
+      const container = numBox.closest(".js-number-container");
+      if(!container) return;
 
-  const star = e.target.closest(".js-stars-container svg");
-  if(star){
-    const container = star.closest(".js-stars-container");
-    const stars = [...container.querySelectorAll("svg")];
-    const index = stars.indexOf(star);
+      container.querySelectorAll(".number-box").forEach(b=>b.classList.remove("active"));
+      numBox.classList.add("active");
 
-    container.dataset.selected = "true";
-    container.dataset.value = index + 1;
+      container.dataset.selected = "true";
+      container.dataset.value = numBox.textContent.trim();
 
-    stars.forEach((s,i)=>{
-      s.classList.toggle("active", i <= index);
-    });
-
-    validateAll();
-    return;
-  }
-
-  const numBox = e.target.closest(".number-box");
-  if(numBox){
-    const container = numBox.closest(".js-number-container");
-    if(!container) return;
-
-    container.querySelectorAll(".number-box").forEach(b=>b.classList.remove("active"));
-    numBox.classList.add("active");
-
-    container.dataset.selected = "true";
-    container.dataset.value = numBox.textContent.trim();
-
-    validateAll();
-    return;
-  }
+      validateAll();
+      return;
+    }
 
     const visitLink = e.target.closest(".card-container-quest.visit-link");
     if(visitLink){
 
-      const isBadge   = e.target.closest(".badge-quest");
+      const isBadge = e.target.closest(".badge-quest");
 
       if(isBadge){
         e.preventDefault();
@@ -4408,8 +4565,7 @@ document.addEventListener("click", (e)=>{
       return;
     }
 
-  });
-
+  }, { signal });
 
   document.addEventListener("input", (e)=>{
     if(e.target.closest("#uniqueItems")) return;
@@ -4418,17 +4574,18 @@ document.addEventListener("click", (e)=>{
       validateAll();
       return;
     }
-      if(e.target.classList.contains("puzzle-answer-input")){
-        validateAll();
-        return;
-      }
 
-      if(e.target.classList.contains("js-engage-reply-input")){
-        const replyCard = e.target.closest(".card-container-quest.twitter");
-        saveTaskState(replyCard, { reply: e.target.value.trim() });
-        validateAll();
-        return;
-      }
+    if(e.target.classList.contains("puzzle-answer-input")){
+      validateAll();
+      return;
+    }
+
+    if(e.target.classList.contains("js-engage-reply-input")){
+      const replyCard = e.target.closest(".card-container-quest.twitter");
+      saveTaskState(replyCard, { reply: e.target.value.trim() });
+      validateAll();
+      return;
+    }
 
     if(e.target.classList.contains("other-input")){
       const poll = e.target.closest(".card-container-quest.poll");
@@ -4444,195 +4601,27 @@ document.addEventListener("click", (e)=>{
       return;
     }
 
-  });
+  }, { signal });
 
   document.addEventListener("change", (e)=>{
-    if(e.target.closest("#uniqueItems")) return
+    if(e.target.closest("#uniqueItems")) return;
     if(!e.target.classList.contains("fileUpload-init-makein")) return;
 
     const input = e.target;
     const card  = input.closest(".card-container-quest.file-upload");
     if(!card) return;
 
-    const previewBox   = card.querySelector(".file-preview");
-    const uploadBox    = card.querySelector(".upload-box-init-q");
-    const prompt       = card.querySelector(".dragPrompt");
-    const uploaderRoot = card.querySelector(".uploader-root");
+    handleFiles(card, input, Array.from(input.files || []));
+  }, { signal });
 
-    if(!card.__files){
-      card.__files = [];
-    }
-
-    const newFiles = Array.from(input.files);
-
-    const maxCount = parseInt(uploaderRoot?.dataset.fileCount || "1");
-
-    const acceptedFiles = [];
-
-    for(const file of newFiles){
-      if(card.__files.length < maxCount){
-        card.__files.push(file);
-        acceptedFiles.push(file);
-      }
-    }
-
-    const dt = new DataTransfer();
-    card.__files.forEach(f => dt.items.add(f));
-    input.files = dt.files;
-
-    acceptedFiles.forEach(file=>{
-      if(!file.type.startsWith("image/")) return;
-
-      const wrap = document.createElement("div");
-      wrap.className = "upload-preview-item";
-
-      const img = document.createElement("img");
-      img.className = "upload-preview-img";
-      img.src = URL.createObjectURL(file);
-
-      const btn = document.createElement("div");
-      btn.className = "upload-remove-btn";
-      btn.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M6 6L18 18M6 18L18 6"/>
-        </svg>
-      `;
-
-      btn.onclick = ()=>{
-        const index = card.__files.indexOf(file);
-        if(index > -1) card.__files.splice(index, 1);
-
-        const newDT = new DataTransfer();
-        card.__files.forEach(f => newDT.items.add(f));
-        input.files = newDT.files;
-
-        wrap.remove();
-        syncPreviewDisplay(card);
-
-        if(card.__files.length === 0){
-          uploadBox.classList.remove("has-file");
-          if(prompt) prompt.style.display = "flex";
-        }
-
-        const allowMultiple = input.hasAttribute("multiple");
-        let addBtn = card.querySelector(".add-more-files");
-
-        if(allowMultiple && card.__files.length >= 1 && card.__files.length < maxCount){
-          if(!addBtn){
-            addBtn = document.createElement("button");
-            addBtn.className = "add-more-files";
-            addBtn.type = "button";
-              addBtn.innerHTML = `
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M13.5 3H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H11
-                      M13.5 3L19 8.625
-                      M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19
-                      M19 8.625V11.8125"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <path
-                    d="M17 15V21M14 18H20"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span>Add another file</span>
-              `;
-
-            addBtn.onclick = ()=> input.click();
-            previewBox.after(addBtn);
-          }
-        } else {
-          if(addBtn) addBtn.remove();
-        }
-
-        syncPreviewDisplay(card);
-
-        validateAll();
-      };
-
-      wrap.appendChild(img);
-      wrap.appendChild(btn);
-      previewBox.appendChild(wrap);
-      syncPreviewDisplay(card);
-
-    });
-
-    if(card.__files.length > 0){
-      if(prompt) prompt.style.display = "none";
-      if(uploadBox) uploadBox.classList.add("has-file");
-    }
-
-    const allowMultiple = input.hasAttribute("multiple");
-    let addBtn = card.querySelector(".add-more-files");
-
-    if(allowMultiple && card.__files.length >= 1 && card.__files.length < maxCount){
-      if(!addBtn){
-        addBtn = document.createElement("button");
-        addBtn.className = "add-more-files";
-        addBtn.type = "button";
-              addBtn.innerHTML = `
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M13.5 3H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H11
-                      M13.5 3L19 8.625
-                      M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19
-                      M19 8.625V11.8125"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <path
-                    d="M17 15V21M14 18H20"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span>Add another file</span>
-              `;
-        addBtn.onclick = ()=> input.click();
-        previewBox.after(addBtn);
-      }
-    } else {
-      if(addBtn) addBtn.remove();
-    }
-
-    card.dataset.uploaded = card.__files.length > 0 ? "true" : "false";
-    validateAll();
-  });
-
-
-  document.addEventListener("dragover", e=>{
+  document.addEventListener("dragover", (e)=>{
     if(e.target.closest("#uniqueItems")) return;
     const box = e.target.closest(".upload-box-init-q");
 
     if(!box){
-      if(__ACTIVE_DROP_CARD__){
-        setUploadAccent(__ACTIVE_DROP_CARD__, "normal");
-        __ACTIVE_DROP_CARD__ = null;
+      if(activeDropCard){
+        setUploadAccent(activeDropCard, "normal");
+        activeDropCard = null;
       }
       return;
     }
@@ -4643,37 +4632,32 @@ document.addEventListener("click", (e)=>{
     if(!card) return;
 
     const uploaderRoot = card.querySelector(".uploader-root");
-    const maxCount = parseInt(uploaderRoot?.dataset.fileCount || "1");
+    const maxCount = parseInt(uploaderRoot?.dataset.fileCount || "1") || 1;
 
     if(!card.__files) card.__files = [];
 
-    if(card.__files.length >= maxCount){
-      if(__ACTIVE_DROP_CARD__){
-        setUploadAccent(__ACTIVE_DROP_CARD__, "normal");
-        __ACTIVE_DROP_CARD__ = null;
+    if(card.__files.length >= maxCount && maxCount > 1){
+      if(activeDropCard){
+        setUploadAccent(activeDropCard, "normal");
+        activeDropCard = null;
       }
       return;
     }
 
-    if(__ACTIVE_DROP_CARD__ && __ACTIVE_DROP_CARD__ !== card){
-      setUploadAccent(__ACTIVE_DROP_CARD__, "normal");
+    if(activeDropCard && activeDropCard !== card){
+      setUploadAccent(activeDropCard, "normal");
     }
 
-    __ACTIVE_DROP_CARD__ = card;
+    activeDropCard = card;
     setUploadAccent(card, "drop");
-  });
+  }, { signal });
 
   document.addEventListener("dragend", ()=>{
-    if(__ACTIVE_DROP_CARD__ && __ACTIVE_DROP_CARD__.closest("#uniqueItems")){
-      __ACTIVE_DROP_CARD__ = null;
-      return;
+    if(activeDropCard){
+      setUploadAccent(activeDropCard, "normal");
+      activeDropCard = null;
     }
-
-    if(__ACTIVE_DROP_CARD__){
-      setUploadAccent(__ACTIVE_DROP_CARD__, "normal");
-      __ACTIVE_DROP_CARD__ = null;
-    }
-  });
+  }, { signal });
 
   document.addEventListener("drop", (e)=>{
     if(e.target.closest("#uniqueItems")) return;
@@ -4688,67 +4672,74 @@ document.addEventListener("click", (e)=>{
     const input = card.querySelector(".fileUpload-init-makein");
     if(!input) return;
 
+    handleFiles(card, input, Array.from(e.dataTransfer.files || []));
 
-    const droppedFiles = Array.from(e.dataTransfer.files);
-
-    const dt = new DataTransfer();
-    droppedFiles.forEach(f => dt.items.add(f));
-    input.files = dt.files;
-
-    input.dispatchEvent(new Event("change", { bubbles:true }));
-
-    if(__ACTIVE_DROP_CARD__){
-      setUploadAccent(__ACTIVE_DROP_CARD__, "normal");
-      __ACTIVE_DROP_CARD__ = null;
+    if(activeDropCard){
+      setUploadAccent(activeDropCard, "normal");
+      activeDropCard = null;
     }
-  });
+  }, { signal });
 
-document.addEventListener("click", (e) => {
-  const engageChip = e.target.closest(".engage-chip");
-  if(engageChip){
-    const card = engageChip.closest(".card-container-quest.twitter");
-    if(card){
-      card.dataset.engaged = "true";
-      saveTaskState(card, { engaged: true });
-      validateAll();
+  document.addEventListener("click", (e) => {
+    const engageChip = e.target.closest(".engage-chip");
+    if(engageChip){
+      const card = engageChip.closest(".card-container-quest.twitter");
+      if(card){
+        card.dataset.engaged = "true";
+        saveTaskState(card, { engaged: true });
+        validateAll();
+      }
+      return;
     }
-    return;
-  }
 
-  const tweetPreviewLink = e.target.closest("a.tweet-preview-mini");
-  if(tweetPreviewLink){
-    const card = tweetPreviewLink.closest(".card-container-quest.twitter");
-    if(card){
-      card.dataset.engaged = "true";
-      saveTaskState(card, { engaged: true });
-      validateAll();
+    const tweetPreviewLink = e.target.closest("a.tweet-preview-mini");
+    if(tweetPreviewLink){
+      const card = tweetPreviewLink.closest(".card-container-quest.twitter");
+      if(card){
+        card.dataset.engaged = "true";
+        saveTaskState(card, { engaged: true });
+        validateAll();
+      }
+      return;
     }
-    return;
-  }
+  }, { signal });
+
   document.querySelectorAll(".poh-root").forEach(root => {
-    if(e.target.closest("#uniqueItems")) return;
+    if(root.closest("#uniqueItems")) return;
+    if(root.dataset.pohBound === "true") return;
+
     const pohBtn = root.querySelector(".poh-btn");
     const proveSelf = root.querySelector(".prove-self");
     const claimBtn = document.getElementById("claim-task");
 
     if (!pohBtn || !proveSelf || !claimBtn) return;
 
+    root.dataset.pohBound = "true";
     root.dataset.verified = "false";
 
     claimBtn.classList.remove("enabled");
     claimBtn.style.cursor = "not-allowed";
     claimBtn.setAttribute("disabled", "true");
 
+    let pohLoading = false;
+
     pohBtn.addEventListener("click", async (e) => {
       e.preventDefault();
 
-      pohBtn.classList.remove("poh-success","poh-error");
+      if(pohLoading) return;
+      pohLoading = true;
 
-      pohBtn.textContent = "Checking...";
+      root.dataset.verified = "false";
+
+      pohBtn.classList.remove("poh-success","poh-error");
+      pohBtn.innerHTML = IsloadingInit;
       pohBtn.style.pointerEvents = "none";
 
       proveSelf.style.display = "none";
-      proveSelf.textContent = "";
+      proveSelf.innerHTML = "";
+      proveSelf.style.color = "";
+
+      validateAll();
 
       try {
         const res = await fetch("/validate_poh");
@@ -4762,10 +4753,7 @@ document.addEventListener("click", (e) => {
             ${POH_CHECK_SVG}
           `;
 
-
           root.dataset.verified = "true";
-
-          validateAll();
 
         } else {
 
@@ -4777,7 +4765,6 @@ document.addEventListener("click", (e) => {
           proveSelf.style.color = "var(--poh-error-text)";
 
           root.dataset.verified = "false";
-          validateAll();
         }
 
       } catch (err) {
@@ -4790,19 +4777,18 @@ document.addEventListener("click", (e) => {
         proveSelf.style.color = "var(--poh-error-text)";
 
         root.dataset.verified = "false";
+
+      } finally {
+        pohLoading = false;
+        pohBtn.style.pointerEvents = "auto";
         validateAll();
       }
-
-      pohBtn.style.pointerEvents = "auto";
     });
   });
-
-});
 
   restoreTaskState();
   validateAll();
 }
-
 </script>
 
 <script>
@@ -4982,25 +4968,34 @@ function updateChatLink(slug) {
   chatLink.href = `/chat/${slug}`;
 }
 
+function clearJoinBanner() {
+  document
+    .querySelectorAll(".join-desktop-container, .join-container")
+    .forEach((el) => el?.remove());
+
+  document.documentElement.style.setProperty("--join-banner-height", "0px");
+  document.body?.style.removeProperty("--join-banner-height");
+}
+
 document.addEventListener("click", async (e) => {
   const link = e.target.closest(".link-communites");
   if (!link) return;
 
   e.preventDefault();
 
-  const slug = link.dataset.slug;
-  const redirectPath = link.dataset.redirect;
-  const logo = link.dataset.logo;
-  const name = link.dataset.name;
+  const { slug, redirect: redirectPath, logo, name } = link.dataset;
 
-  await switchCommunity({
-    slug,
-    redirectPath,
-    logo,
-    name
-  });
-  loadNavBadges();
-  updateChatLink(slug);
+  try {
+    await switchCommunity({ slug, redirectPath, logo, name });
+  } catch (err) {
+    console.error("switchCommunity failed:", err);
+    return; // keep the current banner state if the switch failed
+  }
+
+  clearJoinBanner();
+
+  if (typeof loadNavBadges === "function") loadNavBadges();
+  if (typeof updateChatLink === "function") updateChatLink(slug);
 });
 
 const navbarSVG = {
@@ -5658,26 +5653,37 @@ async function handleSlugChange() {
 
 
 
-window.addEventListener("popstate", async () => {
+function isUserQuestPath(p){
+  p = p.replace(/\/+$/, "");
+  if (p.includes("/quest/admin")) return false;
+  return /\/quest(\/sprint|\/[^/]+\/[^/]+)?$/.test(p);
+}
 
+window.addEventListener("popstate", async () => {
   const path = window.location.pathname;
 
   const newSlug = getCommunitySlugFromPath(path);
   const currentSlug = window.currentCommunity?.slug;
+  const communityChanged = !!(newSlug && newSlug !== currentSlug);
 
-  // 🔥 if community changed → refresh nav
-  if (newSlug && newSlug !== currentSlug) {
-
+  if (communityChanged) {
     window.currentCommunity = { slug: newSlug };
     communitySlug = newSlug;
-
     await refreshCommunityNav(newSlug);
   }
 
-  // 🔥 ALWAYS load page content on browser nav
+  if (
+    !communityChanged &&
+    isUserQuestPath(path) &&
+    document.getElementById("quests-root")
+  ) {
+    __CURRENT_PATH__ = path;
+    setActiveNav(path);
+    return;
+  }
+
   await loadMainSettingsSection(path, false);
 });
-/* ---------------- SCRIPT MANAGER ---------------- */
 
 let __CURRENT_SCRIPT__ = null;
 
@@ -7333,6 +7339,11 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
   if (__IS_LOADING__) return;
   if (__CURRENT_PATH__ === path) return;
+  if (window.__SKIP_NEXT_AUTOLOAD__) {
+    window.__SKIP_NEXT_AUTOLOAD__ = false;
+    __CURRENT_PATH__ = path;
+    return;
+  }
   if (!noSkeleton) {
     if (path.includes("/my_payments")) {
       showPaymentsSkeleton("#inject-main-card");
@@ -7383,11 +7394,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
      LeaderboardSkeleton("#inject-main-card");
   }
 }
-  if (window.__SKIP_NEXT_AUTOLOAD__) {
-    window.__SKIP_NEXT_AUTOLOAD__ = false;
-    __CURRENT_PATH__ = path;
-    return;
-  }
+
   __IS_LOADING__ = true;
   const finalPath = path;
 
@@ -7432,9 +7439,10 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
     __CURRENT_PATH__ = path;
 
-  const res = await fetch(finalPath, {
-    headers: { "X-Partial": "1" }
-  });
+      const res = await fetch(finalPath, {
+        headers: { "X-Partial": "1" },
+        cache: "no-store"
+      });
   
     if (res.redirected || res.url.includes("/login")) {
       window.location.href = "/login";
@@ -7453,7 +7461,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   let cssToLoad = null;
 
   if (isUserQuest) {
-    cssToLoad = "/static/p_quest.css?v=4";
+    cssToLoad = "/static/p_quest.css?v=5";
   }
 
   if (cssToLoad) {
@@ -7511,9 +7519,9 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
 
 
-    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=4";
+    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=5";
 
-    await loadScript("/static/p_quest.js?v=4");
+    await loadScript("/static/p_quest.js?v=5");
 
     if (window.PQUESTModule) {
       window.PQUESTModule.init();

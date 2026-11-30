@@ -7200,6 +7200,39 @@ function syncCoinHolderPreview(wrapper) {
   }).join("");
 }
 
+const telegramVideoLink = "htt://rjre";
+const discordVideoLink = "https://fd";
+
+
+function botSetupNoticeHTML(type) {
+  const meta = {
+    telegram: {
+      text: "Make sure <strong>Gleyo_bot</strong> is added to your channel or community as an admin, otherwise members can't be verified.",
+      video: telegramVideoLink
+    },
+    discord: {
+      text: "Make sure the <strong>Gleyo bot</strong> is in your server with the necessary permissions, otherwise members can't be verified.",
+      video: discordVideoLink
+    }
+  }[type];
+
+  if (!meta) return "";
+
+  return `
+    <div class="bot-setup-notice">
+      <div>${meta.text}</div>
+      ${meta.video ? `
+        <a class="bot-setup-video"
+           href="${meta.video}"
+           target="_blank"
+           rel="noopener noreferrer">
+          Watch how on YouTube
+        </a>
+      ` : ""}
+    </div>
+  `;
+}
+
 function renderTask(task){
   if(!task || !task.type) return "";
 
@@ -7357,7 +7390,7 @@ function renderTask(task){
       "partnership",
       "partnership_quest"
     ].includes(task.type)) {
-      
+
       const PLATFORM_META = {
         telegram: {
           title: "Telegram",
@@ -7413,7 +7446,6 @@ function renderTask(task){
         (task.config?.link || "#") +
         (meta.extraLink || "");
 
-      // 🔥 telegram gets an extra bot-status icon next to the error message
       const errorRowHTML = task.type === "telegram"
         ? `
           <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -7436,7 +7468,7 @@ function renderTask(task){
           </div>
         `;
 
-      html = `
+      const html = `
         <div class="container-all-contain-yinit social-task ${task.type}" 
             data-platform="${task.type}"
             data-task-id="${task.id}">
@@ -7476,7 +7508,6 @@ function renderTask(task){
             </div>
           </div>
 
-          <!-- POPUP -->
           <div class="popup-container social-popup is-open" data-platform="${task.type}">
             <div class="popup-header">
               <div class="telicon" style="background-color: var(--accent-${meta.accent})">
@@ -7508,6 +7539,8 @@ function renderTask(task){
               />
 
               ${errorRowHTML}
+
+              ${botSetupNoticeHTML(task.type)}
             </div>
           </div>
 
@@ -9035,8 +9068,7 @@ function renderTask(task){
       </div>
     </div>
 
-    <!-- SIMPLE POPUP -->
-    <div class="popup-container" role="dialog" aria-label="Proof of Humanity details">
+    <div class="popup-container is-open" role="dialog" aria-label="Proof of Humanity details">
       <div class="popup-header">
         <div class="telicon" style="background-color: var(--accent-poh)">
           ${PLATFORM_ICONS["p.o.h"]?.icon || "🧍"}
@@ -9046,7 +9078,7 @@ function renderTask(task){
           <div class="liner"></div>
 
         <div class="popup-actions">
-          <button title="Delete link">${DeleteSVGQ}</button>
+          <button class="js-delete-link" title="delete">${DeleteSVGQ}</button>
         </div>
       </div>
 

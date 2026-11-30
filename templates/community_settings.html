@@ -558,7 +558,8 @@ async function loadSettingsSection(path, push = true) {
   const slug = getSettingsSlug(path);
   ClosemobileUI();
   const res = await fetch(finalPath, {
-    headers: { "X-Partial": "1" }
+    headers: { "X-Partial": "1" },
+    cache: "no-store"
   });
   
   if (res.redirected || res.url.includes("/login")) {

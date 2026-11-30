@@ -14691,6 +14691,10 @@ background-color: var(--bg-app);
   #inject-main-card {
     overflow-y: hidden !important
   }
+
+  #leave-community-modal {
+    padding: 0 15px !important;
+  }
 } 
 
 .layout-root .quest-content::-webkit-scrollbar-track,

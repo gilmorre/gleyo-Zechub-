@@ -10289,8 +10289,14 @@ a.cp-btn:active { transform: scale(.98); }
 
               <div class="tnmr-textarea-wrapper" id="chat-input-wrapper" style=" box-sizing: border-box !important;">
 
-                  <div id="chat-input" class="tnmr-message-input" contenteditable="true" style="box-sizing: border-box; font-size: 16px !important;" data-placeholder="Type your Message"></div>
-
+            <div id="chat-input"
+              class="tnmr-message-input"
+              contenteditable="true"
+              autocorrect="off"
+              autocapitalize="off"
+              style="box-sizing: border-box; font-size: 16px !important;"
+              data-placeholder="Type your Message">
+              </div>
                   <div id="chat-input-overlay"
                       style="
                         position:absolute; 
@@ -11299,34 +11305,30 @@ function unblockSend(channelUuid, type = null) {
 
 async function handleSendError(res, wrapper = null, context = {}) {
   let data = {};
+  let raw = "";
 
   try {
-    data = await res.json();
+    raw = await res.text();
+    data = JSON.parse(raw);
   } catch (_) {}
 
-  const errorMsg = data?.error || "Action not allowed";
+  const tooLarge = res.status === 413 || data?.code === "file_too_large";
 
-  // 🔥 toast
-  showError(errorMsg);
+  const errorMsg = tooLarge
+    ? (data?.error || "File too large (max 10 MB)")
+    : (data?.error || `Error ${res.status}`);
 
-  const channelUuid = CurrentActiveChat.channelUuid;
-
-  // 🧠 detect what to block
-  const type = resolveBlockType(errorMsg, context);
-
-  if (type) {
-    blockSendType(channelUuid, type);
-  }
-
-  // 📳 feedback
+  console.error("send failed", res.status, raw.slice(0, 300));
+  showError(`${errorMsg} [${res.status}]`);
   fakeVibrate?.play?.();
 
-  // ❌ remove optimistic UI immediately
-  if (wrapper) {
-    wrapper.remove();
+  if (!tooLarge && data?.error) {
+    const type = resolveBlockType(errorMsg, context);
+    if (type) blockSendType(CurrentActiveChat.channelUuid, type);
   }
-}
 
+  if (wrapper) wrapper.remove();
+}
 
 </script>
 {% if is_mobile %}
@@ -27990,17 +27992,26 @@ socket.on("edit_comm_message", (data) => {
 
 
 
+const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
+
 window.appendAudioMessage = async function appendAudioMessage(audioURL, durationText, audioBlob) {
+
+  if (audioBlob && audioBlob.size > MAX_AUDIO_BYTES) {
+    showError("Voice message too large. Max is 5 MB.");
+    fakeVibrate?.play?.();
+    if (audioURL?.startsWith("blob:")) URL.revokeObjectURL(audioURL);
+    Closeaftersend();
+    resetbars();
+    return;
+  }
 
   const cache = getActiveChatCache();
   const until = cache?.slowmodeUntil;
 
-  // capture the chat NOW, so switching channel mid-upload can't redirect the audio
   const communityId = CurrentActiveChat.communityId;
   const channelUuid = CurrentActiveChat.channelUuid;
   const ticketUuid = CurrentActiveChat.ticketUuid;
 
-  // no more pravatar fallback, buildAvatarHTML shows the letter circle
   const avatar = UserInfo.avatar || "";
   const username = UserInfo.username || "You";
   const userId = UserInfo.userid 
@@ -28050,7 +28061,6 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
 
   wrapper.dataset.clientId = clientId;
 
-  // ---------- upload cancel (the X) ----------
   const abortCtrl = new AbortController();
   let cancelled = false;
   let cancelling = false;
@@ -28121,10 +28131,8 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
 
   attachAudioButtonEvents(wrapper);
 
-  // 🔥 BUILD + CAPTURE FINAL WAVEFORM
   await buildPlaybackWaveformVoice(wrapper);
 
-  // user may have hit X while the waveform was building
   if (cancelled) return;
 
   attachWaveProgress(wrapper.querySelector("audio"), wrapper);
@@ -28157,7 +28165,6 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
 
   cache.messages.push(tempAudioMessage);
 
-  // 🔥 SEND FINAL HEIGHTS TO BACKEND
   const form = new FormData();
   form.append("community_id", communityId);
   form.append("channel_uuid", channelUuid || null);
@@ -28190,7 +28197,6 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
       await handleSendError(res, wrapper, {
         action: "send_audio"    
       });
-      // if the bubble is still there, don't leave it spinning forever
       if (wrapper.isConnected) setVoiceUploading(wrapper, false);
       return;
     }
@@ -28202,19 +28208,17 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
     const audioEl = wrapper.querySelector("audio");
 
     if (audioEl && msg.audio_url) {
-      // revoke blob to avoid memory leaks
       if (audioEl.src.startsWith("blob:")) {
         URL.revokeObjectURL(audioEl.src);
       }
 
       audioEl.src = msg.audio_url;
-      audioEl.load(); // important
+      audioEl.load();
     }
 
     const serverUuid = msg.uuid;
     wrapper.dataset.msgIds = serverUuid;
 
-    // find by client_id: the socket event may already have swapped the uuid
     const cached = cache.messages.find(m => m.client_id === clientId);
 
     if (cached) {
@@ -28227,10 +28231,8 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
     wrapper.dataset.createdAt = msg.created_at;
     syncDateDividers();    
 
-    // ✅ upload finished: spinner/X turns into the normal play button
     setVoiceUploading(wrapper, false);
 
-    // 🔥 normalize slowmode timestamp
     if (data.cooldown_ends_at) {
       const iso = data.cooldown_ends_at.endsWith("Z")
         ? data.cooldown_ends_at
@@ -28244,7 +28246,6 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
         until
       );
 
-      // only run the visible timer if the user is still in that channel
       if (CurrentActiveChat.channelUuid === channelUuid) {
         runSlowmodeTimer(until);
       }
@@ -28252,7 +28253,6 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
 
 
   } catch (err) {
-    // user pressed X: already cleaned up in cancelUpload()
     if (err.name === "AbortError" || cancelled) return;
 
     console.error(err);
@@ -28260,7 +28260,7 @@ window.appendAudioMessage = async function appendAudioMessage(audioURL, duration
     wrapper.classList.add("send-failed");
   }
 }
-});
+}); 
 
 console.log("IsBlocked denied", typeof isBlocked);
  
@@ -28637,6 +28637,8 @@ function startFileUpload({
   send();
 }
 
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 async function sendChatMessage(isAdminAction = false) {
   const channelUuid = CurrentActiveChat.channelUuid;
 
@@ -28746,8 +28748,15 @@ async function sendChatMessage(isAdminAction = false) {
   let safeHTML = stylizeLinks(escaped);
   safeHTML = highlightMentions(safeHTML);
   safeHTML = highlightCustomEmojis(safeHTML);
-  const files = uploadedFiles.slice();   // copy: uploadedFiles is reset right after sending
+  const files = uploadedFiles.slice();
   const hasFiles = files.length > 0;
+
+  const oversized = files.find(f => f.size > MAX_UPLOAD_BYTES);
+  if (oversized) {
+    showError(`${oversized.name || "File"} is too large. Max is 10 MB per file.`);
+    fakeVibrate?.play?.();
+    return;
+  }
 
   const hasText = text.length > 0;
   if (hasText && isBlocked(channelUuid, "text")) {
@@ -28769,7 +28778,6 @@ async function sendChatMessage(isAdminAction = false) {
 
   if (hasText || hasFiles) {
 
-    // ---- save everything a resend needs BEFORE the UI is cleared ----
     const communityId = CurrentActiveChat.communityId;
     const ticketUuid = CurrentActiveChat.ticketUuid;
     const savedText = rawText;
@@ -28856,7 +28864,7 @@ async function sendChatMessage(isAdminAction = false) {
     chatInput.innerText = "";
     chatInput.style.height = "auto";
     chatInput.style.minHeight = "30px";
-    uploadedFiles = [];                 // moved up: we await below
+    uploadedFiles = [];
 
     sendBtn.innerHTML = mappedSVG.audio;
 
@@ -28884,7 +28892,6 @@ async function sendChatMessage(isAdminAction = false) {
 
     ChannelStore[communityId][chatKey].messages.push(tempMessage);
 
-    // ---- read each file's dimensions once (never waits more than 1.5s) ----
     const dimsByFile = new Map();
     await Promise.all(files.map(async f => {
       if (f.width && f.height) {
@@ -28925,7 +28932,6 @@ async function sendChatMessage(isAdminAction = false) {
         return form;
       },
 
-      // every (re)send gets a new client_id: keep the cache in sync
       onClientId: (cid) => { tempMessage.client_id = cid; },
       onFilesChange: (remaining) => { tempMessage.files = remaining; },
 
@@ -28977,7 +28983,6 @@ async function sendChatMessage(isAdminAction = false) {
 
         pendingMentions.clear();
 
-        // the socket event may already have swapped the uuid, so look up by object
         tempMessage.uuid = serverUuid;
       },
 
@@ -28993,7 +28998,6 @@ async function sendChatMessage(isAdminAction = false) {
     return;
   }
 
-  // ---------------- AUDIO (unchanged) ----------------
   if (isBlocked(channelUuid, "audio")) {
     fakeVibrate?.play?.();
     return;
@@ -29073,7 +29077,6 @@ async function sendChatMessage(isAdminAction = false) {
     return;
   }
 }
-
 
 async function CommhandleSend() {
   if (isBlockingScreenOpen()) return;
@@ -33653,21 +33656,187 @@ async function loadMessageContext(msgId) {
   }
 }
 
-// "Jump to latest" from a history window: re-render the live tail from the cache.
 async function returnToPresent() {
   const communityId = CurrentActiveChat.communityId;
   const chatKey = getActiveChatKey();
   const cache = ChannelStore?.[communityId]?.[chatKey];
   if (!cache) return;
 
-  await renderMessagesFromServer(cache.messages, cache.pins || []); // also resets JumpState
+  await renderMessagesFromServer(cache.messages, cache.pins || []); 
   handleScrollUI();
-  refetchAllChats(); // pull anything that arrived while we were away
+  refetchAllChats();  
 }
-
 
 let syncRunning = false;
 let syncAgain = false;
+
+function msgSig(m) {
+  return [
+    m.uuid,
+    m.content,
+    m.is_edited ? 1 : 0,
+    m.is_deleted ? 1 : 0,
+    JSON.stringify(m.reactions || [])
+  ].join("|");
+}
+
+async function syncChat(communityId, chatKey, opts = {}) {
+  const cache = ChannelStore[communityId]?.[chatKey];
+  if (!cache || !cache.fetched) return;
+
+  const isTicket = !!TicketStore?.[communityId]?.tickets?.some(
+    t => t.uuid === chatKey || t.ticket_uuid === chatKey
+  );
+
+  const res = await fetch("/api/messages/fetch", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken
+    },
+    body: JSON.stringify({
+      community_id: communityId,
+      channel_uuid: isTicket ? null : chatKey,
+      ticket_uuid: isTicket ? chatKey : null,
+      limit: 50,
+      peek: true
+    })
+  });
+
+  if (res.status === 404) {
+    if (isTicket) delete ChannelStore[communityId][chatKey];
+    return;
+  }
+  if (!res.ok) throw new Error(`sync fetch failed: ${res.status}`);
+
+  const data = await res.json();
+  if (!data.ok) return;
+
+  if (ChannelStore[communityId]?.[chatKey] !== cache) return;
+
+  const fresh = data.messages || [];
+  const freshByUuid = new Map(fresh.map(m => [m.uuid, m]));
+  const oldMessages = cache.messages || [];
+  const oldByUuid = new Map(oldMessages.filter(m => m.uuid).map(m => [m.uuid, m]));
+
+  const oldestFreshTime = fresh.length
+    ? parseServerDate(fresh[0].created_at).getTime()
+    : Infinity;
+  const newestCachedTime = oldMessages.reduce((max, m) => {
+    if (!m.uuid || !m.created_at) return max;
+    return Math.max(max, parseServerDate(m.created_at).getTime());
+  }, 0);
+
+  const gap = !!data.has_more && newestCachedTime > 0 && newestCachedTime < oldestFreshTime;
+
+  const pending = oldMessages.filter(m => !m.uuid);
+  let nextMessages;
+
+  if (gap) {
+    nextMessages = [...fresh];
+    cache.hasMore = true;
+  } else {
+    const kept = oldMessages.filter(m => {
+      if (!m.uuid) return false;
+      if (freshByUuid.has(m.uuid)) return false;
+      if (!data.has_more) return false;
+      return parseServerDate(m.created_at).getTime() < oldestFreshTime;
+    });
+    nextMessages = [...kept, ...fresh];
+    if (!data.has_more && !gap && fresh.length < 50) cache.hasMore = false;
+  }
+
+  nextMessages = [...nextMessages, ...pending];
+
+  let changed = gap || nextMessages.length !== oldMessages.length;
+
+  if (!changed) {
+    for (const m of fresh) {
+      const old = oldByUuid.get(m.uuid);
+      if (!old || msgSig(old) !== msgSig(m)) {
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  const freshPins = data.pins || [];
+  const pinsChanged =
+    JSON.stringify((cache.pins || []).map(p => p.message_uuid)) !==
+    JSON.stringify(freshPins.map(p => p.message_uuid));
+
+  Object.assign(QuizMyAnswers, data.my_answers || {});
+
+  if (!changed && !pinsChanged) return;
+
+  cache.messages = nextMessages;
+  cache.pins = freshPins;
+
+  if (cache.firstUnreadUuid && !cache.messages.some(m => m.uuid === cache.firstUnreadUuid)) {
+    cache.firstUnreadUuid = null;
+  }
+
+  const isActive =
+    CurrentActiveChat.communityId === communityId &&
+    getActiveChatKey() === chatKey;
+
+  if (!isActive) return;
+
+  const box = document.getElementById("messages");
+  const wasAtBottom = box ? isNearBottom(box, 40) : true;
+  const prevTop = box ? box.scrollTop : 0;
+
+  await renderMessagesFromServer(cache.messages, cache.pins || []);
+  rehydratePinnedNotices();
+
+  if (box && !wasAtBottom && !gap) {
+    box.scrollTop = prevTop;
+  }
+}
+
+function replaceObj(target, source) {
+  for (const k of Object.keys(target)) delete target[k];
+  Object.assign(target, source || {});
+}
+
+async function fetchLoadedCommunities() {
+  const communities = [];
+  const role_map = {};
+  const notification_map = { community: {}, category: {}, channel: {} };
+  const unread_map = {};
+
+  let offset = 0;
+  let hasMore = true;
+  let pages = 0;
+
+  while (hasMore && pages < 20) {
+    const res = await fetch(`/api/my-communities?limit=30&offset=${offset}`, {
+      credentials: "include"
+    });
+    if (!res.ok) throw new Error("Failed to load communities");
+    const data = await res.json();
+
+    communities.push(...(data.communities || []));
+    Object.assign(role_map, data.role_map || {});
+    Object.assign(notification_map.community, data.notification_map?.community || {});
+    Object.assign(notification_map.category, data.notification_map?.category || {});
+    Object.assign(notification_map.channel, data.notification_map?.channel || {});
+    Object.assign(unread_map, data.unread_map || {});
+
+    hasMore = !!data.has_more;
+    offset = data.next_offset;
+    pages++;
+  }
+
+  return {
+    communities,
+    role_map,
+    notification_map,
+    unread_map,
+    complete: !hasMore
+  };
+}
 
 async function refetchAllChats() {
   if (syncRunning) { syncAgain = true; return; }
@@ -33676,180 +33845,146 @@ async function refetchAllChats() {
   try {
     do {
       syncAgain = false;
+
+      let structureOk = true;
+      try { await syncStructure(); }
+      catch (err) { structureOk = false; console.error("Structure resync failed:", err); }
+
       for (const communityId in ChannelStore) {
         for (const chatKey in ChannelStore[communityId]) {
           try {
-            await syncChat(Number(communityId), chatKey);
+            await syncChat(Number(communityId), chatKey, { unreadFromServer: structureOk });
           } catch (err) {
             console.error("Resync failed:", chatKey, err);
           }
         }
       }
     } while (syncAgain);
+
+    if (CurrentActiveChat.channelUuid && isChatVisible()) scheduleMarkRead();
   } finally {
     syncRunning = false;
   }
 }
 
-async function syncChat(communityId, chatKey) {
-  const cache = ChannelStore[communityId][chatKey];
-  if (!cache?.fetched) return; // it will load fresh when opened
 
-  const { channel_uuid, ticket_uuid } = parseChatKey(chatKey);
-  if (!channel_uuid && !ticket_uuid) return;
+const structSig = c => JSON.stringify([
+  c.name, c.logo, c.banner, c.my_role, c.plan, c.member_count, c.tickets,
+  c.uncategorized_channels, c.categories
+]);
 
-  const knownBefore = new Set(cache.messages.map(m => m.uuid));
-  const time = m => parseServerDate(m.created_at).getTime();
+function kickFromChat(message) {
+  resetActiveChannelUI();
+  closeReplyUIOnly();
+  closeEditUIOnly();
+  CurrentActiveChat.ticketUuid = null;
 
-  const knownUuids = cache.messages.filter(m => m.uuid).slice(-300).map(m => m.uuid);
-
-  const [res, delRes] = await Promise.all([
-    fetch("/api/messages/fetch", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ community_id: communityId, channel_uuid, ticket_uuid, limit: 50 })
-    }),
-    knownUuids.length
-      ? fetch("/api/messages/deleted", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ community_id: communityId, channel_uuid, ticket_uuid, uuids: knownUuids })
-        })
-      : null
-  ]);
-
-  const data = await res.json();
-  if (!data.ok) return;
-
-  if (data.my_answers) Object.assign(QuizMyAnswers, data.my_answers);
-  if ("quiz" in data) cache.quiz = data.quiz || null;
-
-  const refreshQuizUI = () => {
-    if (CurrentActiveChat.communityId === communityId && getActiveChatKey() === chatKey) {
-      syncQuizAdminCard();
-    }
-  };
-
-  const deletedUuids = delRes ? ((await delRes.json()).deleted || []) : [];
-
-  const fresh = [...data.messages].sort((a, b) => time(a) - time(b));
-  if (!fresh.length && !deletedUuids.length) {
-    refreshQuizUI();   
-    return;
-  }
-
-  const freshIds = new Set(fresh.map(m => m.uuid));
-  const byId = new Map(cache.messages.map(m => [m.uuid, m]));
-  const newestBefore = cache.messages.length ? time(cache.messages.at(-1)) : 0;
-  // missed more than one page
-  const gap = data.has_more && knownBefore.size && !fresh.some(m => knownBefore.has(m.uuid));
-
-  const added = [], edited = [], reacted = [], removed = [];
-
-  fresh.forEach(msg => {
-    const old = byId.get(msg.uuid);
-    if (!old) {
-      if (!msg.is_deleted) added.push(msg);
-      return;
-    }
-    if (msg.is_deleted) removed.push(msg.uuid);
-    else if (old.content !== msg.content) edited.push(msg);
-
-    if (JSON.stringify(old.reactions || []) !== JSON.stringify(msg.reactions || [])) {
-      reacted.push(msg);
-    }
-    Object.assign(old, msg);
-  });
-
-  deletedUuids.forEach(uuid => {
-    if (!removed.includes(uuid)) removed.push(uuid);
-  });
-
-  if (gap) {
-    cache.messages = fresh;
-    cache.hasMore = true;
+  if (window.innerWidth <= 991) {
+    document.querySelector(".chat-panel")?.classList.remove("active");
+    document.querySelector(".all-container")?.classList.remove("hide");
   } else {
-    cache.messages = cache.messages
-      .filter(m => !removed.includes(m.uuid))
-      .concat(added.filter(a => !cache.messages.some(m => m.uuid === a.uuid)))
-      .sort((a, b) => time(a) - time(b));
+    HideAllconatiner();
+    ShowInitPPqq();
   }
+  window.showToast?.(message);
+}
 
-  cache.pins ??= [];
-  const pinKey = p => `${p.message_uuid}|${p.pinned_at}`;
-  const knownPins = new Set(cache.pins.map(pinKey));
-  const newPins = (data.pins || []).filter(p => !knownPins.has(pinKey(p)));
-  cache.pins.push(...newPins);
+async function syncStructure() {
+  const fresh = await fetchLoadedCommunities();
+  const freshById = new Map(fresh.communities.map(c => [c.id, c]));
 
-  const isOpen =
-    CurrentActiveChat.communityId === communityId && getActiveChatKey() === chatKey;
+  Object.assign(CommunityRoleMap, fresh.role_map);
+  replaceObj(NotificationStore.community, fresh.notification_map.community);
+  replaceObj(NotificationStore.category,  fresh.notification_map.category);
+  replaceObj(NotificationStore.channel,   fresh.notification_map.channel);
 
-  // unread badges for messages missed in other channels
-  if (channel_uuid && !(isOpen && isChatVisible())) {
-    added.filter(m => !m.is_sender).forEach(m => {
-      cache.firstUnreadUuid ??= m.uuid;
-      bumpUnread(communityId, channel_uuid, !!m.is_mention);
-    });
-  }
+  const openUuid = CurrentActiveChat.channelUuid;
+  replaceObj(UnreadStore, fresh.unread_map);
+  if (openUuid && isChatVisible()) delete UnreadStore[openUuid];
 
-  if (!isOpen) return;
+  if (fresh.complete) {
+    for (let i = COMMUNITIES.length - 1; i >= 0; i--) {
+      const old = COMMUNITIES[i];
+      if (freshById.has(old.id)) continue;
 
-  const el = document.getElementById("messages");
-  const outOfOrder = added.some(m => time(m) < newestBefore);
+      COMMUNITIES.splice(i, 1);
+      delete ChannelStore[old.id];
+      document.getElementById(`logo-up-data-set-${old.id}`)?.closest(".logo-item")?.remove();
 
-  if (!JumpState.windowed && (gap || outOfOrder)) {
-    const wasAtBottom = isNearBottom(el);
-    const top = el.scrollTop;
-    await renderMessagesFromServer(cache.messages, cache.pins);
-    rehydratePinnedNotices();
-    el.scrollTop = wasAtBottom ? el.scrollHeight : top;
-    return;
-  }
-
-  const find = uuid => el.querySelector(`.message-wrapper[data-msg-ids="${uuid}"]`);
-
-  removed.forEach(uuid => {
-    const w = find(uuid);
-    if (!w) return;
-    reassignMarkerBeforeDelete(uuid, w);
-    w.remove();
-  });
-
-  edited.forEach(m => {
-    const w = find(m.uuid);
-    if (!w) return;
-
-    // NEW: quiz countdown card
-    const info = m.is_bot ? parseQuizCard(m.content) : null;
-    if (info) {
-      const card = w.querySelector(".quiz-card");
-      if (card) {
-        card.dataset.status = info.status;
-        card.dataset.startsMs = info.startsAtMs;
-        card.innerHTML = quizCardInner(info);
-        tickQuizCards();
+      if (CurrentActiveChat.communityId === old.id) {
+        const next = document.querySelector(".logo-item");
+        if (next) next.click(); else return location.reload();
+        window.showToast?.(`You no longer have access to ${old.name}`);
       }
-      return;
+    }
+  }
+
+  for (const c of fresh.communities) {
+    const idx = COMMUNITIES.findIndex(x => x.id === c.id);
+    if (idx === -1) continue;                   
+
+    const old = COMMUNITIES[idx];
+    if (structSig(old) === structSig(c)) continue;
+
+    const roleChanged = old.my_role !== c.my_role || old.plan !== c.plan;
+    COMMUNITIES[idx] = c;
+
+    const logoEl = document.getElementById(`logo-up-data-set-${c.id}`);
+    if (logoEl) {
+      const img = logoEl.querySelector("img");
+      if (img && c.logo && img.src !== c.logo) img.src = c.logo;
+      const nameEl = logoEl.closest(".logo-item")?.querySelector(".logo-name");
+      if (nameEl) nameEl.textContent = c.name;
     }
 
-    applyEditedState(w, m.content);
-  });
+    const liveChannels = new Set([
+      ...(c.uncategorized_channels || []).map(ch => ch.uuid),
+      ...(c.categories || []).flatMap(cat => (cat.channels || []).map(ch => ch.uuid))
+    ]);
+    const tickets = TicketStore?.[c.id]?.tickets || [];
 
-  reacted.forEach(m => {
-    const box = find(m.uuid)?.querySelector(".reactions-container");
-    if (!box) return;
-    box.querySelectorAll(".reaction").forEach(r => r.remove());
-    (m.reactions || []).forEach(r => box.appendChild(createReactionNode({
-      emojiKey: r.emoji, count: r.count, reactedByMe: r.reacted_by_me
-    })));
-  });
+    for (const key of Object.keys(ChannelStore[c.id] || {})) {
+      if (liveChannels.has(key)) continue;
+      if (tickets.some(t => t.uuid === key)) continue;   
 
-  if (removed.length) resyncAfterRemoval();
-  if (added.length || newPins.length) appendNewMessages(added, newPins);
-  refreshQuizUI();
+      delete ChannelStore[c.id][key];
+      delete UnreadStore[key];
+      if (CurrentActiveChat.communityId === c.id && CurrentActiveChat.channelUuid === key) {
+        kickFromChat("This channel was deleted");
+      }
+    }
+
+    if (CurrentActiveChat.communityId === c.id) {
+      const closed = [...document.querySelectorAll(".channel-group.closed")].map(g => g.id);
+
+      CurrentActiveChat.communityName = c.name;
+      setActiveCommunityMedia(c);
+      updateCurrentCommunityLabel(c.name);
+      updateActiveCommunitySidebar(c);
+      renderCommunitySidebar(c);
+
+      closed.forEach(id => {
+        document.getElementById(id)?.classList.add("closed");
+        document.querySelector(`.section-header[data-category-uuid="${id.replace("section-", "")}"]`)
+          ?.classList.add("active");
+      });
+
+      if (CurrentActiveChat.channelUuid) {
+        document.querySelector(`.channel[data-channel-uuid="${CurrentActiveChat.channelUuid}"]`)
+          ?.classList.add("active");
+      }
+
+      if (roleChanged) {
+        applyAdminOnlyUI(c.id);
+        applyCommunityTicketUI(c.id);
+        applyCommunityLockUI(c.id);
+      }
+    }
+  }
+
+  queueBadges();
 }
+
 
 window.addEventListener("socket:resync", refetchAllChats);
 
@@ -37820,7 +37955,6 @@ async function submitQuiz() {
 }
 
 onSocketReady((socket) => {
-  console.log("[quiz] listening for quiz_changed");
 
   socket.on("quiz_changed", (data) => {
     console.log("[quiz_changed] received", data);
@@ -39348,6 +39482,10 @@ document
 .crop-cancel { background: var(--bg-surface); }
 .crop-save { background: #4284f4; }
 .crop-save:disabled { opacity: 0.6; }
+
+.menu-item-msg.forward {
+  display: none !important;
+}
 </style>
 
 </body>

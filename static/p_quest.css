@@ -1902,7 +1902,7 @@ background-color: var(--bg-app);
 
 
 .quest-complete{
-  height: calc(100dvh - 86px - var(--join-banner-height));          
+  height: calc(100dvh - 94px - var(--join-banner-height));          
  
 }
 

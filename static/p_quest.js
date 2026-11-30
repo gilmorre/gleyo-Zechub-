@@ -1,6 +1,9 @@
 (function () {
 let controller = null;
 let __CHV_HOOK_BOUND__ = false;
+window.__IN_POPSTATE__ = false;
+
+
 function hookCoinHolderVoteTasksOnce(){
   if (__CHV_HOOK_BOUND__) return;
   __CHV_HOOK_BOUND__ = true;
@@ -206,7 +209,7 @@ async function copyInviteLink(btn) {
 }
 
 function updateURL(mode){
-
+  if (window.__IN_POPSTATE__) return; 
   const slug = communitySlug;
   const path = window.location.pathname.replace(/\/+$/, "");
 
@@ -252,10 +255,58 @@ function restoreScrollPosition(mode){
 
 
 
-window.addEventListener("popstate", (e)=>{
-  const mode = detectSprintMode();
-  window.__SPRINT_MODE__ = mode;
-  setSprintModeUI(mode);
+function parseQuestRoute(){
+  const path = window.location.pathname.replace(/\/+$/, "");
+  const m = path.match(new RegExp(`^/${communitySlug}/quest/([^/]+)/([^/]+)$`));
+  return m ? { questUUID: m[1], subUUID: m[2] } : null;
+}
+
+function modeFromPath(){
+  const path = window.location.pathname.replace(/\/+$/, "");
+  return path.endsWith("/quest/sprint") ? "sprint" : "all";
+}
+
+
+window.addEventListener("popstate", async () => {
+  console.log("[popstate] fired →", location.pathname);
+  window.__IN_POPSTATE__ = true;
+  try {
+    const route = parseQuestRoute();
+    console.log("[popstate] route:", route, "slug:", communitySlug);
+
+    if (route) {
+      const { questUUID, subUUID } = route;
+
+      const box =
+        getScopeBoxes().find(b =>
+          b.dataset.quest === questUUID && b.dataset.subquest === subUUID
+        ) ||
+        document.querySelector(
+          `.preview-box[data-quest="${questUUID}"][data-subquest="${subUUID}"]`
+        );
+
+      console.log("[popstate] box:", box, "| fetchLock:", window.__FETCH_LOCK__, "| active:", window.__ACTIVE_SUBQUEST__);
+
+      if (!box) return;
+
+      // force through the guards that can silently swallow the call
+      window.__FETCH_LOCK__ = false;
+      window.__ACTIVE_SUBQUEST__ = null;
+
+      await routeToSubquest(box);
+      console.log("[popstate] routeToSubquest done");
+      scrollToSubquestByUUID(subUUID);
+      return;
+    }
+
+    closeQuestPanel();
+    const mode = modeFromPath();
+    if (mode !== window.__SPRINT_MODE__) setSprintModeUI(mode);
+  } catch (err) {
+    console.error("[popstate] error:", err);
+  } finally {
+    window.__IN_POPSTATE__ = false;
+  }
 });
 
 function handleSprintEmptyState(){
@@ -357,7 +408,6 @@ function applySprintFilter(mode){
   handleSprintEmptyState();
   updateURL(mode); 
 
-  // ✅ RESTORE SCROLL FOR NEW MODE
   syncMobileModuleActive();
 
   restoreScrollPosition(mode);
@@ -1160,6 +1210,7 @@ function rerenderSubquestBoxes(questUUID, subUUID){
   });
 
   syncArrowButtons();
+  syncNextQuestButton();   
 }
 
 function updateQuestProgressAfterClaim() {
@@ -3271,31 +3322,8 @@ function renderQuestComplete(data){
 <div class="quest-content">
 
   <!-- ================= BACK HEADER ================= -->
-  <div class="backto-main-quest-sec">
-    <div class="init-things">
-      
-      <button class="init-back-btn-q"
-              onclick="gobacktoquest(event)"
-              style="font-size:14px;display:flex;align-items:center;gap:4px; cursor: pointer;">
-        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="14" height="14">
-          <polyline
-            points="328 112 184 256 328 400"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="48"
-          />
-        </svg>
-        Back
-      </button>  
+  ${renderBackHeader()}
 
-      <div class="module-section-back" id="mobile-module-strip"></div>
-
-    </div>
-  </div>
-
-  <!-- ================= MAIN CONTENT ================= -->
   <div class="render-content-init">
 
     <!-- Title -->
@@ -3579,7 +3607,7 @@ function bindShowInviteDelegate(){
     removeClaimLimitModal();
 
     const overlay = createInviteOverlay(communitySlug, taskId);
-    initInviteModal(overlay);   // no longer re-binds the document listener
+    initInviteModal(overlay);    
 
     overlay.style.display = "flex";
   });
@@ -3615,81 +3643,63 @@ function initInviteModal(overlay){
     if(tab) tab.classList.add("invite-active");
   }
 
-  /* Tabs */
   inviteTabs.forEach(tab=>{
     tab.addEventListener("click", ()=>{
       loadInviterContent(tab.dataset.url, tab);
     });
   });
 
-  /* Close */
   closeBtn.addEventListener("click", ()=>{
     destroyInviteOverlay();
   });
 
-  /* Click outside */
   overlay.addEventListener("click",(e)=>{
     if(e.target === overlay){
       destroyInviteOverlay();
     }
   });
 
-  // 🔥 REMOVED — the .show-invite document listener that used to live here
-
-  // load default tab
   const defaultUrl = inviteTabs[0].dataset.url;
   loadInviterContent(defaultUrl, inviteTabs[0]);
 }
 
-window.gobacktoquest=gobacktoquest
-function gobacktoquest(e){
-  if(e){
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
+function closeQuestPanel(){
   const container = document.querySelector(".quest-complete");
   const layout    = document.querySelector(".layout-root");
 
-  /* 🔥 Destroy modals / overlays */
   destroyInviteOverlay();
-    removeClaimLimitModal();
+  removeClaimLimitModal();
 
-
-  /* 🔥 Clear active state */
   document.querySelectorAll(".preview-box.active")
     .forEach(b => b.classList.remove("active"));
 
-  if(container){
+  if (container){
     container.classList.add("quest-hidden");
     container.innerHTML = "";
   }
+  if (layout) layout.classList.remove("quest-open");
 
-  /* 🔥 Restore layout */
-  if(layout){
-    layout.classList.remove("quest-open");
-  }
-
-  /* 🔥 Reset global state */
   window.__ACTIVE_SUBQUEST__ = null;
   window.__UI_STATE__ = {};
   window.__FETCH_LOCK__ = false;
 
-  /* 🔥 Reset URL */
-  history.pushState({}, "", `/${communitySlug}/quest`);
-
-
-
-  /* 🔥 Re-init preview systems */
   initResponsivePreviewGrid();
   initPreviewKeyboardNav();
   initArrowNavigation();
+}
 
-  /* 🔥 Scroll back */
-  const grid = document.querySelector(".preview-grid, .preview-container, .preview-root");
-  if(grid){
-    grid.scrollIntoView({ behavior: "smooth", block: "start" });
+window.gobacktoquest = gobacktoquest;
+function gobacktoquest(e){
+  if (e){
+    e.preventDefault();
+    e.stopPropagation();
   }
+
+  closeQuestPanel();
+  history.pushState({}, "", `/${communitySlug}/quest`);
+
+  const grid = document.querySelector(".preview-grid, .preview-container, .preview-root");
+  if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 
@@ -5243,12 +5253,9 @@ else if (task.type === "p.o.h") {
         </div>
 
         <!-- CTA -->
-        <a href="${task.config?.link || "#"}"
-           target="_blank"
-           rel="noopener noreferrer"
-           class="cta-quest poh-btn" >
+        <button type="button" class="cta-quest poh-btn">
           Claim Verification
-        </a>
+        </button>
 
         <!-- Error / status -->
         <p class="prove-self" style="display:none;">
@@ -5560,68 +5567,38 @@ function initPreviewBoxRouting(){
 
 }
 
-window.goToNextQuest = goToNextQuest
+window.goToNextQuest = goToNextQuest;
 
 function goToNextQuest(){
+  const boxes = getScopeBoxes();
+  if (!boxes.length) return;
 
-  /* 🔥 DOM order source */
-  const allBoxes = [...document.querySelectorAll(".preview-box")];
-  if (!allBoxes.length) return;
+  const active = window.__ACTIVE_SUBQUEST__;
+  let cur = active
+    ? boxes.findIndex(b =>
+        b.dataset.quest === active.questUUID &&
+        b.dataset.subquest === active.subUUID)
+    : -1;
+  if (cur === -1) cur = boxes.findIndex(b => b.classList.contains("active"));
 
-  /* 🔥 navigable filter */
-  const isFree = (box) => {
-    if (box.classList.contains("hidden")) return false;
-    if (box.closest(".module-hidden")) return false;
-    if (box.classList.contains("locked")) return false;
-    if (box.classList.contains("completed")) return false;
-    if (box.classList.contains("pending")) return false;
-    if (box.classList.contains("try-again")) return false;
-    return true;
-  };
+  const ordered = [
+    ...boxes.slice(cur + 1),
+    ...boxes.slice(0, Math.max(cur, 0))
+  ];
 
-  /* 🔥 find current active index */
-  let currentIndex = -1;
-
-  // 1) route state first
-  if (window.__ACTIVE_SUBQUEST__) {
-    const { questUUID, subUUID } = window.__ACTIVE_SUBQUEST__;
-    currentIndex = allBoxes.findIndex(b =>
-      b.dataset.quest === questUUID &&
-      b.dataset.subquest === subUUID
-    );
-  }
-
-  // 2) fallback → .active class
-  if (currentIndex === -1) {
-    currentIndex = allBoxes.findIndex(b => b.classList.contains("active"));
-  }
-
-  // 3) no active at all → go first free
-  if (currentIndex === -1) {
-    const firstFree = allBoxes.find(isFree);
-    if (firstFree) activatePreviewBox(firstFree);
-    return;
-  }
-
-  /* 🔁 scan forward */
-  for (let i = currentIndex + 1; i < allBoxes.length; i++) {
-    if (isFree(allBoxes[i])) {
-      activatePreviewBox(allBoxes[i]);
-      return;
-    }
-  }
-
-  /* 🔁 wrap to top */
-  for (let i = 0; i < currentIndex; i++) {
-    if (isFree(allBoxes[i])) {
-      activatePreviewBox(allBoxes[i]);
-      return;
-    }
-  }
-
-  // ❌ nothing free → do nothing
+  const target = ordered.find(isNavigableBox);
+  if (target) activatePreviewBox(target);
 }
 
+
+function syncNextQuestButton(){
+  const activeBox = document.querySelector(".preview-box.active");
+  const show = hasNextPlayableQuest(activeBox);
+
+  document
+    .querySelectorAll(".quest-complete [data-next-quest], .quest-complete .next-quest-btn, .quest-complete .next-quest")
+    .forEach(btn => { btn.style.display = show ? "" : "none"; });
+}
 
 
 
@@ -5743,23 +5720,11 @@ function parseUtc(dateString) {
 
 
 function hasNextPlayableQuest(currentBox){
-  const boxes = [...document.querySelectorAll(".preview-box")];
-  const index = boxes.indexOf(currentBox);
-  if(index === -1) return false;
-  const nextBoxes = boxes.slice(index + 1);
+  const boxes = getScopeBoxes();  
+  const idOf = b => b.dataset.quest + ":" + b.dataset.subquest;
+  const curId = currentBox ? idOf(currentBox) : null;
 
-  return nextBoxes.some(box => {
-    if(
-      box.classList.contains("locked") ||
-      box.classList.contains("completed") ||
-      box.classList.contains("pending") ||
-      box.classList.contains("review") ||
-      box.classList.contains("try-again")
-    ){
-      return false;
-    }
-    return true; 
-  });
+  return boxes.some(b => idOf(b) !== curId && isNavigableBox(b));
 }
 
 
@@ -5835,7 +5800,26 @@ function createQuestCompleteSkeleton(container) {
   container.appendChild(skeleton);
 }
 
-
+function renderBackHeader() {
+  return `
+    <div class="backto-main-quest-sec">
+      <div class="init-things">
+        <button class="init-back-btn-q"
+                onclick="gobacktoquest(event)"
+                style="font-size:14px;display:flex;align-items:center;gap:4px; cursor: pointer;">
+          <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" width="14" height="14">
+            <polyline points="328 112 184 256 328 400"
+                      fill="none" stroke="currentColor"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="48"/>
+          </svg>
+          Back
+        </button>
+        <div class="module-section-back" id="mobile-module-strip"></div>
+      </div>
+    </div>
+  `;
+}
 
 async function routeToSubquest(box){
   if (!box) return;
@@ -5908,6 +5892,7 @@ async function routeToSubquest(box){
     }
 
     container.innerHTML = stateUI;
+    syncNextQuestButton();
 
     const scrollTargetState =
       document.querySelector(".quest-complete.quest-content") ||
@@ -5915,7 +5900,10 @@ async function routeToSubquest(box){
     if (scrollTargetState) scrollTargetState.scrollTop = 0;
 
     window.__ACTIVE_SUBQUEST__ = { questUUID, subUUID };
-
+    container.innerHTML = `<div class="quest-content">${renderBackHeader()}${stateUI}</div>`;
+    renderMobileModuleStrip();
+    syncMobileModuleActive();
+    syncNextQuestButton();
     syncArrowButtons();
     initPreviewKeyboardNav();
     initArrowNavigation();
@@ -5973,7 +5961,7 @@ async function routeToSubquest(box){
     window.__ACTIVE_SUBQUEST__ = { questUUID, subUUID };
     window.__UI_STATE__ = data.ui_state || {};
 
-    renderMobileModuleStrip();
+    renderMobileModuleStrip(); 
     syncMobileModuleActive();
     syncArrowButtons();
     initPreviewKeyboardNav();
@@ -6031,6 +6019,7 @@ function updateActivePreviewBoxState(state, options = {}) {
   }
 
   syncArrowButtons();
+  syncNextQuestButton();
 }
 
 
@@ -6070,11 +6059,11 @@ window.launchConfetti = function () {
 
   const floatDefaults = {
     spread: 140,
-    ticks: 1200,          // 🔥 very long life
-    gravity: 0.02,        // 🔥 near zero gravity
-    decay: 0.995,         // 🔥 almost no decay
-    startVelocity: 0.6,   // 🔥 ultra slow start
-    scalar: 0.3,          // fine particles
+    ticks: 1200,          
+    gravity: 0.02,       
+    decay: 0.995,        
+    startVelocity: 0.6,   
+    scalar: 0.3,           
     shapes: ["circle"],
     colors
   };
@@ -6596,18 +6585,18 @@ async function handleClaim(subquestId, claimBtn){
       }
 
 
-      // ✅ SUCCESS
       if (data.success) {
         window.clearQuestTaskState?.();
         window.updateXpUI(communityId);
-        setQuestState("completed", {
-          text: isCoinHolderVote ? "Vote casted" : "Quest Completed"
-        });
         updateActivePreviewBoxState("completed");
         updateQuestProgressAfterClaim();
         onQuestCompletedUnlock();
+        setQuestState("completed", {
+          text: isCoinHolderVote ? "Vote casted" : "Quest Completed"
+        });
+        syncNextQuestButton();
         disableClaimButton();
-        return; 
+        return;
       }
 
 

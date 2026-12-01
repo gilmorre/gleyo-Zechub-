@@ -14425,34 +14425,48 @@ def build_latest_activity(community_id, limit=4):
         })
 
 
-    # ================= LEVEL UPS (FROM XP LOGS) =================
     xp_rows = (
         db.session.query(UserXP)
-        .join(UserXP.user)
-        .order_by(UserXP.created_at.desc())
-        .limit(40)
+        .join(SubquestCompletion, UserXP.completion_id == SubquestCompletion.id)
+        .join(Subquest, Subquest.id == SubquestCompletion.subquest_id)
+        .join(Quest, Quest.id == Subquest.quest_id)
+        .join(
+            CommunityUserRole,
+            and_(
+                CommunityUserRole.user_id == UserXP.user_id,
+                CommunityUserRole.community_id == community_id
+            )
+        )
+        .filter(
+            Quest.community_id == community_id,
+            CommunityUserRole.banned == False
+        )
+        .order_by(UserXP.created_at.asc(), UserXP.id.asc())
         .all()
     )
 
-    seen = set()
+    running_xp = {}
+    level_events = []
 
     for xp in xp_rows:
+        before = running_xp.get(xp.user_id, 0)
+        gained = (xp.amount or 0) + (xp.bonus_xp_reward or 0)
+        after = before + gained
+        running_xp[xp.user_id] = after
 
-        key = (xp.user_id, xp.created_at)
-        if key in seen:
-            continue
+        old_level = get_level(before)["level"]
+        new_level = get_level(after)["level"]
 
-        seen.add(key)
+        # only real level-ups, and never "Level 0"
+        if new_level > old_level and new_level >= 1:
+            level_events.append({
+                "type": "level",
+                "user": xp.user.username,
+                "label": f"reached Level {new_level}",
+                "time": xp.created_at
+            })
 
-        total_xp = get_total_xp(xp.user_id, community_id)
-        level_info = get_level(total_xp)
-
-        activities.append({
-            "type": "level",
-            "user": xp.user.username,
-            "label": f"reached Level {level_info['level']}",
-            "time": xp.created_at
-        })
+    activities.extend(level_events[-10:])
 
 
     # ================= MERGE + SORT =================
@@ -14468,62 +14482,57 @@ def build_latest_activity(community_id, limit=4):
 
     
 
+
 def build_user_locations(community_id, limit=4):
 
+    latest = (
+        db.session.query(
+            UserSession.user_id.label("user_id"),
+            func.max(UserSession.last_seen).label("max_seen")
+        )
+        .filter(UserSession.location != None)
+        .group_by(UserSession.user_id)
+        .subquery()
+    )
+
     rows = (
-        db.session.query(UserSession.location)
-        .join(Users, Users.id == UserSession.user_id)
-        .join(CommunityUserRole, CommunityUserRole.user_id == Users.id)
+        db.session.query(UserSession.user_id, UserSession.location)
+        .join(latest, and_(
+            UserSession.user_id == latest.c.user_id,
+            UserSession.last_seen == latest.c.max_seen
+        ))
+        .join(CommunityUserRole, CommunityUserRole.user_id == UserSession.user_id)
         .filter(
             CommunityUserRole.community_id == community_id,
+            CommunityUserRole.banned == False,
             UserSession.location != None
         )
         .all()
     )
 
-    countries = []
+    # one country per user
+    user_country = {}
+    for user_id, loc in rows:
+        if loc:
+            user_country[user_id] = loc.split(",")[-1].strip()
 
-    for (loc,) in rows:
-
-        if not loc:
-            continue
-
-        # "Lagos, Nigeria" → "Nigeria"
-        parts = loc.split(",")
-        country = parts[-1].strip()
-
-        countries.append(country)
-
+    countries = list(user_country.values())
     if not countries:
         return []
 
     total = len(countries)
+    most_common = Counter(countries).most_common()
 
-    counter = Counter(countries)
-    most_common = counter.most_common()
+    result = [
+        {"name": c, "percent": round((n / total) * 100)}
+        for c, n in most_common[:limit]
+    ]
 
-    result = []
-
-    # top N
-    for country, count in most_common[:limit]:
-        pct = round((count / total) * 100)
-        result.append({
-            "name": country,
-            "percent": pct
-        })
-
-    # others
     if len(most_common) > limit:
-        others_count = sum(c for _, c in most_common[limit:])
-        pct = round((others_count / total) * 100)
-
-        result.append({
-            "name": "Others",
-            "percent": pct
-        })
+        others = sum(n for _, n in most_common[limit:])
+        result.append({"name": "Others", "percent": round((others / total) * 100)})
 
     return result
-
 
 
 
@@ -14939,7 +14948,7 @@ def community_analytics(community_slug):
         joined = u.joined_at
 
         is_recent_join = joined and joined >= now_time - timedelta(days=NEW_DAYS)
-        is_recent_active = last_seen and last_seen >= now_time - timedelta(days=ACTIVE_DAYS)
+        is_recent_active = u.id in active_users_ids
 
         if u.banned:
             status = "banned"

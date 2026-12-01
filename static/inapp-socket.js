@@ -504,8 +504,6 @@
 
       if (modal._closing) return;
 
-      // User is in another tab / app is in background:
-      // don't start counting, wait until they come back.
       if (document.visibilityState !== "visible") return;
 
       modal._autoCloseTimeout = setTimeout(() => {
@@ -519,28 +517,22 @@
       if (modal._closing) return;
 
       if (document.visibilityState === "visible") {
-        // They just came back: refresh the "time ago" label and
-        // start a fresh 7s so they actually get to see the popup.
         updateTime();
         startAutoClose();
       } else {
-        // They left: stop the clock, restart from 0 when they return.
         clearAutoClose();
       }
     }
 
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    // Called by animateModalOut so nothing keeps running after the modal is gone
     modal._cleanup = () => {
       clearAutoClose();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
 
-    // Starts now if the page is visible, otherwise waits for visibilitychange
     startAutoClose();
 
-    /* ---------- SLIDE IN ---------- */
 
     requestAnimationFrame(() => {
       modal.style.opacity = "1";
@@ -598,7 +590,6 @@
           isSwiping = true;
           didMove = false;
 
-          // Pause the timer while the finger is on the popup
           clearAutoClose();
 
           modal.style.transition = "none";
@@ -942,7 +933,321 @@
     document.head.appendChild(link);
   }
   ensureFontLoaded();
+  /* ================= SKILLS PROMPT ================= */
 
+  /* ================= SKILLS PROMPT ================= */
+
+  function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) return meta.content;
+    const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function skillsPromptHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCsrfToken(),
+      "X-Requested-With": "XMLHttpRequest",
+    };
+  }
+
+  async function maybeShowSkillsPrompt() {
+    try {
+      // Nothing stored in the browser. The server decides every time.
+      if (document.getElementById("skills-prompt-modal")) return;
+
+      const res = await fetch("/skills/prompt-status", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: skillsPromptHeaders(),
+      });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      if (!data || data.type !== "skills_prompt" || !data.show) return;
+
+      if (document.getElementById("skills-prompt-modal")) return;
+      showSkillsPromptModal(data);
+    } catch (err) {
+      console.error("Skills prompt check failed:", err);
+    }
+  }
+
+  async function dismissSkillsPromptForever() {
+    try {
+      const res = await fetch("/skills/prompt-dismiss", {
+        method: "POST",
+        credentials: "include",
+        headers: skillsPromptHeaders(),
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        console.error("Skills dismiss failed:", res.status, await res.text());
+      }
+    } catch (err) {
+      console.error("Skills prompt dismiss failed:", err);
+    }
+  }
+
+  function showSkillsPromptModal(data) {
+    ensureEdgeStyles();
+
+    const options = Array.isArray(data.options) ? data.options : [];
+    const maxSkills = Number(data.max_skills) || 5;
+    const selected = new Set();
+    let saving = false;
+
+    const overlay = document.createElement("div");
+    overlay.id = "skills-prompt-modal";
+    Object.assign(overlay.style, {
+      position: "fixed",
+      inset: "0",
+      background: "rgba(0,0,0,.55)",
+      backdropFilter: "blur(4px)",
+      webkitBackdropFilter: "blur(4px)",
+      zIndex: "999998",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "16px",
+      opacity: "0",
+      transition: "opacity .3s ease",
+      fontFamily: "'DM Sans', -apple-system, system-ui, sans-serif",
+    });
+
+    const card = document.createElement("div");
+    card.className = "gl-edge";
+    Object.assign(card.style, {
+      position: "relative",
+      width: "100%",
+      maxWidth: "420px",
+      maxHeight: "90vh",
+      display: "flex",
+      flexDirection: "column",
+      borderRadius: "24px",
+      background: "#26273caf",
+      color: "#e5e7eb",
+      padding: "24px 20px 18px",
+      boxShadow: "0 18px 40px rgba(0,0,0,.45)",
+      transform: "translateY(12px) scale(.98)",
+      transition: "transform .3s cubic-bezier(.2,.8,.2,1)",
+    });
+
+    const chipsHtml = options
+      .map(
+        (o) => `
+        <button type="button" class="skills-chip" data-slug="${escapeHtml(o.slug)}" style="
+          padding:8px 14px; border-radius:999px; cursor:pointer;
+          border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+          color:#e5e7eb; font-size:13.5px; font-family:inherit;
+          transition:background .15s, border-color .15s, opacity .15s;">
+          ${escapeHtml(o.label)}
+        </button>`
+      )
+      .join("");
+
+    card.innerHTML = `
+      <style>
+        .skills-notify-label {
+          display:flex; align-items:center; gap:10px;
+          font-size:13.5px; line-height:1.35;
+          margin-bottom:10px; padding:11px 14px;
+          cursor:pointer; border-radius:20px;
+          background:rgba(255,255,255,.07);
+          border:1px solid rgba(255,255,255,.1);
+          transition:background .2s, border-color .2s;
+        }
+        .skills-notify-label:hover {
+          background:rgba(255,255,255,.1);
+        }
+        .skills-notify-label:has(input:checked) {
+          background:rgba(124,111,255,.18);
+          border-color:rgba(124,111,255,.45);
+        }
+        .skills-notify-check {
+          -webkit-appearance:none;
+          appearance:none;
+          flex-shrink:0;
+          width:20px; height:20px; margin:0;
+          border-radius:7px;
+          border:1.5px solid rgba(255,255,255,.35);
+          background:rgba(255,255,255,.06) center/14px 14px no-repeat;
+          cursor:pointer;
+          transition:background-color .18s, border-color .18s, transform .12s, box-shadow .18s;
+        }
+        .skills-notify-check:hover {
+          border-color:#7c6fff;
+        }
+        .skills-notify-check:active {
+          transform:scale(.9);
+        }
+        .skills-notify-check:checked {
+          background-color:#7c6fff;
+          border-color:#7c6fff;
+          background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
+        .skills-notify-check:focus-visible {
+          outline:none;
+          box-shadow:0 0 0 3px rgba(124,111,255,.4);
+        }
+      </style>
+
+      <button id="skills-prompt-x" aria-label="Close" style="
+        position:absolute; top:10px; right:10px; width:26px; height:26px;
+        border-radius:50%; border:none; background:rgba(255,255,255,.08);
+        color:#fff; cursor:pointer; font-size:14px;">✕</button>
+
+      <div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:700;
+                  margin-bottom:6px; padding-right:30px;">
+        What are you good at?
+      </div>
+      <div style="font-size:14px; opacity:.8; line-height:1.45; margin-bottom:14px;">
+        Pick up to ${maxSkills} skills so we can match you with the right
+        opportunities and people on Gleyo.
+      </div>
+
+      <div style="overflow-y:auto; min-height:0; margin-bottom:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">${chipsHtml}</div>
+      </div>
+
+      <label class="skills-notify-label">
+        <input type="checkbox" id="skills-prompt-notify" class="skills-notify-check">
+        Notify me about opportunities that match my skills
+      </label>
+
+      <div id="skills-prompt-error" style="color:#ff8a8a; font-size:13px;
+           margin-bottom:6px; display:none;"></div>
+
+      <button id="skills-prompt-save" disabled style="
+        width:100%; padding:12px; border:none; border-radius:20px;
+        background:#7c6fff; color:#fff; font-size:15px; font-family:inherit;
+        cursor:pointer; margin-bottom:6px; opacity:.5; transition:opacity .2s;">
+        Pick at least 1 skill
+      </button>
+
+      <button id="skills-prompt-cancel" style="
+        width:100%; padding:10px; border:none; border-radius:20px;
+        background:transparent; color:#e5e7eb; opacity:.7;
+        font-size:14px; font-family:inherit; cursor:pointer;">Cancel</button>
+    `;
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    requestAnimationFrame(() => {
+      overlay.style.opacity = "1";
+      card.style.transform = "translateY(0) scale(1)";
+    });
+
+    const saveBtn = card.querySelector("#skills-prompt-save");
+    const errEl = card.querySelector("#skills-prompt-error");
+    const notifyEl = card.querySelector("#skills-prompt-notify");
+    const chips = Array.from(card.querySelectorAll(".skills-chip"));
+
+    function showError(msg) {
+      errEl.textContent = msg;
+      errEl.style.display = msg ? "block" : "none";
+    }
+
+    function refresh() {
+      const n = selected.size;
+      const full = n >= maxSkills;
+
+      chips.forEach((chip) => {
+        const on = selected.has(chip.dataset.slug);
+        chip.style.background = on ? "#7c6fff" : "rgba(255,255,255,.06)";
+        chip.style.borderColor = on ? "#7c6fff" : "rgba(255,255,255,.18)";
+        chip.style.color = on ? "#fff" : "#e5e7eb";
+        chip.style.opacity = !on && full ? ".4" : "1";
+      });
+
+      if (saving) return;
+      saveBtn.disabled = n === 0;
+      saveBtn.style.opacity = n === 0 ? ".5" : "1";
+      saveBtn.textContent =
+        n === 0 ? "Pick at least 1 skill" : `Save skills (${n}/${maxSkills})`;
+    }
+
+    chips.forEach((chip) => {
+      chip.onclick = () => {
+        if (saving) return;
+        const slug = chip.dataset.slug;
+        showError("");
+
+        if (selected.has(slug)) {
+          selected.delete(slug);
+        } else {
+          if (selected.size >= maxSkills) {
+            showError(`You can pick up to ${maxSkills} skills.`);
+            return;
+          }
+          selected.add(slug);
+        }
+        refresh();
+      };
+    });
+
+    function close() {
+      overlay.style.opacity = "0";
+      setTimeout(() => overlay.remove(), 300);
+    }
+
+    function cancelForever() {
+      if (saving) return;
+      dismissSkillsPromptForever();
+      close();
+    }
+
+    card.querySelector("#skills-prompt-cancel").onclick = cancelForever;
+    card.querySelector("#skills-prompt-x").onclick = cancelForever;
+
+    saveBtn.onclick = async () => {
+      if (saving || selected.size === 0) return;
+
+      saving = true;
+      showError("");
+      saveBtn.disabled = true;
+      saveBtn.style.opacity = ".7";
+      saveBtn.textContent = "Saving...";
+
+      try {
+        const res = await fetch("/skills", {
+          method: "POST",
+          credentials: "include",
+          headers: skillsPromptHeaders(),
+          body: JSON.stringify({
+            skills: Array.from(selected),
+            notify: notifyEl.checked,
+          }),
+        });
+
+        let body = null;
+        try {
+          body = await res.json();
+        } catch (_) {}
+
+        if (!res.ok || !body || !body.ok) {
+          throw new Error((body && body.error) || "Could not save. Please try again.");
+        }
+
+        saveBtn.textContent = "Saved ✓";
+        window.dispatchEvent(
+          new CustomEvent("skills:saved", { detail: { skills: body.skills } })
+        );
+        setTimeout(close, 700);
+      } catch (err) {
+        saving = false;
+        showError(err.message || "Could not save. Please try again.");
+        refresh();
+      }
+    };
+
+    refresh();
+  }
+
+  window.maybeShowSkillsPrompt = maybeShowSkillsPrompt;
   window.getCommunitySlug = getCommunitySlug;
   window.isPreviewCommunity = isPreviewCommunity;
   window.openFromNotification = openFromNotification;
@@ -954,5 +1259,6 @@
 
   window.addEventListener("load", () => {
     initPushSystem();
+    setTimeout(maybeShowSkillsPrompt, 2500);
   });
 })();

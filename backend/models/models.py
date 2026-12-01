@@ -221,6 +221,21 @@ class UserSkill(db.Model):
     def __repr__(self):
         return f"<UserSkill {self.user_id}:{self.skill}>"
 
+class SkillPromptDismissal(db.Model):
+    __tablename__ = 'skill_prompt_dismissals'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+    dismissed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<SkillPromptDismissal {self.user_id}>"
     
 class UserBalance(db.Model):
     __tablename__ = "user_balances"

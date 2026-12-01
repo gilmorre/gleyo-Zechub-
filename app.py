@@ -229,7 +229,7 @@ from backend.utils.zec_worker import start_zec_worker, enqueue_zec_withdrawal
 # ─────────────────────────────────────────────────────────────
 # INTERNAL — MODELS
 # ─────────────────────────────────────────────────────────────
-from backend.models.models import Users, UserTwoFactor, PasswordResetToken, UserTransaction, UserBalance, UserSkill
+from backend.models.models import Users, UserTwoFactor, PasswordResetToken, UserTransaction, UserBalance, UserSkill, SkillPromptDismissal
 from backend.communities.community_models import (
     Community, CommunityInteractionSettings, AIConversation, SendClaim,
     CommunityClaimUsage, CommunityWallet, CommunityWalletTransaction,
@@ -8884,7 +8884,7 @@ def inject_global_socket(response):
         and "text/html" in response.content_type.lower()
         and current_user.is_authenticated   
     ):
-        script_tag = '<script src="/static/inapp-socket.js" defer></script>'
+        script_tag = '<script src="/static/inapp-socket.js?v=1" defer></script>'
         html = response.get_data(as_text=True)
 
         if "</body>" in html:
@@ -17601,6 +17601,22 @@ def view_quiz_report(community_slug, report_slug):
             done_ms_sum += ms
             user_done_ms.setdefault(user_id, []).append(ms)
 
+    # how many people picked each option, per question
+    pick_rows = (
+        db.session.query(
+            QuizAnswer.question_id,
+            QuizAnswer.selected_index,
+            func.count(QuizAnswer.id),
+        )
+        .join(Quiz, Quiz.id == QuizAnswer.quiz_id)
+        .filter(*window)
+        .group_by(QuizAnswer.question_id, QuizAnswer.selected_index)
+        .all()
+    )
+    picks = {}   # question_id -> {option_index: count}
+    for qid, idx, n in pick_rows:
+        picks.setdefault(qid, {})[idx] = n
+
     quiz_rows = []
     for q in quizzes:
         st = quiz_stats[q.id]
@@ -17611,6 +17627,22 @@ def view_quiz_report(community_slug, report_slug):
             "completion": _pct(st["completed"], st["joined"]),
             "accuracy": _pct(st["correct"], st["answers"]),
             "avg_time": _fmt_duration(st["done_ms"] / st["completed"]) if st["completed"] else "–",
+            "qs": [
+                {
+                    "text": qq.text,
+                    "answered": sum(picks.get(qq.id, {}).values()),
+                    "options": [
+                        {
+                            "letter": "ABCD"[i],
+                            "text": o,
+                            "correct": i == qq.correct_index,
+                            "picked": picks.get(qq.id, {}).get(i, 0),
+                        }
+                        for i, o in enumerate(qq.options) if o
+                    ],
+                }
+                for qq in q.questions
+            ],
         })
 
     correct = func.sum(case((QuizAnswer.is_correct.is_(True), 1), else_=0))
@@ -37103,6 +37135,37 @@ class SendClaimAdmin(BaseAdmin):
         "created_at": "Created At",
     }
 
+class SkillPromptDismissalAdmin(BaseAdmin):
+    """
+    Users who pressed Cancel on the skills popup.
+    Deleting a row makes that user get the popup again
+    (as long as they still have no skills saved).
+    """
+
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "user_id",
+        "dismissed_at",
+    )
+
+    column_filters = (
+        "user_id",
+        "dismissed_at",
+    )
+
+    column_default_sort = ("dismissed_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "user_id": "User ID",
+        "dismissed_at": "Dismissed At",
+    }
+
 
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
@@ -37173,6 +37236,7 @@ admin.add_view(CommunityCategoryAdmin(CommunityCategory, db.session))
 admin.add_view(CommunityChannelAdmin(CommunityChannel, db.session))
 admin.add_view(ChannelAllowedRoleAdmin(ChannelAllowedRole, db.session))
 admin.add_view(CategoryAllowedRoleAdmin(CategoryAllowedRole, db.session))
+admin.add_view(SkillPromptDismissalAdmin(SkillPromptDismissal, db.session))
 admin.add_view(CommunityTicketSettingsAdmin(CommunityTicketSettings, db.session))
 admin.add_view(SendClaimAdmin(SendClaim, db.session))
 admin.add_view(CommunityMessageAdmin(CommunityMessage, db.session))
@@ -37313,4 +37377,4 @@ if __name__ == "__main__":
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     restore_quiz_jobs()
 
-    socketio.run(app, host="0.0.0.0", port=8000)
+    socketio.run(app, host="0.0.0.0", port=8000, debug=True)

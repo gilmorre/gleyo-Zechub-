@@ -1,13 +1,4 @@
-<!doctype html>
-{#- same colours as the community settings page -#}
-{%- set colors = ['#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9', '#92A8D1',
-                  '#955251', '#B565A7', '#009B77', '#DD4124', '#45B8AC'] -%}
-{%- set bg_color = colors[community.id % colors|length] -%}
-{%- set r = bg_color[1:3]|int(base=16) -%}
-{%- set g = bg_color[3:5]|int(base=16) -%}
-{%- set b = bg_color[5:7]|int(base=16) -%}
-{%- set step = -60 if (r * 0.299 + g * 0.587 + b * 0.114) > 160 else 60 -%}
-{%- set text_color = "#%02x%02x%02x"|format([0, [255, r + step]|min]|max, [0, [255, g + step]|min]|max, [0, [255, b + step]|min]|max) %}
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -344,6 +335,62 @@
       color: var(--text-muted);
     }
 
+    /* ---------- See questions ---------- */
+    .qs { grid-column: 1 / -1; }
+
+    .qs summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(99,102,241,.1);
+      color: var(--accent-color);
+      font-weight: 600;
+      font-size: 13px;
+      transition: background .2s ease;
+      user-select: none;
+    }
+    .qs summary::-webkit-details-marker { display: none; }
+    .qs summary:hover { background: rgba(99,102,241,.2); }
+    .qs .when-open { display: none; }
+    .qs[open] .when-open { display: inline; }
+    .qs[open] .when-closed { display: none; }
+
+    .qlist { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+
+    .q {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.04);
+    }
+    .q-count { font-size: 12px; color: var(--text-muted); }
+    .q-text { margin: 2px 0 10px; font: 600 15px/1.45 var(--body); overflow-wrap: anywhere; }
+
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .opt + .opt { margin-top: 4px; }
+    .opt .letter {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--border);
+      font-size: 12px; font-weight: 600;
+    }
+    .opt .otext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .opt .picks { flex-shrink: 0; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .opt.correct { background: rgba(34,197,94,.14); }
+    .opt.correct .letter { background: #22c55e; color: #08130c; }
+    .opt.correct .picks { color: #4ade80; }
+
     /* ---------- Action ---------- */
     .actions { margin-top: 32px; text-align: center; }
 
@@ -451,6 +498,32 @@
 
             {% if row.avg_time != "–" %}
               <div class="time">Average response time: {{ row.avg_time }}</div>
+            {% endif %}
+
+            {% if row.qs %}
+            <details class="qs">
+              <summary>
+                <span class="when-closed">See questions</span>
+                <span class="when-open">Hide questions</span>
+              </summary>
+
+              <div class="qlist">
+                {% for q in row.qs %}
+                <div class="q">
+                  <div class="q-count">Question {{ loop.index }} of {{ row.qs|length }}</div>
+                  <p class="q-text">{{ q.text }}</p>
+
+                  {% for o in q.options %}
+                  <div class="opt{{ ' correct' if o.correct else '' }}">
+                    <span class="letter">{{ o.letter }}</span>
+                    <span class="otext">{{ o.text }}{% if o.correct %} ✓{% endif %}</span>
+                    <span class="picks">{{ o.picked }} pick{{ "" if o.picked == 1 else "s" }}</span>
+                  </div>
+                  {% endfor %}
+                </div>
+                {% endfor %}
+              </div>
+            </details>
             {% endif %}
           </div>
           {% endfor %}

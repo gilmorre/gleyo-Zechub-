@@ -1,10 +1,11 @@
 from datetime import datetime
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.exc import IntegrityError
 
 from backend.utils.instance import db
-from backend.models.models import UserSkill
+from backend.models.models import UserSkill, SkillPromptDismissal
 
 skills_bp = Blueprint('skills', __name__)
 
@@ -54,18 +55,66 @@ def _render_skills(onboarding):
     )
 
 
-# Onboarding step (shown right after the passcode is set)
+ 
 @skills_bp.route('/skills', methods=['GET'])
 @login_required
 def skills_page():
     return _render_skills(onboarding=True)
 
 
-# Settings tab
+@skills_bp.route('/skills/prompt-status', methods=['GET'])
+def skills_prompt_status():
+    no = jsonify(show=False, type='none')
+    no.headers['Cache-Control'] = 'no-store'
+
+    if not current_user.is_authenticated:
+        return no
+
+    has_skill = db.session.query(UserSkill.id).filter_by(
+        user_id=current_user.id
+    ).first() is not None
+    if has_skill:
+        return no
+
+    dismissed = db.session.query(SkillPromptDismissal.id).filter_by(
+        user_id=current_user.id
+    ).first() is not None
+    if dismissed:
+        return no
+
+    resp = jsonify(
+        show=True,
+        type='skills_prompt',
+        options=[{'slug': s, 'label': l} for s, l in SKILL_OPTIONS],
+        max_skills=MAX_SKILLS,
+    )
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp 
+
+@skills_bp.route('/skills/prompt-dismiss', methods=['POST'])
+@login_required
+def skills_prompt_dismiss():
+    exists = db.session.query(SkillPromptDismissal.id).filter_by(
+        user_id=current_user.id
+    ).first()
+    if exists:
+        return jsonify(ok=True)
+
+    try:
+        db.session.add(SkillPromptDismissal(user_id=current_user.id))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()  # double-click / two tabs, already saved
+    except Exception:
+        db.session.rollback()
+        return jsonify(ok=False, error='Could not save.'), 500
+
+    return jsonify(ok=True)
+
 @skills_bp.route('/settings/skills', methods=['GET'])
 @login_required
 def account_settings_skills():
-    from app import load_account_settings_context  # imported here to avoid a circular import
+    from app import load_account_settings_context   
 
     ctx = load_account_settings_context()
     user = ctx["user"]

@@ -3,26 +3,27 @@
   @property --edge-lo { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.05); }
 
   #skillsRoot {
-    --check-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -10 110 135'%3E%3Cpath fill='%23fff' d='m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z'/%3E%3C/svg%3E");
-    --sk-text: #e5e7eb;
-    --sk-muted: #bbbfc7;
-    --sk-accent: #818cf8;
-    --sk-card: #232339;
-    --sk-card-hover: #2a2a44;
-    --sk-error: #ff5a6e;
-    --sk-success: #4ade80;
-    --edge-hi: rgba(255, 255, 255, 0.42);
-    --edge-lo: rgba(255, 255, 255, 0.05);
-    --edge-w: 1px;
+      --check-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -10 110 135'%3E%3Cpath fill='%23fff' d='m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z'/%3E%3C/svg%3E");
+      --sk-text: #e5e7eb;
+      --sk-muted: #bbbfc7;
+      --sk-accent: #818cf8;
+      --sk-card: #232339;
+      --sk-card-hover: #2a2a44;
+      --sk-error: #ff5a6e;
+      --sk-success: #4ade80;
+      --edge-hi: rgba(255, 255, 255, 0.42);
+      --edge-lo: rgba(255, 255, 255, 0.05);
+      --edge-w: 1px;
 
-    width: 100%;
-    max-width: 520px;
-    margin: 0 auto;
-    padding: 24px 0 40px;
-    text-align: center;
-    color: var(--sk-text);
-    font-family: 'DM Sans', sans-serif;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 0 40px;
+      text-align: center;
+      color: var(--sk-text);
+      font-family: 'DM Sans', sans-serif;
   }
+  
   @media (min-resolution: 2dppx) { #skillsRoot { --edge-w: 0.75px; } }
   #skillsRoot *, #skillsRoot *::before, #skillsRoot *::after { box-sizing: border-box; }
 
@@ -182,7 +183,7 @@
   #skillsRoot .sk-msg.success { color: var(--sk-success); }
 </style>
 
-<div id="skillsRoot"
+<div id="skillsRoot" style="padding: 0 15px !important;"
      data-max="{{ max_skills }}"
      data-save-url="{{ url_for('skills.skills_page') }}"
      data-next="{{ next_url or '' }}">

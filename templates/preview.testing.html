@@ -5773,14 +5773,15 @@ body.community-locked .all-ticket-container {
 }
 
 .document-preview-box {
-    display: flex;
-    align-items: center;
-    background: var(--reply-back);
-    border-radius: var(--radius);
-    padding: 12px 16px;
-    gap: 12px;
-    width: fit-content;
-    max-width: 300px;
+  display: flex;
+  align-items: center;
+  background: #292940e3;
+  border-radius: 30px;
+  padding: 12px 16px;
+  gap: 12px;
+  border: 1px solid #31314be3;
+  width: fit-content;
+  max-width: 300px;
 }
 
 .document-icon {
@@ -15250,13 +15251,22 @@ function quizIsActive(q) {
 }
 
 function syncScheduleQuizButton() {
-  const btn = document.getElementById("channel-schedule-quiz");
-  if (!btn) return;
+  const scheduleBtn = document.getElementById("channel-schedule-quiz");
+  const exportBtn = document.getElementById("channel-export");
+  const isStaff = qzIsAdmin();  
 
-  const cache = getActiveChatCache();
+  if (exportBtn) exportBtn.style.display = isStaff ? "" : "none";
 
-  const hide = !cache?.fetched || quizIsActive(cache.quiz) || !!cache.quizActive;
-  btn.style.display = hide ? "none" : "";
+  if (scheduleBtn) {
+    const cache = getActiveChatCache();
+    const hide =
+      !isStaff ||
+      !cache?.fetched ||
+      quizIsActive(cache.quiz) ||
+      !!cache.quizActive;
+
+    scheduleBtn.style.display = hide ? "none" : "";
+  }
 }
 
 function updateChannelTools(isQuizChannel, isAdmin) {
@@ -17775,6 +17785,7 @@ function renderCommunityItem(community) {
     applyAdminOnlyUI(CurrentActiveChat.communityId);
     applyCommunityTicketUI(CurrentActiveChat.communityId);
     applyCommunityLockUI(CurrentActiveChat.communityId);
+    syncScheduleQuizButton(); 
     updateCurrentCommunityLabel(community.name);
 
     const freshCommunity = COMMUNITIES.find(c => c.id === community.id);
@@ -23787,6 +23798,47 @@ function resolveFileExt(file) {
   return "";
 }
 
+function isReactionPopupShowing() {
+  if (!is_mobile) return false;
+
+  const popup = document.getElementById("reaction-popup");
+  if (!popup) return false;
+
+  return popup.classList.contains("show") || popup.style.display === "flex";
+}
+
+function bindFileOpen(box, url, file, ext) {
+  const nameEl = box.querySelector(".document-name");
+  if (!nameEl) return;
+
+  box.style.cursor = "default";
+  nameEl.style.cursor = "pointer";
+  nameEl.style.width = "fit-content";
+  nameEl.style.maxWidth = "100%";
+
+  nameEl.addEventListener("click", e => {
+    if (isReactionPopupShowing()) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    if (!["pdf", "txt"].includes(ext)) {
+      a.download = file.name || "";
+    }
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+}
+
+
 function readMediaDims(file) {
   return new Promise(resolve => {
     const type = file.type || "";
@@ -23924,6 +23976,8 @@ function renderImageMessage(files, wrapper, opts = {}) {
 
                 docBox.appendChild(icon);
                 docBox.appendChild(textWrap);
+
+                bindFileOpen(docBox, url, file, ext);
 
                 container.appendChild(docBox);
             }
@@ -24112,6 +24166,8 @@ function renderImageMessage(files, wrapper, opts = {}) {
 
             docBox.appendChild(icon);
             docBox.appendChild(textWrap);
+
+            bindFileOpen(docBox, url, file, ext);
 
             container.appendChild(docBox);
         }
@@ -25548,7 +25604,6 @@ if (is_mobile) {
   }
 }
 </script>
-
 <script>
 
 </script>
@@ -37869,6 +37924,7 @@ function quizToEditorState(quiz) {
 }
 
 function openQuizScheduler(quiz = null) {
+
   if (!qzIsAdmin()) return;
   qzCloseOverlay();
 

@@ -384,14 +384,36 @@
   margin-bottom: 14px;
 }
 
-/* ── CARDS ── */
 .card {
   background: var(--bg-surface);
   border: none;
-  border-radius: 16px;
+  border-radius:23px;
   padding: 18px;
+  overflow-y: auto;
 }
 
+.card.max-height {
+  max-height: 250px !important;
+  min-height: 250px !important;
+
+  overflow-y: auto;
+  border: var(--edge-w) solid transparent;
+  background:
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    linear-gradient(
+      135deg,
+      var(--edge-hi) 0%,
+      var(--edge-lo) 28%,
+      var(--edge-lo) 72%,
+      var(--edge-hi) 100%
+    ) border-box;
+  clip-path: inset(0 round 16px);  
+  scrollbar-width: thin;
+}
+
+.card.max-height::before {
+  display: none;
+}
 .card-label {
   font-size: 11px;
   font-weight: 700;
@@ -1384,7 +1406,7 @@
       </div>
 
       <div class="two-col">
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">Lastest Activity</div>
 
           <div class="activity-feed" id="ActivityFeeds">
@@ -1452,7 +1474,7 @@
           </div>
         </div>
 
-        <div class="card" id="segmentsCard">
+        <div class="card max-height" id="segmentsCard">
           <div class="segments-header">
 
             <button id="backSegments" class="seg-back">
@@ -1579,7 +1601,7 @@
 
         </div>
 
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">User Locations</div>
 
           <div class="location-list">
@@ -1773,7 +1795,7 @@
       <div class="two-col">
 
         <!-- ACTIVITY -->
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">Quest Activity</div>
 
           <div class="activity-feed" id="QuestActivityfee">
@@ -1863,7 +1885,7 @@
 
 
         <!-- QUEST SEGMENTS -->
-        <div class="card" id="Questsegmentation">
+        <div class="card max-height" id="Questsegmentation">
 
           <div class="card-label">Quest Segments</div>
 
@@ -1965,7 +1987,7 @@
 
 
         <!-- QUEST PERFORMANCE TABLE -->
-        <div class="card" id="Topperformingquests">
+        <div class="card max-height" id="Topperformingquests">
 
           <div class="card-label">Top Performing Quests</div>
 
@@ -2022,7 +2044,7 @@
 
 
       <div class="two-col" style="padding-bottom: 40px !important;">
-        <div class="card" id="Quest-Location">
+        <div class="card max-height" id="Quest-Location">
           <div class="card-label">Quest Participation</div>
 
           <div class="location-list">
@@ -2157,7 +2179,7 @@
 
 
       <!-- MESSAGE ACTIVITY CHART -->
-      <div class="card" style="margin-bottom:14px">
+      <div class="card max-height" style="margin-bottom:14px">
         <div class="card-label">Message Activity</div>
         <div class="chart-legend">
 
@@ -2206,7 +2228,7 @@
       <div class="two-col">
 
         <!-- TOP CHANNELS -->
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">Top Channels</div>
 
           <div class="activity-feed" id="topChannelsContainer">
@@ -2244,7 +2266,7 @@
 
 
         <!-- CATEGORY BREAKDOWN -->
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">Category Distribution</div>
 
           <div class="location-list" id="categoryDistributionContainer">
@@ -2289,7 +2311,7 @@
 
 
       <div class="two-col" style="padding-bottom: 40px !important;">
-        <div class="card">
+        <div class="card max-height">
           <div class="card-label">Top Members</div>
 
           <div class="reviewer-list" id="topMembersContainer">
@@ -2329,7 +2351,7 @@
           </div>
         </div>
         
-        <div class="card" style="margin-top:14px;">
+        <div class="card max-height" style="margin-top:14px;">
           <div class="card-label">Recent Activity</div>
 
           <div class="activity-feed" id="recentActivityContainer">

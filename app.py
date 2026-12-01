@@ -37377,4 +37377,4 @@ if __name__ == "__main__":
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     restore_quiz_jobs()
 
-    socketio.run(app, host="0.0.0.0", port=8000, debug=True)
+    socketio.run(app, host="0.0.0.0", port=8000)

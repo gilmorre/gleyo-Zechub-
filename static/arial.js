@@ -7200,8 +7200,7 @@ function syncCoinHolderPreview(wrapper) {
   }).join("");
 }
 
-const telegramVideoLink = "htt://rjre";
-const discordVideoLink = "https://fd";
+const telegramVideoLink = "https://youtube.com/shorts/OL2A7kH3UwI";
 
 
 function botSetupNoticeHTML(type) {
@@ -7209,10 +7208,6 @@ function botSetupNoticeHTML(type) {
     telegram: {
       text: "Make sure <strong>Gleyo_bot</strong> is added to your channel or community as an admin, otherwise members can't be verified.",
       video: telegramVideoLink
-    },
-    discord: {
-      text: "Make sure the <strong>Gleyo bot</strong> is in your server with the necessary permissions, otherwise members can't be verified.",
-      video: discordVideoLink
     }
   }[type];
 

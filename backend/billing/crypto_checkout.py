@@ -637,11 +637,12 @@ def _expire_if_due(c):
 # GRANT WITHOUT SLUG
 # ----------------------------
 
-COMP_COMMUNITY_SLUGS = {"campus-voice"}
+COMP_COMMUNITY_SLUGS = {"zcashnigeria", "zcash-east-africa"}
 
 
 def is_comp_community(community):
-    return community.slug in COMP_COMMUNITY_SLUGS
+    slug = (getattr(community, "slug", None) or "").strip().lower()
+    return slug in COMP_COMMUNITY_SLUGS
 
 
 def grant_without_payment(checkout_id):

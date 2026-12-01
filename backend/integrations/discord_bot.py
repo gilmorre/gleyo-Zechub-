@@ -30,7 +30,7 @@ API_BASE = "https://discord.com/api/v10"
 
 # ── Scopes & Permissions ─────────────────────────────────
 SCOPE = "bot applications.commands"
-PERMISSIONS = "268438544"  # adjust as needed
+PERMISSIONS = "268438544"  
 
 import asyncio
 

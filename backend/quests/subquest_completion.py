@@ -70,3 +70,61 @@ class SubquestCompletion(db.Model):
             return True 
     def __repr__(self):
         return f"<SubquestCompletion user={self.user_id} subquest={self.subquest_id} status={self.status}>"
+
+
+class GettingStartedReview(db.Model):
+    __tablename__ = "getting_started_review"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    community_id = db.Column(
+        db.Integer,
+        db.ForeignKey("communities.id"),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+
+    status = db.Column(db.String(20), nullable=False, default="pending")
+    reviewed_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+
+    updated_at = db.Column(
+        db.DateTime,
+        server_default=func.now(),
+        onupdate=func.now()
+    )
+
+    history = db.relationship(
+        "GettingStartedReviewHistory",
+        back_populates="review",
+        cascade="all, delete"
+    )
+
+
+class GettingStartedReviewHistory(db.Model):
+    __tablename__ = "getting_started_review_history"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    review_id = db.Column(
+        db.Integer,
+        db.ForeignKey("getting_started_review.id"),
+        nullable=False,
+        index=True
+    )
+
+    reviewer_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    status = db.Column(db.String(20), nullable=False)
+    comment = db.Column(db.Text, nullable=True)
+
+    created_at = db.Column(
+        db.DateTime,
+        server_default=func.now()
+    )
+
+    review = db.relationship(
+        "GettingStartedReview",
+        back_populates="history"
+    )
+
+    reviewer = db.relationship("Users")

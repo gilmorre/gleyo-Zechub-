@@ -1,16 +1,20 @@
 (function () {
 
-/* ===============================================================
-   LOADING SPINNER + LOADING HELPERS
-================================================================ */
 let spinnerUid = 0;
+const GETTING_STARTED_ID = -1;
+let STATIC_REVIEW = null;
 
-// returns a fresh spinner SVG (unique gradient id every call)
 function loadingSpinner(size = 20) {
   const id = "spn" + (++spinnerUid);
   return `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}"><radialGradient id="${id}" cx=".66" fx=".66" cy=".3125" fy=".3125" gradientTransform="scale(1.5)"><stop offset="0" stop-color="currentColor" stop-opacity="0"></stop><stop offset=".2" stop-color="currentColor" stop-opacity=".3"></stop><stop offset=".4" stop-color="currentColor" stop-opacity=".6"></stop><stop offset=".7" stop-color="currentColor" stop-opacity=".9"></stop><stop offset="1" stop-color="currentColor"></stop></radialGradient><circle transform-origin="center" fill="none" stroke="url(#${id})" stroke-width="20" stroke-linecap="round" stroke-dasharray="200 1000" stroke-dashoffset="0" cx="100" cy="100" r="70"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1" values="0;360" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></circle><circle transform-origin="center" fill="none" opacity=".2" stroke="currentColor" stroke-width="20" stroke-linecap="round" cx="100" cy="100" r="70"></circle></svg>
 `;
+}
+
+function reviewPostUrl(completionId, reviewId) {
+  return Number(completionId) === GETTING_STARTED_ID
+    ? `/api/${communitySlug}/getting_started_review`
+    : `/api/subquest_review/${completionId}/${reviewId}`;
 }
 
 const IsloadingInit = loadingSpinner(20);
@@ -96,7 +100,6 @@ const IsloadingInit = loadingSpinner(20);
   document.head.appendChild(style);
 })();
 
-// swaps a button's content for the spinner and back
 function setBtnLoading(btn, on, size = 18) {
   if (!btn) return;
 
@@ -104,7 +107,6 @@ function setBtnLoading(btn, on, size = 18) {
     if (btn.dataset.origHtml === undefined) {
       btn.dataset.origHtml = btn.innerHTML;
     }
-    // keep the button from shrinking when the label disappears
     btn.style.minWidth = btn.offsetWidth + "px";
     btn.innerHTML = `<span class="btn-spinner-wrap">${loadingSpinner(size)}</span>`;
     btn.classList.add("is-loading");
@@ -120,10 +122,9 @@ function setBtnLoading(btn, on, size = 18) {
   }
 }
 
-let reviewBusy = false;   // single review (pass / fail / undo) in flight
-let bulkBusy = false;     // bulk action in flight
+let reviewBusy = false;
+let bulkBusy = false;
 
-// spinner on the "With Selected" trigger while a bulk action runs
 function setMegaLoading(on) {
   if (!megaTrigger) return;
 
@@ -268,22 +269,18 @@ const reviewCenter = document.querySelector(".review-panel.review-center");
   function resetReviewUI() {
     const wrapper = document.querySelector(".action-review-wrapper");
 
-    // remove done state
     wrapper.classList.remove("active-review-done");
 
-    // reset buttons
     document.querySelectorAll(".free-xp-star, .flag--user").forEach(btn => {
       btn.classList.remove("active", "active-flag");
     });
 
-    // reset inputs
     const textarea = document.getElementById("review-comment");
     if (textarea) textarea.value = "";
 
     const xpInput = document.querySelector(".free-xp");
     if (xpInput) xpInput.value = "";
 
-    // hide xp box
     const xpBox = document.querySelector(".review-free-xp");
     if (xpBox) xpBox.style.display = "none";
   }
@@ -302,6 +299,40 @@ const avatarCommentDiv = document.querySelector(".review-avatar-comment");
 const joinDateRow = document.querySelector(".review-row.joined-date span:last-child");
 const recurrenceRow = document.querySelector(".review-row.recoccurence span:last-child");
 const cooldownRow = document.querySelector(".review-row.cooldown span:last-child");
+
+function setHiddenForStatic(el, hide) {
+  if (!el) return;
+
+  if (hide) {
+    if (el.dataset.prevDisplay === undefined) {
+      el.dataset.prevDisplay = el.style.display;
+    }
+    el.style.display = "none";
+  } else if (el.dataset.prevDisplay !== undefined) {
+    el.style.display = el.dataset.prevDisplay;
+    delete el.dataset.prevDisplay;
+  }
+}
+
+function applyUserInfoVisibility(isStatic) {
+  const details = document.querySelector(".review-details");
+  if (!details) return;
+
+  setHiddenForStatic(document.getElementById("feedback-show"), isStatic);
+  setHiddenForStatic(document.querySelector(".free-xp-star"), isStatic);
+  setHiddenForStatic(document.querySelector(".flag--user"), isStatic);
+  setHiddenForStatic(document.querySelector(".review-free-xp"), isStatic);
+
+  setHiddenForStatic(details.querySelector(".user-progress-info"), isStatic);
+  setHiddenForStatic(details.querySelector(".see-profile")?.closest(".review-split"), isStatic);
+
+  details.querySelectorAll(".review-row").forEach(row => {
+    if (row.classList.contains("joined-date")) return;
+    setHiddenForStatic(row, isStatic);
+  });
+
+  setHiddenForStatic(details.querySelector(".quest-detail")?.closest(".review-box"), isStatic);
+}
  
 
 function updateMegaTriggerState() {
@@ -457,19 +488,16 @@ async function runBulkAction(status) {
       }
 
 
-      // ✅ 1 — update left list item immediately
       updateReviewItem(r.completion_id, r.review_status);
       syncReviewState(r.completion_id, r.review_status);
 
       delete REVIEW_CACHE[r.completion_id];
 
-      // ✅ 3 — if currently open panel → update live
       if (CURRENT_USER_DATA?.completionId == r.completion_id) {
 
         updateReviewPanel(r.review_status);
         CURRENT_USER_DATA.status = r.review_status;
 
-        // activity log
         const reviewKey = `${r.completion_id}-${r.review_id}`;
 
         const act = {
@@ -536,10 +564,8 @@ function syncReviewState(completionId, newStatus) {
     });
   }
 
-  // 2️⃣ update DOM
   updateReviewItem(completionId, status);
 
-  // 3️⃣ re-run filters
   filterAllReviewItems();
 
 }
@@ -580,6 +606,7 @@ async function initReviewinit() {
               }
 
               data.forEach(item => {
+                  if (item.is_static) STATIC_REVIEW = item;
                   const completionId = item.completion_id;
 
                   REVIEW_META.set(completionId, {
@@ -600,7 +627,6 @@ async function initReviewinit() {
                   const el = document.createElement("div");
                   el.className = "review-item";
 
-                  // ✅ ONLY DATASET
                   el.dataset.completionId = item.completion_id;
                   el.dataset.reviewId = item.review_id;
 
@@ -687,26 +713,21 @@ async function initReviewinit() {
           else deactivateFlagMode(flagBtn, failMainBtn);
       });
 
-      // Reset on task switch
       deactivateXpMode(starBtn, freeXpBox, successBtn);
       deactivateFlagMode(flagBtn, failMainBtn);
 
 
   
 
-      // Prevent bad keyboard input
       freeXpInput.addEventListener("keydown", (e) => {
-          // block minus, plus, decimal, scientific notation
           if (["-", "+", "e", "E", "."].includes(e.key)) {
               e.preventDefault();
           }
 
-          // block spaces
           if (e.key === " ") {
               e.preventDefault();
           }
 
-          // allow only digits + necessary keys
           const allowedKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab"];
 
           if (!/[0-9]/.test(e.key) && !allowedKeys.includes(e.key)) {
@@ -731,13 +752,10 @@ async function initReviewinit() {
       const input = panel.querySelector('input[type="search"]');
       if (!input) return;
 
-      // Clear input
       input.value = '';
 
-      // Trigger input event so filtering resets
       input.dispatchEvent(new Event('input', { bubbles: true }));
 
-      // Hide any "no result" messages inside panel
       panel.querySelectorAll('[id$="result"], [id$="no-result"]').forEach(el => {
         el.style.display = 'none';
       });
@@ -759,9 +777,6 @@ async function initReviewinit() {
     }
 
 
-    /* -------------------------------------------------------
-      MAIN REVIEW ITEM DROPDOWN LOGIC
-    --------------------------------------------------------*/
     const mainDropdown = document.getElementById('review-item-dropdown');
     const mainPanels = {
       'data-select-status': document.getElementById('filter-by-status'),
@@ -799,7 +814,6 @@ async function initReviewinit() {
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
 
-        // ✅ If clicking same trigger while open → CLOSE
         if (openDropdown === mainDropdown) {
           closeMainDropdown();
           openDropdown = null;
@@ -808,12 +822,10 @@ async function initReviewinit() {
 
         lastTrigger = trigger;
 
-        // Close any other open dropdown
         if (openDropdown && openDropdown !== mainDropdown) {
           closeOpenDropdown();
         }
 
-        // Open it
         if (trigger.id === "show-review-item-dropdown") {
           positionPlusUnderTrigger(trigger, mainDropdown);
         } else {
@@ -827,7 +839,6 @@ async function initReviewinit() {
     document.addEventListener("click", (e) => {
 
 
-    // Otherwise → close
     closeMainDropdown();
   });
 
@@ -838,18 +849,15 @@ async function initReviewinit() {
   mainDropdown.querySelectorAll('.dropdown-option').forEach(option => {
     option.addEventListener('click', () => {
 
-      // highlight selected option
       mainDropdown.querySelectorAll('.dropdown-option')
         .forEach(opt => opt.classList.remove('active'));
       option.classList.add('active');
 
-      // close main dropdown
       mainDropdown.style.display = 'none';
       openDropdown = null;
 
-      closeOpenDropdown(); // close any other open panel
+      closeOpenDropdown();
 
-      // open small panel
       const attr = Array.from(option.attributes).find(a => a.name.startsWith('data-select-'));
       if (attr && mainPanels[attr.name] && lastTrigger) {
 
@@ -863,16 +871,12 @@ async function initReviewinit() {
             loadReviewerPanel();
         }
 
-        // temporarily show panel to measure width
         panel.style.visibility = "hidden";
         panel.style.display = "block";
 
         const panelRect = panel.getBoundingClientRect();
         const shift = (panelRect.width - rect.width) / 2;
 
-        /* --------------------------------------------
-          USE EXACT SAME LOGIC AS MAIN TRIGGERS
-        ---------------------------------------------*/
         if (lastTrigger.id === "show-review-item-dropdown") {
 
           positionPlusUnderTrigger(lastTrigger, panel);
@@ -883,7 +887,6 @@ async function initReviewinit() {
 
         }
 
-        // make visible
         panel.style.visibility = "visible";
         openDropdown = panel;
       }
@@ -913,14 +916,10 @@ async function initReviewinit() {
   });
 
 
-    // Prevent panel clicks from closing
     Object.values(mainPanels).forEach(panel => {
       panel.addEventListener('click', e => e.stopPropagation());
     });
 
-    /* -------------------------------------------------------
-      STATUS / QUEST / USERNAME / REVIEWER TOP BARS
-    --------------------------------------------------------*/
     const topTriggers = {
       'show-status-select': document.getElementById('for-status-select'),
       'show-quest-select': document.getElementById('for-quest-select'),
@@ -940,7 +939,7 @@ async function initReviewinit() {
       triggerEl.addEventListener('click', e => {
         e.stopPropagation();
 
-        closeOpenDropdown(); // close any open panel/dropdown
+        closeOpenDropdown();
         mainDropdown.style.display = 'none';
 
         const panel = topPanels[key];
@@ -954,9 +953,6 @@ async function initReviewinit() {
       panel.addEventListener('click', e => e.stopPropagation());
     });
 
-    /* -------------------------------------------------------
-      REVIEW DROPDOWN SORTING
-    --------------------------------------------------------*/
     const reviewChip = document.getElementById('review-chip');
     const reviewDropdown = document.getElementById('review-dropdown');
     const options = reviewDropdown.querySelectorAll('div');
@@ -1004,7 +1000,7 @@ async function initReviewinit() {
 
         document.querySelectorAll(".review-item").forEach(item => {
 
-          if (item.offsetParent === null) return; // skip hidden
+          if (item.offsetParent === null) return;
 
           const id = Number(item.dataset.completionId);
 
@@ -1029,14 +1025,11 @@ async function initReviewinit() {
 
       clearMega.addEventListener("click", () => {
 
-        // remove UI selection
         document.querySelectorAll(".review-item")
           .forEach(i => i.classList.remove("selected"));
 
-        // reset checkbox
         selectAllBox?.classList.remove("checked");
 
-        // empty array
         selectedCompletionIds = [];
 
 
@@ -1059,7 +1052,6 @@ async function initReviewinit() {
           divers.style.display === "block" ||
           divers.classList.contains("show");
 
-        // 🔁 TOGGLE
         if (isOpen) {
           divers.style.display = "none";
           divers.classList.remove("show");
@@ -1070,11 +1062,9 @@ async function initReviewinit() {
 
         divers.style.display = "block";
 
-        // position
         divers.style.left = rect.left + "px";
         divers.style.top = rect.bottom + 15 + "px";
 
-        // 🔥 match trigger width
         divers.style.width = rect.width + "px";
 
         divers.classList.add("show");
@@ -1086,7 +1076,6 @@ async function initReviewinit() {
 
     const reviewList = document.querySelector('.review-list');
 
-    // IMPORTANT: use global reference
     const items = [...window.originalItems];
 
     const getMeta = (el) => {
@@ -1153,9 +1142,6 @@ async function initReviewinit() {
     filterAllReviewItems();
   }
 
-    /* -------------------------------------------------------
-      DISABLE TEXT SELECTION IN LISTS
-    --------------------------------------------------------*/
     function disableTextSelectionInLists() {
       const spans = document.querySelectorAll(
         ".status-list li span, .username-list li span, .reviewer-list li span, .quest-list li span"
@@ -1181,7 +1167,6 @@ async function initReviewinit() {
     const reviewFeed = document.querySelector(".review-feed");
     const reviewCrumbBack = document.querySelector(".review-crumb.ellipsis");
 
-    // Feed item → open review (mobile)
     reviewItems.forEach(item => {
       item.addEventListener("click", () => {
         if (window.innerWidth <= 1112) {
@@ -1209,7 +1194,6 @@ async function initReviewinit() {
       });
     });
 
-    // 🔙 Crumb click → return to feed
     if (reviewCrumbBack) {
       reviewCrumbBack.addEventListener("click", (e) => {
         if (window.innerWidth <= 1112) {
@@ -1217,14 +1201,11 @@ async function initReviewinit() {
 
           reviewItems.forEach(i => i.classList.remove("active-review-item"));
 
-          // Hide center + details
           reviewCenter.style.display = "none";
           reviewDetails.style.display = "none";
 
-          // Show feed
           reviewFeed.style.display = "block";
 
-          // ✅ RESTORE SCROLL POSITION (.content)
           const content = document.querySelector(".content");
           requestAnimationFrame(() => {
             if (content) {
@@ -1240,7 +1221,6 @@ async function initReviewinit() {
     }
 
 
-    // Tap blank area to close center (optional)
     reviewCenter.addEventListener("click", (e) => {
       if (e.target === reviewCenter && window.innerWidth <= 768) {
         reviewCenter.style.display = "none";
@@ -1305,7 +1285,6 @@ async function initReviewinit() {
 
       const dataReviewers = await resReviewers.json();
 
-      // Reviewers
       const reviewerList = document.querySelector(".reviewer-list");
 
       reviewerList.innerHTML = dataReviewers.reviewers.map(r => `
@@ -1321,7 +1300,6 @@ async function initReviewinit() {
       attachSearch(".reviewer-search-box input", ".reviewer-list", "#reviewer-result");
 
 
-      // Quests
       const questList = document.querySelector(".quest-list");
 
       questList.innerHTML = dataReviewers.subquests.map(q => `
@@ -1384,9 +1362,8 @@ async function initReviewinit() {
 
     const containerWidth = container.clientWidth || container.offsetWidth;
 
-    // 🚨 fallback if width is still tiny
     if (containerWidth < 100) {
-      return 20; // safe mobile default
+      return 20;
     }
 
     const totalGap = gap * (count - 1);
@@ -1397,11 +1374,8 @@ async function initReviewinit() {
 
 
 
-  /* ===============================
-    FUNCTION TO RENDER REVIEW CARDS
-  =============================== */
   function renderReviewCards(taskAttempts, container, reviewData) {
-    container.innerHTML = ""; // Clear previous cards
+    container.innerHTML = "";
 
     taskAttempts.forEach(task => {
       const card = document.createElement("div");
@@ -1414,7 +1388,7 @@ async function initReviewinit() {
 
 
     if (PLATFORM_ICONS[taskType]) {
-      const status = task.status?.toLowerCase() || "pending"; // fallback to pending
+      const status = task.status?.toLowerCase() || "pending";
       label.innerHTML = `
     <div style="display:flex; align-items:center; width:100%;" class="downer-class-review">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -1434,14 +1408,29 @@ async function initReviewinit() {
       `;
     }
     else {
-      label.textContent = task.task_type; // fallback
+      label.textContent = task.task_type;
     }
 
   card.appendChild(label);
 
 
-      // Handle different task types
-  if (taskType === "file-upload" && task.user_input?.files?.length > 0) {
+  if (taskType === "file-upload" && task.user_input?.embed_url) {
+    const wrap = document.createElement("div");
+    wrap.className = "review-image";
+    wrap.style.cssText = "display:flex; justify-content:center;";
+
+    const frame = document.createElement("iframe");
+    frame.src = task.user_input.embed_url;
+    frame.title = "Getting started";
+    frame.allow = "encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.style.cssText =
+      "width:100%; max-width:320px; aspect-ratio:9/16; border:0; border-radius:12px;";
+
+    wrap.appendChild(frame);
+    card.appendChild(wrap);
+  }
+  else if (taskType === "file-upload" && task.user_input?.files?.length > 0) {
     const mediaContainer = document.createElement("div");
     mediaContainer.className = "review-image";
     mediaContainer.style.overflow = "hidden";
@@ -1450,7 +1439,6 @@ async function initReviewinit() {
 
       const ext = f.name.split(".").pop().toLowerCase();
 
-      /* ✅ IMAGE FILES — spinner until fully loaded */
       if (["jpg","jpeg","png","gif","webp"].includes(ext)) {
 
         const imgWrap = document.createElement("div");
@@ -1491,29 +1479,24 @@ async function initReviewinit() {
 
         img.src = f.url;
 
-        // cached image → already done
         if (img.complete && img.naturalWidth > 0) finishLoad();
 
         imgWrap.appendChild(img);
         mediaContainer.appendChild(imgWrap);
       }
 
-      /* ✅ VIDEO FILES (MP4) */
     else if (["mp4", "mov", "webm"].includes(ext)) {
 
       let activeVideo = null;
 
-      // 🔒 Outer wrapper (clips overflow)
       const videoWrapper = document.createElement("div");
       videoWrapper.className = "video-wrapper";
 
-      // 🎯 Inner scaler (THIS gets transformed)
       const videoInner = document.createElement("div");
       videoInner.className = "video-inner";
 
       videoWrapper.appendChild(videoInner);
 
-      // Thumbnail
       const thumbnail = document.createElement("img");
       thumbnail.style.width = "100%";
       thumbnail.style.height = "100%";
@@ -1527,7 +1510,6 @@ async function initReviewinit() {
 
       videoInner.appendChild(thumbnail);
 
-      // Overlay
       const overlay = document.createElement("div");
       overlay.style.position = "absolute";
       overlay.style.inset = "0";
@@ -1535,7 +1517,6 @@ async function initReviewinit() {
       overlay.style.backdropFilter = "blur(2px)";
       videoInner.appendChild(overlay);
 
-      // Play button (hidden until thumbnail is ready)
       const playBtn = document.createElement("div");
       playBtn.innerHTML = `
         <svg xmlns="http://www.w3.org/2000/svg" fill="white"
@@ -1553,7 +1534,6 @@ async function initReviewinit() {
       playBtn.style.display = "none";
       videoInner.appendChild(playBtn);
 
-      // Thumbnail-loading spinner
       const thumbLoader = document.createElement("div");
       thumbLoader.style.position = "absolute";
       thumbLoader.style.top = "50%";
@@ -1583,7 +1563,6 @@ async function initReviewinit() {
       });
       tempVideo.addEventListener("error", thumbReady);
 
-      // Click → loader (spinner) → replace with video
       const loader = document.createElement("div");
       loader.style.position = "absolute";
       loader.style.top = "50%";
@@ -1596,7 +1575,7 @@ async function initReviewinit() {
       videoInner.appendChild(loader);
 
       videoWrapper.addEventListener("click", () => {
-        if (loader.style.display === "block") return; // already loading
+        if (loader.style.display === "block") return;
 
         loader.style.display = "block";
         playBtn.style.display = "none";
@@ -1639,13 +1618,11 @@ async function initReviewinit() {
     let answer = "";
 
     if (status === "success") {
-      // ✅ Show correct answer
       answer =
         task.user_input?.puzzle?.answer ||
         task.user_input?.task_answer ||
         "Completed";
     } else {
-      // ❌ Show what user typed (FAILED case)
       answer =
         task.user_input?.task_answer ||
         task.user_input?.puzzle ||
@@ -1706,7 +1683,7 @@ async function initReviewinit() {
 
       let text = "";
 
-      const status = task.status?.toLowerCase() || "pending"; // Check task status
+      const status = task.status?.toLowerCase() || "pending";
 
       if (taskType === "youtube") {
           if (status === "success" && task.user_input?.youtube) {
@@ -1752,14 +1729,12 @@ async function initReviewinit() {
   else if (taskType === "visit link") {
     const meta = task.user_input?.visit_link || {};
 
-    // ✅ Main review bubble
     const bubble = document.createElement("div");
     bubble.className = "review-bubble";
     bubble.style.display = "flex";
     bubble.style.flexDirection = "column";
     bubble.style.gap = "8px";
 
-    // ✅ Clickable wrapper link
     const link = document.createElement("a");
     link.href = meta.url || "#";
     link.target = "_blank";
@@ -1767,7 +1742,6 @@ async function initReviewinit() {
     link.style.color = "inherit";
     link.style.display = "block";
 
-    // ✅ Preview card inside link
     const preview = document.createElement("div");
     preview.className = "url-preview-card";
     preview.style.display = "flex";
@@ -1779,7 +1753,6 @@ async function initReviewinit() {
     preview.style.cursor = "pointer";
     preview.style.transition = "background 0.25s ease";
 
-    // ✅ Thumbnail
     if (meta.image) {
       const img = document.createElement("img");
       img.src = meta.image;
@@ -1791,7 +1764,6 @@ async function initReviewinit() {
       preview.appendChild(img);
     }
 
-    // ✅ Info column (no visible link)
     const info = document.createElement("div");
     info.style.display = "flex";
     info.style.flexDirection = "column";
@@ -1802,11 +1774,9 @@ async function initReviewinit() {
     `;
     preview.appendChild(info);
 
-    // ✅ Wrap preview in clickable link
     link.appendChild(preview);
     bubble.appendChild(link);
 
-    // ✅ Add plain text status below (no badge)
     const visitedText = document.createElement("div");
     if (task.status?.toLowerCase() === "success" && meta.visited) {
       visitedText.textContent = "Visited";
@@ -1820,7 +1790,6 @@ async function initReviewinit() {
     visitedText.style.marginTop = "4px";
     bubble.appendChild(visitedText);
 
-    // ✅ Add bubble to card
     card.appendChild(bubble);
   }
 
@@ -1866,12 +1835,10 @@ async function initReviewinit() {
 
               let letter;
 
-              // 🛠️ FIX: When backend sends "other" instead of number
               if (i === "other" || i === "Others" || i === "Other") {
                   letter = "Other";
               }
               else {
-                  // assume number index normally
                   letter = ABC[i] || "?";
               }
 
@@ -1901,23 +1868,18 @@ async function initReviewinit() {
     const rightLabel = ans.right_label || "Very Likely";
     const label = selected >= 6 ? rightLabel : leftLabel;
 
-    // 🔹 Bubble
     const bubble = document.createElement("div");
     bubble.className = "review-bubble optionscale-bubble";
 
-    // 🔹 Row
     const row = document.createElement("div");
     row.className = "optionscale-row";
 
-    // 🔹 Column
     const barColumn = document.createElement("div");
     barColumn.className = "optionscale-bar-column";
 
-    // 🔹 Bar
     const bar = document.createElement("div");
     bar.className = "optionscale-bar";
 
-    // 🔹 Build trapezoids FIRST (no size yet)
     for (let i = 1; i <= maxBars; i++) {
       const trapezoid = document.createElement("div");
       trapezoid.className = "optionscale-trapezoid";
@@ -1930,30 +1892,25 @@ async function initReviewinit() {
       bar.appendChild(trapezoid);
     }
 
-    // 🔹 Number badge
     const numberBadge = document.createElement("div");
     numberBadge.className = "optionscale-number-badge";
     numberBadge.textContent = `${selectedRaw} out of ${maxBars}`;
 
-    // 🔹 Label
     const txt = document.createElement("div");
     txt.className = "optionscale-label";
     txt.textContent = label;
 
-    // 🔹 Badge + label row
     const numberLabelRow = document.createElement("div");
     numberLabelRow.className = "optionscale-number-label-row";
     numberLabelRow.appendChild(numberBadge);
     numberLabelRow.appendChild(txt);
 
-    // 🔹 Assemble DOM FIRST
     barColumn.appendChild(bar);
     barColumn.appendChild(numberLabelRow);
     row.appendChild(barColumn);
     bubble.appendChild(row);
     card.appendChild(bubble);
 
-    // 🔥 NOW calculate size (after DOM paint)
     requestAnimationFrame(() => {
       const iconSize = calculateIconSize(bar, maxBars);
 
@@ -1971,20 +1928,18 @@ async function initReviewinit() {
 
     bubble.style.display = "flex";
     bubble.style.flexDirection = "column";
-    bubble.style.alignItems = "stretch"; // ✅ IMPORTANT
+    bubble.style.alignItems = "stretch";
     bubble.style.gap = "6px";
 
     const ans = task.user_input?.optionscale_answer || {};
     const selected = Number(ans.selected || 0);
     const max = Number(ans.max || 10);
 
-    // ⭐ Stars row
     const starRow = document.createElement("div");
     starRow.style.display = "flex";
     starRow.style.gap = "5px";
-    starRow.style.width = "100%"; // ✅ THIS IS THE FIX
+    starRow.style.width = "100%";
 
-    // Build stars (no size yet)
     for (let i = 1; i <= max; i++) {
       const star = document.createElement("div");
       star.className = "star-bubble";
@@ -1996,7 +1951,6 @@ async function initReviewinit() {
       starRow.appendChild(star);
     }
 
-    // Rating text
     const ratingText = document.createElement("div");
     ratingText.style.fontSize = "13px";
     ratingText.style.color = "var(--text-main)";
@@ -2013,7 +1967,6 @@ async function initReviewinit() {
     bubble.appendChild(ratingText);
     card.appendChild(bubble);
 
-    // 🔥 Resize AFTER layout
     requestAnimationFrame(() => {
       const starSize = calculateIconSize(starRow, max);
       starRow.querySelectorAll("svg").forEach(svg => {
@@ -2028,7 +1981,6 @@ async function initReviewinit() {
     const bubble = document.createElement("div");
     bubble.className = "review-bubble";
 
-    // Prefer task_answer, fallback to text or answer
     const answer =
       task.user_input?.task_answer ??
       task.user_input?.text ??
@@ -2051,7 +2003,6 @@ async function initReviewinit() {
     `;
 
     if (mentions.length > 0) {
-      // ✅ TRACKED INVITE URL — show link + tagged handles
       const bubble = document.createElement("div");
       bubble.className = "review-bubble review-tracked-invite";
       bubble.style.display = "flex";
@@ -2118,7 +2069,6 @@ async function initReviewinit() {
       card.appendChild(bubble);
 
     } else {
-      // ⬜ PLAIN URL TASK — now a clickable link with icon, matching tracked style
       const urlContainer = document.createElement("div");
       urlContainer.className = "review-url";
 
@@ -2375,7 +2325,6 @@ function appendHistoryBlock(item, reviewData, container) {
 
 function setupImageLightbox() {
 
-  // Build overlay once
   let overlay = document.querySelector(".image-lightbox-overlay");
 
   if (!overlay) {
@@ -2394,7 +2343,6 @@ function setupImageLightbox() {
     document.body.appendChild(overlay);
   }
 
-  // make sure the spinner node exists even if overlay was created elsewhere
   let lightboxSpinner = overlay.querySelector(".image-lightbox-spinner");
   if (!lightboxSpinner) {
     lightboxSpinner = document.createElement("div");
@@ -2436,7 +2384,6 @@ function setupImageLightbox() {
     showLightboxSpinner();
     imgEl.src = currentGallery[currentIndex];
 
-    // cached → already loaded
     if (imgEl.complete && imgEl.naturalWidth > 0) hideLightboxSpinner();
 
     const showArrows = currentGallery.length > 1;
@@ -2561,27 +2508,49 @@ function buildRewardsHTML(rewards) {
 }
 
 
+async function getReviewData(completionId) {
 
+  if (Number(completionId) === GETTING_STARTED_ID && STATIC_REVIEW) {
+    let saved = { status: "pending", review_history: [] };
+    try {
+      const res = await fetch(`/api/${communitySlug}/getting_started_review`);
+      if (res.ok) saved = await res.json();
+    } catch (e) { console.error(e); }
 
+    return {
+      completion_id: GETTING_STARTED_ID,
+      task_review_id: GETTING_STARTED_ID,
+      status: saved.status,
 
-
-  async function getReviewData(completionId) {
-
-      if (REVIEW_CACHE[completionId]) {
-          return REVIEW_CACHE[completionId];
-      }
-
-      const res = await fetch(`/api/${communitySlug}/review/${completionId}`);
-      if (!res.ok) throw new Error("Failed to fetch review");
-
-      const data = await res.json();
-
-      REVIEW_CACHE[completionId] = data; // store in memory
-
-      return data;
+      is_live_quiz: false,
+      username: STATIC_REVIEW.username,
+      profile_pic: STATIC_REVIEW.profile_pic,
+      subquest: "Getting Started",
+      level: 1, current_xp: 0, next_level_xp: 100,
+      joined_at: STATIC_REVIEW.joined_at,
+      subquest_recurrence: "None",
+      subquest_cooldown: null,
+      subquest_url: null,
+      subquest_rewards: [],
+      review_history: saved.review_history,
+      task_attempts: [{
+        task_type: "file-upload",
+        status: "pending",
+        user_input: {
+          embed_url: "https://www.youtube.com/embed/B1PMywdCJL0"
+        }
+      }]
+    };
   }
 
+  if (REVIEW_CACHE[completionId]) return REVIEW_CACHE[completionId];
 
+  const res = await fetch(`/api/${communitySlug}/review/${completionId}`);
+  if (!res.ok) throw new Error("Failed to fetch review");
+  const data = await res.json();
+  REVIEW_CACHE[completionId] = data;
+  return data;
+}
 
 function openReviewPanels() {
   const center = document.querySelector(".review-center");
@@ -2618,9 +2587,6 @@ function openReviewPanels() {
 
 
   function ReviewitemOnlick() {
-    /* ===============================
-      ELEMENT REFERENCES
-    =============================== */
     const reviewItems = document.querySelectorAll(".review-item");
 
     const reviewCenter = document.querySelector(".review-center");
@@ -2647,9 +2613,6 @@ function openReviewPanels() {
   const PlaceHolderReview = document.querySelector(".placeholder-review")
 
 
-    /* ===============================
-      ✅ MAIN REVIEW CLICK HANDLER
-    =============================== */
     reviewItems.forEach(item => {
       
   
@@ -2707,11 +2670,9 @@ function openReviewPanels() {
         const bottomStatus = donePanel.querySelector(".bottom-status");
         const statusSpan = donePanel.querySelector(".review-done-status");
 
-        // Default: hide done panel
         donePanel.style.display = "none";
         actionPanel.style.display = "block";
 
-        // ✅ If PENDING → show full review actions
         if (status === "pending") {
         actionPanel.style.display = "block";
         donePanel.style.display = "none";
@@ -2721,10 +2682,8 @@ function openReviewPanels() {
         actionPanel.style.display = "none";
         donePanel.style.display = "flex";
 
-        // Update bottom status text
         bottomStatus.textContent = status === "success" ? "Success" : "Failed";
 
-        // Insert SVG icon inside the status span (before text)
         const svgIcon = status === "success" 
         ? statusSVGs.success 
         : statusSVGs.failed;
@@ -2738,15 +2697,12 @@ function openReviewPanels() {
 
         const actionWrapper = document.querySelector(".action-review-wrapper");
 
-        // Toggle the active class based on status
         if (status === "success" || status === "failed") {
         actionWrapper.classList.add("active-review-done");
         } else {
         actionWrapper.classList.remove("active-review-done");
         }
 
-        // NEW: live quizzes are auto-graded, so there is nothing to review.
-        // Hide the whole review box for them, and show it again for normal quests.
         if (actionWrapper) {
           actionWrapper.style.display = r.is_live_quiz ? "none" : "";
         }
@@ -2774,7 +2730,7 @@ function openReviewPanels() {
           subquest: r.subquest,
           profilePic: r.profile_pic,
           hasPic: r.hasPic,
-          isLiveQuiz: !!r.is_live_quiz,   // NEW
+          isLiveQuiz: !!r.is_live_quiz,
 
           level: r.level,
           currentXp: r.current_xp,
@@ -2795,7 +2751,6 @@ function openReviewPanels() {
           subquestUrl: r.subquest_url
         };
 
-        // --------------- restore history -----------------
         const historyContainer = document.querySelector('.review-task .activity-container');
         if (historyContainer) {
         const reviewKey = `${CURRENT_USER_DATA.completionId}-${CURRENT_USER_DATA.reviewId}`;
@@ -2809,14 +2764,12 @@ function openReviewPanels() {
         const rewardsHTML = buildRewardsHTML(rewards);
         const rewardContainer = item.querySelector(".review-row.for-reward span.review-pill") || document.querySelector(".review-row.for-reward span.review-pill");
         if (rewardContainer) rewardContainer.innerHTML = rewardsHTML;
-        // update crumbs
         if (subquestCrumbPrefiled) subquestCrumbPrefiled.textContent = CURRENT_USER_DATA.subquest || "—";
         if (subquestCrumb) subquestCrumb.textContent = CURRENT_USER_DATA.subquest || "—";
         if (usernameCrumb) usernameCrumb.textContent = CURRENT_USER_DATA.username || "—";
         if (usernameCrumbStrong) {
         usernameCrumbStrong.textContent = CURRENT_USER_DATA.username || "—";
         }
-        // username
         if (userNamePanel) userNamePanel.textContent = CURRENT_USER_DATA.username;
 
         userAvatarContainer.innerHTML = "";
@@ -2864,7 +2817,6 @@ function openReviewPanels() {
 
 
 
-        // XP & progress bar
         if (upiLevelSpan) upiLevelSpan.textContent = `Level ${CURRENT_USER_DATA.level}`;
         if (upiXpSpan) upiXpSpan.textContent = `${CURRENT_USER_DATA.currentXp} / ${CURRENT_USER_DATA.nextLevelXp} XP`;
         if (upiBarFill) {
@@ -2872,27 +2824,23 @@ function openReviewPanels() {
         upiBarFill.style.width = percent + "%";
         }
 
-        // misc details
         if (joinDateRow) joinDateRow.textContent = CURRENT_USER_DATA.joinedAt || "—";
         if (recurrenceRow) recurrenceRow.textContent = CURRENT_USER_DATA.recurrence || "None";
         if (cooldownRow) cooldownRow.textContent = CURRENT_USER_DATA.cooldown || "None";
+
+        applyUserInfoVisibility(Number(r.completion_id) === GETTING_STARTED_ID);
 
         reviewCenter.scrollTop = 0;
       });
   
     });
 
-    /* ===============================
-      ✅ VIEW QUEST CLICK HANDLER
-      Opens subquest URL in new tab
-    =============================== */
     document.querySelector(".see-quest").addEventListener("click", () => {
       if (!CURRENT_USER_DATA.subquestUrl) {
         console.warn("No subquest URL found for this quest");
         return;
       }
 
-    // ✅ TikTok-style popup
     const width = 450;
     const height = 600;
     const left = (window.screen.width / 2) - (width / 2);
@@ -2919,7 +2867,7 @@ function openReviewPanels() {
   function attachSearch(inputSelector, listSelector, noResultSelector) {
     const input = document.querySelector(inputSelector);
     const list = document.querySelector(listSelector);
-    const noResult = document.querySelector(noResultSelector); // <-- existing div
+    const noResult = document.querySelector(noResultSelector);
 
     input.addEventListener("input", () => {
       const filter = input.value.toLowerCase();
@@ -2944,7 +2892,6 @@ function openReviewPanels() {
         }
       });
 
-      // 🔥 show/hide existing No result found
       noResult.style.display = visible === 0 ? "block" : "none";
     });
   }
@@ -2980,11 +2927,9 @@ function openReviewPanels() {
         reviewFeed.scrollTop = itemTop - feedHeight / 2 + itemHeight / 2;
       }
 
-      // ✅ Always scroll the review-task to the very top when switching
       const reviewTask = document.querySelector(".review-task");
       if (reviewTask) reviewTask.scrollTop = 0;
 
-      // Trigger the click (loads main content)
       item.click();
     };
 
@@ -3009,7 +2954,7 @@ function openReviewPanels() {
     document.addEventListener('touchend', function (event) {
       const now = new Date().getTime();
       if (now - lastTouchEnd <= 300) {
-        event.preventDefault(); // prevent double-tap zoom
+        event.preventDefault();
       }
       lastTouchEnd = now;
     }, false);
@@ -3025,7 +2970,6 @@ function openReviewPanels() {
 
 
   function toLocalDate(utcString) {
-    // Handles "Z" (UTC) timestamps and ensures correct conversion
     const utcDate = new Date(utcString);
     const localOffsetMs = utcDate.getTimezoneOffset() * 60 * 1000;
     return new Date(utcDate.getTime() - localOffsetMs);
@@ -3035,12 +2979,10 @@ function openReviewPanels() {
   function parseUTC(dateString) {
     if (!dateString) return new Date();
 
-    // If backend already includes timezone → use directly
     if (dateString.endsWith("Z") || dateString.includes("+")) {
       return new Date(dateString);
     }
 
-    // Otherwise assume UTC and add Z
     return new Date(dateString + "Z");
   }
 
@@ -3049,7 +2991,7 @@ function openReviewPanels() {
   function formatTimeAgo(date) {
     let seconds = Math.floor((Date.now() - date.getTime()) / 1000);
 
-    if (seconds < 0) seconds = 0; // prevent negatives
+    if (seconds < 0) seconds = 0;
 
     if (seconds < 5) return "just now";
 
@@ -3097,17 +3039,14 @@ function openReviewPanels() {
       const bottomStatus = donePanel.querySelector(".bottom-status");
       const reviewDoneStatus = donePanel.querySelector(".review-done-status");
 
-      // Show/hide panels
       actionPanel.style.display = status === "pending" ? "block" : "none";
       donePanel.style.display = status === "pending" ? "none" : "flex";
 
-      // Update bottom status text
       bottomStatus.textContent =
           status === "success" ? "Success" :
           status === "failed" ? "Failed" :
           "Pending";
 
-      // Update SVG inside done status
       const svg = status === "success"
           ? statusSVGs.success
           : status === "failed"
@@ -3119,7 +3058,6 @@ function openReviewPanels() {
           Marked as
       `;
 
-      // ✅ Toggle 'active' class on wrapper
       if (status === "success" || status === "failed") {
           actionWrapper.classList.add("active-review-done");
       } else {
@@ -3146,7 +3084,6 @@ function openReviewPanels() {
 
           svgContainer.innerHTML = statusSVGs[svgKey] + `<span>${oldTimeText}</span>`;
 
-          // ✅ Update the data-status attribute
           reviewItem.dataset.status = status;
       }
   }
@@ -3155,19 +3092,16 @@ function openReviewPanels() {
   function buildActivityHTML(act) {
       const timeAgo = formatTimeAgo(parseUTC(act.timestamp));
 
-      // === Decide main SVG ===
       let mainSVG = activitySVGs.pending;
       if (act.status === 'success') mainSVG = act.star ? activitySVGs.star : activitySVGs.success;
       else if (act.status === 'failed') mainSVG = act.flag ? activitySVGs.flag : activitySVGs.failed;
 
-      // === Build user label + inline icons ===
       let userIcons = '';
       if (act.status === 'success' && act.star) userIcons += activitySVGs.star;
       if (act.flag) userIcons += activitySVGs.flag;
 
       const userLabel = `<span class="activity-user" style="display:inline-flex; align-items:center; gap:2px;">${act.reviewer}</span>`;
 
-      // === Build message ===
       let activityMessage = '';
       if (act.status === 'success') {
           if (act.star && act.free_xp > 0)
@@ -3224,15 +3158,12 @@ function openReviewPanels() {
 
               if (!bar) return;
 
-              // hide the bar
               bar.style.display = "none";
 
-              // get type name
               const filterType = bar.id
                   .replace("for-", "")
                   .replace("-select", "");
 
-              // uncheck all checkboxes for this filter type
               let selector = "";
               switch(filterType) {
                   case "status": selector = ".status-list input[type='checkbox']"; break;
@@ -3247,17 +3178,13 @@ function openReviewPanels() {
                   if (li) li.classList.remove("selected");
               });
 
-              // clear selectionOrder
               selectionOrder[filterType] = [];
 
-              // clear text in middle section
               const mid = bar.querySelector(".middle");
               if (mid) mid.textContent = "";
 
-              // remove from activation order
               barActivationOrder = barActivationOrder.filter(b => b !== filterType);
 
-              // update UI & filters
               updateFilterUI();
               filterAllReviewItems();
           });
@@ -3267,7 +3194,6 @@ function openReviewPanels() {
 
     clearBtn.addEventListener("click", () => {
 
-      // 1️⃣ Hide all filter bars
       const bars = document.querySelectorAll(".status-bar, .quest-bar, .username-bar, .reviewer-bar");
       bars.forEach(bar => {
         bar.style.display = "none";
@@ -3275,7 +3201,6 @@ function openReviewPanels() {
         if (mid) mid.textContent = "";
       });
 
-      // 2️⃣ Uncheck all checkboxes and remove "selected" class
       const allCheckboxes = document.querySelectorAll(
         ".status-list input[type='checkbox'], " +
         ".quest-list input[type='checkbox'], " +
@@ -3288,22 +3213,19 @@ function openReviewPanels() {
         if (li) li.classList.remove("selected");
       });
 
-      // 3️⃣ Clear selectionOrder for all types
       selectionOrder.status = [];
       selectionOrder.quest = [];
       selectionOrder.username = [];
       selectionOrder.reviewer = [];
 
-      // 4️⃣ Clear activation order
       barActivationOrder = [];
 
-      // 5️⃣ Update UI & filter items
       updateFilterUI();
       filterAllReviewItems();
     });
 
     const modalforreview = document.getElementById('feedback-modal');
-    const btn = document.getElementById('feedback-show'); // match your HTML ID
+    const btn = document.getElementById('feedback-show');
 
     if(btn) {
         btn.addEventListener('click', () => {
@@ -3311,14 +3233,12 @@ function openReviewPanels() {
         });
     }
 
-    // Hide modal when clicking outside the popup
     modalforreview.addEventListener('click', (e) => {
         if (e.target === modalforreview) {
             modalforreview.style.display = 'none';
         }
     });
 
-    // Fill textarea when clicking suggestions
     const suggestionsContainer = document.querySelector(".feedback-suggestions");
     const textarea = document.querySelector("#review-comment");
 
@@ -3354,7 +3274,7 @@ undoBtn?.addEventListener('click', async () => {
   try {
 
     const response = await fetch(
-      `/api/subquest_review/${completionId}/${reviewId}`,
+      reviewPostUrl(completionId, reviewId),
       {
         method: 'POST',
         headers: {
@@ -3365,7 +3285,6 @@ undoBtn?.addEventListener('click', async () => {
       }
     );
 
-    // 🔥 check HTTP status first
     if (!response.ok) {
       const text = await response.text();
       showToast("HTTP Error:", response.status, text);
@@ -3373,7 +3292,6 @@ undoBtn?.addEventListener('click', async () => {
       return;
     }
 
-    // 🔥 safe JSON parse
     let result;
     try {
       result = await response.json();
@@ -3387,10 +3305,6 @@ undoBtn?.addEventListener('click', async () => {
       showError(result.error || "Operation failed.");
       return;
     }
-
-    // ======================
-    // SUCCESS UI UPDATE
-    // ======================
 
     updateReviewPanel("pending");
     updateReviewBadgeDelta(+1);
@@ -3461,14 +3375,13 @@ undoBtn?.addEventListener('click', async () => {
             const flagActive = document.querySelector(".flag--user")?.classList.contains("active-flag") || false;
             const freeXpValue = starActive ? (parseInt(document.querySelector(".free-xp")?.value) || 0) : 0;
 
-            // 🔒 lock both buttons, spinner on the one that was clicked
             const allReviewBtns = document.querySelectorAll('.review-btn');
             reviewBusy = true;
             allReviewBtns.forEach(b => { b.disabled = true; });
             setBtnLoading(btn, true, 18);
 
             try {
-              const response = await fetch(`/api/subquest_review/${completionId}/${reviewId}`, {
+              const response = await fetch(reviewPostUrl(completionId, reviewId), {
                 method: 'POST',
                 headers: {
                   "Content-Type": "application/json",
@@ -3502,7 +3415,6 @@ undoBtn?.addEventListener('click', async () => {
                   feedbackContainer.insertBefore(newSuggestion, feedbackContainer.firstChild);
                 }
               }
-              // === Extract returned data ===
               const reviewStatus = result.review_status;
               const starGiven = result.star;
               const bonusXP = result.free_xp;
@@ -3514,12 +3426,9 @@ undoBtn?.addEventListener('click', async () => {
               let activitySVG = activitySVGs.pending;
               let activityMessage = '';
 
-              // === SVG + message logic ===
               if (reviewStatus === 'success') {
-                // ⭐ If a star is given, replace main SVG with the star
                 activitySVG = starGiven ? activitySVGs.star : activitySVGs.success;
 
-                // Build username + inline star/flag icons
                 let userIcons = '';
                 if (starGiven) userIcons += activitySVGs.star;
                 if (flagged) userIcons += activitySVGs.flag;
@@ -3557,7 +3466,6 @@ undoBtn?.addEventListener('click', async () => {
                 activityMessage = `${userLabel} changed status to <span class="status-text">pending</span>.`;
               }
 
-              // === Build HTML ===
               const newActivityHTML = `
                 <div class="activity-item" data-timestamp="${updatedAt}">
                   <div class="avatar-svg">${activitySVG}</div>
@@ -3573,7 +3481,6 @@ undoBtn?.addEventListener('click', async () => {
                 </div>
               `;
 
-              // === Insert into history container ===
               const reviewKey = `${completionId}-${reviewId}`;
               if (!ACTIVITY_LOGS[reviewKey]) ACTIVITY_LOGS[reviewKey] = [];
               ACTIVITY_LOGS[reviewKey].push({
@@ -3595,14 +3502,12 @@ undoBtn?.addEventListener('click', async () => {
 
               historyContainer.insertAdjacentHTML('beforeend', newActivityHTML);
 
-              // === Clear comment box ===
               if (commentEl) commentEl.value = '';
 
             } catch (err) {
               console.error(err);
               alert('An unexpected error occurred, Please check your internet connection.');
             } finally {
-              // 🔓 restore labels + unlock everything
               reviewBusy = false;
               setBtnLoading(btn, false);
               allReviewBtns.forEach(b => { b.disabled = false; });
@@ -3628,7 +3533,6 @@ undoBtn?.addEventListener('click', async () => {
     const reviewDetails = document.querySelector(".review-details");
     const reviewApp = document.querySelector(".review-app");
 
-    // Make sure all elements exist
     if (!hideBtn || !showBtn || !reviewDetails || !reviewApp) return;
 
     const communityId = reviewApp.dataset.communityId; 
@@ -3677,7 +3581,7 @@ undoBtn?.addEventListener('click', async () => {
       el.addEventListener('mouseenter', () => {
         timer = setTimeout(() => {
           el.classList.add('show-tooltip');
-        }, 600); // 3 seconds
+        }, 600);
       });
 
       el.addEventListener('mouseleave', () => {
@@ -3696,12 +3600,8 @@ undoBtn?.addEventListener('click', async () => {
     reviewer: []
   };
 
-  // Track which bar was first activated
   let barActivationOrder = [];
 
-  /* ---------------------------
-    Update Filter UI
-  --------------------------- */
   function updateFilterUI() {
 
   const container = document.querySelector(".filter-reviews-conatiner");
@@ -3718,7 +3618,6 @@ undoBtn?.addEventListener('click', async () => {
       };
 
 
-    // Update each bar's content
     Object.keys(bars).forEach(type => {
       const bar = bars[type];
       const selection = selectionOrder[type];
@@ -3736,14 +3635,12 @@ undoBtn?.addEventListener('click', async () => {
       }
     });
 
-    // Reorder bars in container according to activation order
     barActivationOrder.forEach(type => {
       const bar = bars[type];
       listContainer.appendChild(bar);
 
     });
 
-    // Container & clear button
     if (selectionOrder.status.length || selectionOrder.quest.length || selectionOrder.username.length || selectionOrder.reviewer.length) {
       container.style.display = "flex";
       clearBtn.style.display = "inline-flex";
@@ -3756,9 +3653,6 @@ undoBtn?.addEventListener('click', async () => {
     }
   }
 
-  /* ---------------------------
-    Attach Listeners
-  --------------------------- */
   function attachFilterListeners(listSelector, type) {
     const list = document.querySelector(listSelector);
     if (!list) return;
@@ -3775,7 +3669,6 @@ undoBtn?.addEventListener('click', async () => {
 
       const value = li.querySelector("label + span")?.textContent.trim();
 
-      // Only track selectionOrder for status / quest / username
       if (["status", "quest", "username", "reviewer"].includes(type) && value) {
         if (checkbox.checked) {
           if (!selectionOrder[type].includes(value)) selectionOrder[type].push(value);
@@ -3790,9 +3683,6 @@ undoBtn?.addEventListener('click', async () => {
   }
 
 
-  /* ---------------------------
-    Clear All Filters
-  --------------------------- */
   function clearAllFilters() {
     document.querySelectorAll(
       ".status-list input[type='checkbox'], .quest-list input[type='checkbox'], .username-list input[type='checkbox'], .reviewer-list input[type='checkbox']"
@@ -3811,16 +3701,10 @@ undoBtn?.addEventListener('click', async () => {
     updateFilterUI();
   }
 
-  /* ---------------------------
-    Get first active bar for filtering order
-  --------------------------- */
   function getFirstActiveBar() {
     return barActivationOrder[0] || null;
   }
 
-  /* ---------------------------
-    Filter Reviews Based on Selection
-  --------------------------- */
   function filterAllReviewItems() {
 
     const reviewItems = document.querySelectorAll(".review-item");
@@ -3866,7 +3750,6 @@ undoBtn?.addEventListener('click', async () => {
           reviewerMatch &&
           subquestMatch;
 
-      // priority bar logic
       if (firstBar === "status") show = show && statusMatch;
       else if (firstBar === "quest") show = show && subquestMatch;
       else if (firstBar === "username") show = show && usernameMatch;
@@ -3885,28 +3768,25 @@ undoBtn?.addEventListener('click', async () => {
       const searchInput = document.querySelector(".feedback-input");
       const noResultDiv = document.querySelector(".no-result-feedback");
 
-      // Delay 4 seconds to fetch community comments
       setTimeout(() => {
           fetch(`/api/community/${communitySlug}/comments`)
               .then(res => res.json())
               .then(data => {
                   if (!data || data.length === 0) return;
 
-                  // Loop from last to first to prepend correctly
                   for (let i = data.length - 1; i >= 0; i--) {
                       const comment = data[i];
-                      if (!comment.comment) continue; // skip empty comments
+                      if (!comment.comment) continue;
                       const div = document.createElement("div");
                       div.className = "suggestion";
                       div.textContent = comment.comment;
 
-                      suggestionsContainer.prepend(div); // newest on top
+                      suggestionsContainer.prepend(div);
                   }
               })
               .catch(err => console.error("Error fetching comments:", err));
       }, 4000);
 
-      // Filter suggestions as user types
       searchInput.addEventListener("input", () => {
           const query = searchInput.value.toLowerCase().trim();
           let visibleCount = 0;
@@ -3920,7 +3800,6 @@ undoBtn?.addEventListener('click', async () => {
               }
           });
 
-          // Show or hide the no result message inside suggestions
           noResultDiv.style.display = visibleCount === 0 && query !== "" ? "block" : "none";
       });
   }

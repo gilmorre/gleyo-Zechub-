@@ -11,7 +11,6 @@ skills_bp = Blueprint('skills', __name__)
 
 MAX_SKILLS = 5
 
-# (slug stored in DB, label shown to the user)
 SKILL_OPTIONS = [
     ('developer', 'Developer'),
     ('designer', 'Designer'),

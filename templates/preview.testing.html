@@ -14610,6 +14610,114 @@ async function askCancel(clientId) {
 }
 
 
+function removeJoinModal() {
+  document.getElementById("community-join-layer")?.remove();
+}
+
+function showJoinCommunityModal(jc) {
+  removeJoinModal();
+
+  const card = buildCommunityPreviewCard(
+    {
+      community_id: jc.id,          
+      slug: jc.slug,
+      name: jc.name,
+      logo: jc.logo,
+      banner: jc.banner,
+      member_count: jc.member_count,
+      about: jc.about || ""
+    },
+    `${location.origin}/${jc.slug}`
+  );
+
+  card.querySelector(".cp-btn")?.remove();
+  card.style.cssText += ";width:100%;margin:0;border:none;;box-shadow:none;";
+
+  const layer = document.createElement("div");
+  layer.id = "community-join-layer";
+  layer.className = "community-lock-layer";
+
+  layer.innerHTML = `
+    <div class="ticket-modal join-modal"
+         style="padding:0;overflow:hidden;max-width:380px;width:92%;">
+      <div class="join-card-slot"></div>
+      <div style="padding:14px 18px 18px;">
+        <p class="join-text" style="margin:0 0 12px;font-size:14px;opacity:.85;">
+          ${jc.banned
+            ? "You don't have access to this community."
+            : "Join this community to view its channels and chat with members."}
+        </p>
+        <p class="join-error" style="display:none;color:#ef4444;font-size:14px;margin:0 0 10px;"></p>
+        <div class="ticket-modal-actions">
+          <button class="modal-btn cancel">${jc.banned ? "Close" : "Not now"}</button>
+          ${jc.banned ? "" : `<button class="modal-btn upgrade join-confirm">Join community</button>`}
+        </div>
+      </div>
+    </div>
+  `;
+
+  layer.querySelector(".join-card-slot").appendChild(card);
+
+  const errEl = layer.querySelector(".join-error");
+  const showErr = msg => { errEl.textContent = msg; errEl.style.display = "block"; };
+
+  layer.querySelector(".cancel").addEventListener("click", () => {
+    removeJoinModal();
+    // history.replaceState({}, "", "/chat");
+  });
+
+  layer.querySelector(".join-confirm")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = "Joining…";
+    errEl.style.display = "none";
+
+    try {
+      await joinCommunityAndOpen(jc);
+      removeJoinModal();
+    } catch (err) {
+      showErr(err.message || "Could not join. Try again.");
+      btn.disabled = false;
+      btn.textContent = "Join community";
+    }
+  });
+
+  document.body.appendChild(layer);
+}
+
+async function joinCommunityAndOpen(jc) {
+  const { channelUuid } = window.__INITIAL_STATE__ || {};
+  const invite = new URLSearchParams(location.search).get("invite");
+
+  const res = await fetch(`/${encodeURIComponent(jc.slug)}/join_community`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ invitation_code: invite || null })
+  });
+  const data = await res.json().catch(() => ({}));
+
+  const ok = data.success || data.code === "already_member";
+  if (!ok) throw new Error(data.message || "Could not join this community.");
+
+  const page = await fetchCommunitiesPage(0, jc.id);
+  const fresh = applyCommunitiesPage(page);
+  fresh.forEach(renderCommunityItem);
+
+  const logo = document.getElementById(`logo-up-data-set-${jc.id}`);
+  if (!logo) throw new Error("Joined, but couldn't load the community. Refresh the page.");
+
+  logo.closest(".logo-item").click();
+
+  if (channelUuid) {
+    requestAnimationFrame(() => {
+      document
+        .querySelector(`.channel[data-channel-uuid="${channelUuid}"]`)
+        ?.click();
+    });
+  }
+}
+
 async function renderMessagesFromServer(messages, pins = []) {
   const messagesEl = document.getElementById("messages");
   if (!messagesEl) return;
@@ -14885,7 +14993,8 @@ window.__INITIAL_STATE__ = {
   communityId: {{ initial_community_id|tojson }},
   categoryUuid: {{ initial_category_uuid|tojson }},
   channelUuid: {{ initial_channel_uuid|tojson }},
-  messageUuid: {{ initial_message_uuid|tojson }}
+  messageUuid: {{ initial_message_uuid|tojson }},
+  joinCommunity: {{ join_community|tojson }}
 };
 
 function getChatKey({ channel_uuid, ticket_uuid }) {
@@ -17845,7 +17954,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const container = communityListEl();
 
   try {
-    const { communityId, categoryUuid, channelUuid } =
+    const { communityId, categoryUuid, channelUuid, joinCommunity } =
       window.__INITIAL_STATE__ || {};
 
     const data = await fetchCommunitiesPage(0, communityId);
@@ -17873,7 +17982,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       activeCommunity = COMMUNITIES.find(c => c.id === communityId);
     }
 
-    if (!activeCommunity && COMMUNITIES.length) {
+    if (!activeCommunity && !joinCommunity && COMMUNITIES.length) {
       activeCommunity = COMMUNITIES[0];
     }
 
@@ -17890,7 +17999,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderCommunitySidebar(activeCommunity);
     }
 
-    if (activeCommunity && channelUuid) {
+    if (activeCommunity && channelUuid && !joinCommunity) {
       ClassMobOpenChat();
 
       requestAnimationFrame(() => {
@@ -17908,7 +18017,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     requestAnimationFrame(maybeLoadMoreCommunities);
-
+    if (joinCommunity) {
+      showJoinCommunityModal(joinCommunity);
+    }
   } catch (err) {
     console.error(err);
     container.innerHTML = "<p>Failed to load communities</p>";
@@ -39541,6 +39652,73 @@ document
 
 .menu-item-msg.forward {
   display: none !important;
+}
+
+#community-join-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+#community-join-layer .join-modal {
+  padding: 0;
+  overflow: hidden;
+  max-width: 380px;
+  width: 92%;
+}
+
+#community-join-layer .join-card-slot {
+  padding: 12px !important;
+}
+
+#community-join-layer .community-preview {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  overflow: hidden;                    
+  border-radius: 20px !important;     
+  padding: 9px 12px;
+}
+
+#community-join-layer .cp-banner {
+  border-radius: 30px !important;     
+}
+
+#community-join-layer .cp-about {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#community-join-layer .cp-body {
+  margin-top: -38px;
+}
+
+#community-join-layer .cp-banner {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+#community-join-layer .cp-banner-media,
+#community-join-layer .cp-banner-img,
+#community-join-layer .cp-banner-art,
+#community-join-layer .cp-shade {
+  border-radius: inherit !important;
+}
+
+#community-join-layer .cp-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 </style>
 

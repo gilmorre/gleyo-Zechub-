@@ -249,7 +249,7 @@ from backend.quests.sub_quest_models import Subquest, SubquestRun
 from backend.quests.task_models import Task, PreviewTaskState, CoinHolderVoteTally, CoinHolderVote
 from backend.quests.task_histr import TaskAttemptHistory
 from backend.quests.task_complete import TaskCompletion
-from backend.quests.subquest_completion import SubquestCompletion
+from backend.quests.subquest_completion import SubquestCompletion, GettingStartedReview,  GettingStartedReviewHistory
 from backend.quests.subquest_review import TaskReview
 from backend.quests.subquest_review_hist import TaskReviewHistory
 from backend.quests.subquestreward import SubquestReward
@@ -4210,9 +4210,6 @@ def leave_community(slug):
             "message": "You are not a member of this community"
         }), 400
 
-    # ❌ banned users can't leave — they're already locked out, and letting
-    # them "leave" would delete the CommunityUserRole row (which is what's
-    # holding banned=True), effectively un-banning them if they rejoin.
     if role.banned:
         return jsonify({
             "message": "You are banned from this community and cannot leave it"
@@ -4524,6 +4521,7 @@ def create_community_api():
 
         create_default_community_structure(community_id, user.id)
         create_default_roles_and_styles(community_id, user.id)
+        increment_review_notification(community_id)
 
         wallet = CommunityWallet(
             community_id=community_id,
@@ -7373,20 +7371,18 @@ def join_community(community_slug):
         }), 429
 
 
-    # 🚫 2. Already a member
+
     existing_role = CommunityUserRole.query.filter_by(
-        user_id=user.id,
-        community_id=community.id
+        user_id=user.id, community_id=community.id
     ).first()
 
     if existing_role:
-        return jsonify({
-            "success": False,
-            "message": "Already a member"
-        }), 200
-
-
-    # 🌍 3. Country restriction (empty list = open to everyone)
+        if existing_role.banned:
+            return jsonify({"success": False, "code": "banned",
+                            "message": "You can't join this community."}), 403
+        return jsonify({"success": False, "code": "already_member",
+                        "message": "Already a member"}), 200
+ 
     allowed_codes = {
         c.country_code.upper() for c in community.allowed_countries
     }
@@ -10059,6 +10055,32 @@ def reviews(community_slug):
         limited_code=invite_entry.code if invite_entry else ""
     )
 
+
+GETTING_STARTED_ID = -1   
+
+def build_getting_started_item(community):
+    creator_role = CommunityUserRole.query.filter_by(
+        user_id=community.created_by_id,
+        community_id=community.id,
+    ).first()
+    created = creator_role.joined_at if creator_role else community.created_at
+
+    bot = get_bot_user()
+
+    return {
+        "completion_id": GETTING_STARTED_ID,
+        "review_id": GETTING_STARTED_ID,
+        "subquest_name": "Getting Started",
+        "username": bot.username,  # gleyo_bot
+        "profile_pic": bot.profile_pic,
+        "time_ago": format_time_ago(created),
+        "time_filter": created.isoformat(),
+        "joined_at": created.strftime("%b %d, %Y"),
+        "status": "pending",
+        "is_live_quiz": False,
+        "is_static": True,
+    }
+
 @app.route('/<community_slug>/reviews-feed', methods=['GET'])
 @login_required
 @community_not_deleted()
@@ -10097,8 +10119,94 @@ def reviews_feed(community_slug):
             "is_live_quiz": is_live_quiz,
         })
 
+    item = build_getting_started_item(community)
+    gs = GettingStartedReview.query.filter_by(community_id=community.id).first()
+    item["status"] = gs.status if gs else "pending"
+    result.append(item)
     return jsonify(result), 200
 
+def get_or_create_gs_review(community_id):
+    gs = GettingStartedReview.query.filter_by(community_id=community_id).first()
+    if not gs:
+        gs = GettingStartedReview(community_id=community_id, status="pending")
+        db.session.add(gs)
+        db.session.flush()
+    return gs
+
+
+@app.route('/api/<community_slug>/getting_started_review', methods=['GET'])
+@login_required
+@community_not_deleted()
+def gs_review_get(community_slug):
+    community = Community.query.filter_by(slug=community_slug).first_or_404()
+    gs = get_or_create_gs_review(community.id)
+    db.session.commit()
+
+    history = (
+        GettingStartedReviewHistory.query
+        .filter_by(review_id=gs.id)
+        .order_by(GettingStartedReviewHistory.created_at.desc())
+        .all()
+    )
+
+    return jsonify({
+        "status": gs.status,
+        "review_history": [{
+            "status": h.status,
+            "comment": h.comment,
+            "reviewer_username": h.reviewer.username if h.reviewer else None,
+            "time_ago": format_time_ago(h.created_at),
+            "star": False,
+            "free_xp": 0,
+            "flag": False,
+        } for h in history]
+    }), 200
+
+
+@app.route('/api/<community_slug>/getting_started_review', methods=['POST'])
+@login_required
+@community_not_deleted()
+def gs_review_post(community_slug):
+    community = Community.query.filter_by(slug=community_slug).first_or_404()
+    data = request.get_json() or {}
+
+    status_map = {"pass": "success", "fail": "failed", "pending": "pending"}
+    new_status = status_map.get(data.get("status"))
+    if not new_status:
+        return jsonify({"success": False, "error": "Invalid status"}), 400
+
+    comment = data.get("comment")
+    gs = get_or_create_gs_review(community.id)
+    old_status = gs.status
+
+    # badge: only move it when we cross the pending boundary
+    if old_status == "pending" and new_status != "pending":
+        ReviewNotification.decrement_reviews(community.id)
+    elif old_status != "pending" and new_status == "pending":
+        ReviewNotification.increment_reviews(community.id)
+
+    gs.status = new_status
+    gs.reviewed_by = current_user.id
+    gs.updated_at = datetime.now(timezone.utc)
+
+    db.session.add(GettingStartedReviewHistory(
+        review_id=gs.id,
+        reviewer_id=current_user.id,
+        status=new_status,
+        comment=comment,
+    ))
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "review_status": new_status,
+        "comment": comment,
+        "reviewer_username": current_user.username,
+        "updated_at": gs.updated_at.isoformat(),
+        "star": False,
+        "flag": False,
+        "free_xp": 0,
+    }), 200
 
 @app.route("/save_userinfo_state", methods=["POST"])
 @login_required
@@ -26052,302 +26160,94 @@ def sprint_create_partial(community_slug):
     return render_template("sprint_create.html")
 
 
-@app.route("/chat")
+def build_join_preview(community):
+    """Returns None if the user is already an active member."""
+    role = CommunityUserRole.query.filter_by(
+        user_id=current_user.id, community_id=community.id
+    ).first()
 
-@login_required
+    if role and not role.banned:
+        return None
 
-def previewtesting_root():
+    member_count = CommunityUserRole.query.filter_by(
+        community_id=community.id, banned=False
+    ).count()
+
+    return {
+        "id": community.id,
+        "slug": community.slug,
+        "name": community.name,
+        "logo": community.logo_path,
+        "about": getattr(community, "about", None),
+        "banner": community.banner_pic,
+        "member_count": member_count,
+        "banned": bool(role and role.banned),
+    }
 
 
-    is_mobile_flag = check_is_mobile()
-
-    is_iphone_flag = check_is_iphone()
-
-    is_safari_flag = check_is_safari()
-
-
+def render_chat(community=None, category=None, channel=None, message=None):
     key = f"keyboard_height_{current_user.id}"
-
-    keyboard_height = session.get(key, 0)
-
-
     return render_template(
-
         "preview.testing.html",
-
-        is_mobile=is_mobile_flag,
-
-        is_iphone=is_iphone_flag,
-
-        is_safari=is_safari_flag,
-
-        initial_community_id=None,
-
-        initial_category_uuid=None,
-
-        initial_channel_uuid=None,
-
-        initial_message_uuid=None,
-
-        keyboard_height=keyboard_height
-
+        is_mobile=check_is_mobile(),
+        is_iphone=check_is_iphone(),
+        is_safari=check_is_safari(),
+        initial_community_id=community.id if community else None,
+        initial_category_uuid=category.uuid if category else None,
+        initial_channel_uuid=channel.uuid if channel else None,
+        initial_message_uuid=message.uuid if message else None,
+        join_community=build_join_preview(community) if community else None,
+        keyboard_height=session.get(key, 0),
     )
 
+@app.route("/chat")
+@login_required
+def previewtesting_root():
+    return render_chat()
 
 @app.route("/chat/<community_slug>")
-
 @login_required
-
 @community_not_deleted()
-
 def previewtesting_community(community_slug):
-
-
     community = Community.query.filter_by(slug=community_slug).first_or_404()
-
-
-    is_mobile_flag = check_is_mobile()
-
-    is_iphone_flag = check_is_iphone()
-
-    is_safari_flag = check_is_safari()
-
-
-    key = f"keyboard_height_{current_user.id}"
-
-    keyboard_height = session.get(key, 0)
-
-
-    return render_template(
-
-        "preview.testing.html",
-
-        is_mobile=is_mobile_flag,
-
-        is_iphone=is_iphone_flag,
-
-        is_safari=is_safari_flag,
-
-        initial_community_id=community.id,
-
-        initial_category_uuid=None,
-
-        initial_channel_uuid=None,
-
-        initial_message_uuid=None,
-
-        keyboard_height=keyboard_height
-
-    )
-
+    return render_chat(community)
 
 @app.route("/chat/<community_slug>/<channel_uuid>")
-
 @login_required
-
 @community_not_deleted()
-
 def previewtesting_channel(community_slug, channel_uuid):
-
-
     community = Community.query.filter_by(slug=community_slug).first_or_404()
-
-
     channel = CommunityChannel.query.filter_by(
-
-        uuid=channel_uuid,
-
-        community_id=community.id
-
-    ).first_or_404()
-
-
-    is_mobile_flag = check_is_mobile()
-
-    is_iphone_flag = check_is_iphone()
-
-    is_safari_flag = check_is_safari()
-
-
-    key = f"keyboard_height_{current_user.id}"
-
-    keyboard_height = session.get(key, 0)
-
-
-    return render_template(
-
-        "preview.testing.html",
-
-        is_mobile=is_mobile_flag,
-
-        is_iphone=is_iphone_flag,
-
-        is_safari=is_safari_flag,
-
-        initial_community_id=community.id,
-
-        initial_category_uuid=None,
-
-        initial_channel_uuid=channel.uuid,
-
-        initial_message_uuid=None,
-
-        keyboard_height=keyboard_height
-
-    )
-
+        uuid=channel_uuid, community_id=community.id).first_or_404()
+    return render_chat(community, channel=channel)
 
 @app.route("/chat/<community_slug>/<category_uuid>/<channel_uuid>")
-
 @login_required
-
 @community_not_deleted()
-
 def previewtesting_category_channel(community_slug, category_uuid, channel_uuid):
-
-
     community = Community.query.filter_by(slug=community_slug).first_or_404()
-
-
     channel = CommunityChannel.query.filter_by(
-
-        uuid=channel_uuid,
-
-        community_id=community.id
-
-    ).first_or_404()
-
-
+        uuid=channel_uuid, community_id=community.id).first_or_404()
     category = CommunityCategory.query.filter_by(
-
-        uuid=category_uuid,
-
-        community_id=community.id
-
-    ).first_or_404()
-
-
+        uuid=category_uuid, community_id=community.id).first_or_404()
     if channel.category_id != category.id:
-
         abort(404)
-
-
-    is_mobile_flag = check_is_mobile()
-
-    is_iphone_flag = check_is_iphone()
-
-    is_safari_flag = check_is_safari()
-
-
-    key = f"keyboard_height_{current_user.id}"
-
-    keyboard_height = session.get(key, 0)
-
-
-    return render_template(
-
-        "preview.testing.html",
-
-        is_mobile=is_mobile_flag,
-
-        is_iphone=is_iphone_flag,
-
-        is_safari=is_safari_flag,
-
-        initial_community_id=community.id,
-
-        initial_category_uuid=category.uuid,
-
-        initial_channel_uuid=channel.uuid,
-
-        initial_message_uuid=None,
-
-        keyboard_height=keyboard_height
-
-    )
-
-
+    return render_chat(community, category, channel)
 
 @app.route("/chat/<community_slug>/<category_uuid>/<channel_uuid>/<message_uuid>")
-
 @login_required
-
 @community_not_deleted()
-
 def previewtesting_message(community_slug, category_uuid, channel_uuid, message_uuid):
-
-
     community = Community.query.filter_by(slug=community_slug).first_or_404()
-
-
     channel = CommunityChannel.query.filter_by(
-
-        uuid=channel_uuid,
-
-        community_id=community.id
-
-    ).first_or_404()
-
-
+        uuid=channel_uuid, community_id=community.id).first_or_404()
     category = CommunityCategory.query.filter_by(
-
-        uuid=category_uuid,
-
-        community_id=community.id
-
-    ).first_or_404()
-
-
+        uuid=category_uuid, community_id=community.id).first_or_404()
     if channel.category_id != category.id:
-
         abort(404)
-
-
     message = CommunityMessage.query.filter_by(
-
-        uuid=message_uuid,
-
-        channel_id=channel.id
-
-    ).first_or_404()
-
-
-    is_mobile_flag = check_is_mobile()
-
-    is_iphone_flag = check_is_iphone()
-
-    is_safari_flag = check_is_safari()
-
-
-    key = f"keyboard_height_{current_user.id}"
-
-    keyboard_height = session.get(key, 0)
-
-
-    return render_template(
-
-        "preview.testing.html",
-
-        is_mobile=is_mobile_flag,
-
-        is_iphone=is_iphone_flag,
-
-        is_safari=is_safari_flag,
-
-        initial_community_id=community.id,
-
-        initial_category_uuid=category.uuid,
-
-        initial_channel_uuid=channel.uuid,
-
-        initial_message_uuid=message.uuid,
-
-        keyboard_height=keyboard_height
-
-    )
-
-
-
+        uuid=message_uuid, channel_id=channel.id).first_or_404()
+    return render_chat(community, category, channel, message)
 
 @app.route("/api/category/permissions", methods=["POST"])
 @login_required
@@ -26408,10 +26308,7 @@ def update_category_permissions():
     )
 
     return jsonify({"ok": True, **payload}), 200
-
-
     
-
 @app.route("/api/channel/permissions", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -37167,6 +37064,76 @@ class SkillPromptDismissalAdmin(BaseAdmin):
     }
 
 
+class GettingStartedReviewAdmin(BaseAdmin):
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "community_id",
+        "status",
+        "reviewed_by",
+        "updated_at",
+    )
+
+    column_filters = (
+        "status",
+        "updated_at",
+    )
+
+    column_searchable_list = (
+        "community_id",
+    )
+
+    column_default_sort = ("updated_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "community_id": "Community ID",
+        "status": "Status",
+        "reviewed_by": "Reviewed By",
+        "updated_at": "Updated At",
+    }
+
+
+class GettingStartedReviewHistoryAdmin(BaseAdmin):
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "review_id",
+        "reviewer_id",
+        "status",
+        "comment",
+        "created_at",
+    )
+
+    column_filters = (
+        "status",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "review_id",
+        "comment",
+    )
+
+    column_default_sort = ("created_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "review_id": "Review ID",
+        "reviewer_id": "Reviewer ID",
+        "status": "Status",
+        "comment": "Comment",
+        "created_at": "Created At",
+    }
+
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
 admin.add_view(UserTwoFactorAdmin(UserTwoFactor, db.session))
@@ -37216,6 +37183,8 @@ admin.add_view(SubquestRewardAdmin(SubquestReward, db.session))
 admin.add_view(ResetTrackerAdmin(ResetTracker, db.session))
 admin.add_view(TaskAdmin(Task, db.session))
 admin.add_view(TaskCompletionAdmin(TaskCompletion, db.session, name="Task Completions"))
+admin.add_view(GettingStartedReviewAdmin(GettingStartedReview, db.session))
+admin.add_view(GettingStartedReviewHistoryAdmin(GettingStartedReviewHistory, db.session))
 admin.add_view(TaskAttemptHistoryAdmin(TaskAttemptHistory, db.session, name="Task Attempts"))
 admin.add_view(SubquestCooldownAdmin(SubquestCooldown, db.session))
 admin.add_view(UserXPAdmin(UserXP, db.session, name="User XP"))
@@ -37352,7 +37321,7 @@ def wake_evm_poller():
     """
     try:
         job = scheduler.get_job('evm_poll_job')
-        if job and job.next_run_time is None:  # paused jobs have next_run_time=None
+        if job and job.next_run_time is None:   
             scheduler.resume_job('evm_poll_job')
             print("⏰ Poller woken — pending EVM payment needs checking")
     except Exception as e:

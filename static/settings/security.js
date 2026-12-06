@@ -1,5 +1,8 @@
 (function () {
 
+  let twoFAStage = "intro";
+  let totpSecret = null;
+  let totpUri = null;
  const BROWSER_SVGS = {
     "Safari": `
 
@@ -690,6 +693,8 @@ document.addEventListener("touchend", () => {
     modal.classList.add("show");
 
     const cleanup = () => {
+      totpSecret = null;
+      totpUri = null;
       modal.classList.remove("show");
       setTimeout(() => modal.remove(), 200);
     };
@@ -801,7 +806,6 @@ const WhenCopied = `
   }
 
 
-let twoFAStage = "intro"; 
 
 function showDisable2FAModal() {
   if (document.getElementById("disable2faModal")) return;
@@ -918,7 +922,6 @@ function showDisableOTPView(inner) {
   const inputs = inner.querySelectorAll(".otp-input");
   const verifyBtn = inner.querySelector("#verifyDisableBtn");
 
-  // 🔄 update state
   function updateVerifyState() {
     const code = [...inputs].map(i => i.value).join("");
     const isComplete = code.length === 6;
@@ -980,9 +983,11 @@ function showDisableOTPView(inner) {
     });
   });
 
-  // 📋 paste handler
   inner.querySelector(".otp-row").addEventListener("paste", (e) => {
     e.preventDefault();
+
+    boxes.forEach(b => b.classList.remove("error"));
+    inputs.forEach(i => i.value = "");
 
     const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
 
@@ -993,9 +998,9 @@ function showDisableOTPView(inner) {
     inputs[Math.min(pasted.length, 5)]?.focus();
     updateVerifyState();
   });
+
   inner.querySelector("#cancelDisableVerify").onclick = close2FAModal;
 
-  // ✅ FINAL STEP
   verifyBtn.onclick = async () => {
     const code = [...inputs].map(i => i.value).join("");
 
@@ -1062,10 +1067,8 @@ function showOTPViewInit(inner) {
   const boxes = inner.querySelectorAll(".otp-box");
   const otpInputs = inner.querySelectorAll(".otp-input");
 
-  // 🔙 BACK (not close!)
   cancelBtn.onclick = () => show2FAIntro(inner);
 
-  // 🔄 update button state
   function updateVerifyState() {
     const code = [...otpInputs].map(i => i.value).join("");
     const isComplete = code.length === 6;
@@ -1076,7 +1079,6 @@ function showOTPViewInit(inner) {
 
   }
 
-  // ✍️ input behavior
   otpInputs.forEach((input, index) => {
     input.addEventListener("focus", () => {
       boxes[index].classList.add("active");
@@ -1091,7 +1093,6 @@ function showOTPViewInit(inner) {
 
       boxes.forEach(b => b.classList.remove("error"));
 
-      // paste full code
       if (val.length > 1) {
         val.slice(0, 6).split("").forEach((char, i) => {
           if (otpInputs[i]) otpInputs[i].value = char;
@@ -1128,9 +1129,11 @@ function showOTPViewInit(inner) {
     });
   });
 
-  // 📋 paste handler
   inner.querySelector(".otp-row").addEventListener("paste", (e) => {
     e.preventDefault();
+
+    boxes.forEach(b => b.classList.remove("error"));
+    otpInputs.forEach(i => i.value = "");
 
     const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
 
@@ -1162,52 +1165,55 @@ function showOTPViewInit(inner) {
       }
   };
 
-  // ✅ verify
+
   verifyBtn.onclick = async () => {
     const code = [...otpInputs].map(i => i.value).join("");
-
     if (code.length !== 6) return;
 
     verifyBtn.textContent = "Verifying...";
     verifyBtn.disabled = true;
 
-    const res = await fetch("/verify-email-code-2FA", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken
-      },
-      body: JSON.stringify({ code })
-    });
+    try {
+      const res = await fetch("/verify-email-code-2FA", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({ code })
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (!res.ok) {
-      verifyBtn.textContent = "Verify";
+      if (!res.ok) {
+        verifyBtn.textContent = "Verify";
 
-      if (data.error === "code_expired") {
         otpInputs.forEach(i => i.value = "");
-        boxes.forEach(b => b.classList.remove("error"));
         boxes.forEach(b => b.classList.add("error"));
-        showOTPStatus(inner, "Code expired. Please resend.", "wait");
+        updateVerifyState();
         otpInputs[0].focus();
+
+        if (data.error === "code_expired") {
+          showOTPStatus(inner, "Code expired. Please resend.", "wait");
+        }
         return;
       }
 
-      boxes.forEach(b => b.classList.add("error"));
-      verifyBtn.disabled = false;
-      return;
+      showTOTPSetupView(inner, data.secret, data.otp_uri);
+    } catch (err) {
+      verifyBtn.textContent = "Verify";
+      updateVerifyState();
+      showToast("Network error");
     }
-
-    showTOTPSetupView(inner, data.secret, data.otp_uri);
-    
-
   };
 }
 
 
 
-function showTOTPSetupView(inner, secret, otp_uri) {
+function showTOTPSetupView(inner, secret = totpSecret, otp_uri = totpUri) {
+  totpSecret = secret;
+  totpUri = otp_uri;
+
   twoFAStage = "totp";
 
   inner.innerHTML = `
@@ -1459,11 +1465,26 @@ function showTOTPVerifyView(inner) {
     });
   });
 
+  inner.querySelector(".otp-row").addEventListener("paste", (e) => {
+    e.preventDefault();
+
+    boxes.forEach(b => b.classList.remove("error"));
+    inputs.forEach(i => i.value = "");
+
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+
+    pasted.split("").forEach((char, i) => {
+      if (inputs[i]) inputs[i].value = char;
+    });
+
+    inputs[Math.min(pasted.length, 5)]?.focus();
+    updateState();
+  });
+
   inner.querySelector("#backToSetup").onclick = () => {
     showTOTPSetupView(inner);
   };
 
-  // 🔐 FINAL VERIFY
   btn.onclick = async () => {
     const code = [...inputs].map(i => i.value).join("");
 

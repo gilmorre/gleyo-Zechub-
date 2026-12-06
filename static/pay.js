@@ -122,11 +122,27 @@ function formatUsd(n) {
   return Number(n).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 }
 
-// Zodl-style truncation: "9nB93KHbft...YEQ3fKiws3"
 function truncateAddress(address, front = 10, back = 8) {
   if (!address) return '';
   if (address.length <= front + back + 3) return address;
   return `${address.slice(0, front)}...${address.slice(-back)}`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function toBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function setGenerateLoading(isLoading) {
@@ -209,15 +225,17 @@ function selectToken(value, label) {
   amountLabel.textContent = `Amount (${value})`;
   const noteLabel = document.getElementById('note-label');
   const noteField = document.getElementById('note');
+  const noteGroup = noteField.closest('.field-group');
   if (value === 'ZEC') {
-    noteLabel.textContent = 'Memo (Optional)';
-    noteField.placeholder = 'Enter a memo (optional)...';
+    if (noteGroup) noteGroup.style.display = 'none';
     noteField.required = false;
+    noteField.value = '';
     const only = NETWORKS_BY_TOKEN.ZEC[0];
     selectNetwork(only.value, only.label);
     convertPreview.classList.remove('show', 'err');
     convertPreview.textContent = '';
   } else {
+    if (noteGroup) noteGroup.style.display = '';
     noteLabel.textContent = 'Refundable Address';
     noteField.placeholder = 'Enter your wallet address for refunds...';
     noteField.required = true;
@@ -253,7 +271,6 @@ function selectNetwork(value, label) {
   });
 }
 
-// ── Live conversion preview under the amount field ──
 let conversionDebounce = null;
 amountInput.addEventListener('input', () => {
   clearTimeout(conversionDebounce);
@@ -351,10 +368,6 @@ function enterSwappingPhase() {
     const remaining = Math.ceil((checkPaidPhaseEndTime - Date.now()) / 1000);
     if (remaining <= 0) {
       clearInterval(checkPaidCycleInterval);
-      // FIXED: call the check logic directly instead of checkPaidBtn.click().
-      // The button is disabled at this point, and browsers do not fire click
-      // listeners on disabled buttons — the old .click() call was a silent
-      // no-op, so the swapping loop never actually rechecked anything.
       checkPayment();
       return;
     }
@@ -363,8 +376,6 @@ function enterSwappingPhase() {
   }, 250);
 }
 
-// Extracted so both the real button click and the auto-recheck timer
-// (which fires while checkPaidBtn is disabled) can trigger the same logic.
 function checkPayment() {
   if (!currentPaymentId) return;
 
@@ -419,16 +430,24 @@ function checkPayment() {
         }, 3000);
 
       } else if (data.stage === 'swapping') {
-        // Deposit detected, Defuse is mid-swap — real progress, not
-        // "not detected". Auto-recheck instead of making the user click
-        // again; redirect only ever happens from the status === 'paid'
-        // branch above, once a later recheck actually confirms it.
         statusDiv.innerHTML = `
           <span class="payment-waiting">
             <span class="spinner"></span> Payment swapping — this will confirm automatically, no need to click again...
           </span>
         `;
         enterSwappingPhase();
+
+      } else if (data.stage === 'seen') {
+        statusDiv.innerHTML = `
+          <span class="payment-waiting">
+            <span class="spinner"></span> Payment detected — waiting for network confirmation, this will confirm automatically...
+          </span>
+        `;
+        enterSwappingPhase();
+
+      } else if (data.stage === 'underpaid') {
+        statusDiv.innerHTML = `❌ Payment detected, but the amount is lower than requested. Please contact support.`;
+        enterCooldownPhase();
 
       } else {
         statusDiv.innerHTML = `❌ Payment not detected yet. Try again shortly.`;
@@ -468,6 +487,9 @@ function resetToForm() {
   formPanel.style.display = 'flex';
   document.body.classList.remove('right-panel-active');
   currentPaymentId = null;
+  window.__lastMemo = '';
+  const memoRow = document.getElementById('rp-memo-row');
+  if (memoRow) memoRow.style.display = 'none';
   document.getElementById('amount').value = '';
   document.getElementById('note').value = '';
   timerDiv.innerHTML = '';
@@ -572,18 +594,20 @@ infoBtn?.addEventListener('click', () => {
   openRefundPolicy();
 });
 
-function buildQrData(address, zecAmount, token) {
+function buildQrData(address, zecAmount, token, memo) {
   if (token === 'ZEC') {
-    return `zcash:${address}?amount=${zecAmount}`;
+    const m = memo !== undefined ? memo : (window.__lastMemo || '');
+    const base = `zcash:${address}?amount=${zecAmount}`;
+    return m ? `${base}&memo=${toBase64Url(m)}` : base;
   }
   return address;
 }
 
-function renderQR(address, zecAmount, token) {
+function renderQR(address, zecAmount, token, memo) {
   const qrContainer = document.getElementById('qrcode');
   qrContainer.innerHTML = '';
 
-  const qrData = buildQrData(address, zecAmount, token);
+  const qrData = buildQrData(address, zecAmount, token, memo);
 
   const qr = new QRCodeStyling({
       width: 280,
@@ -611,6 +635,47 @@ function renderQR(address, zecAmount, token) {
   qr.append(qrContainer);
 }
 
+function ensureMemoRow() {
+  let row = document.getElementById('rp-memo-row');
+  if (row) return row;
+
+  row = document.createElement('div');
+  row.id = 'rp-memo-row';
+  row.style.cssText = 'width:100%;display:none;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px;';
+  row.innerHTML = `
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent-color);">Memo (required)</span>
+    <div style="display:flex;align-items:center;gap:8px;max-width:100%;background:var(--bg-surface);border:0.9px solid var(--border);border-radius:30px;padding:9px 12px;">
+      <span id="rp-memo-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-main);word-break:break-all;text-align:left;"></span>
+      <button id="copy-memo-btn" type="button" aria-label="Copy memo" style="background:transparent;border:none;color:rgba(var(--text-muted-rgb),0.9);cursor:pointer;display:flex;padding:2px;flex-shrink:0;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+  `;
+
+  const anchor = document.querySelector('#payment-info .button-row');
+  anchor.parentNode.insertBefore(row, anchor);
+
+  row.querySelector('#copy-memo-btn').addEventListener('click', () => {
+    copyToClipboard(window.__lastMemo || '', () => showToast('Memo copied', 'success'));
+  });
+
+  return row;
+}
+
+function renderMemo(memo) {
+  window.__lastMemo = memo || '';
+  const row = ensureMemoRow();
+  if (memo) {
+    row.querySelector('#rp-memo-value').textContent = memo;
+    row.style.display = 'flex';
+  } else {
+    row.style.display = 'none';
+  }
+}
+
 function showToast(msg, type = "error") {
   document.querySelectorAll(".toast").forEach(t => t.remove());
 
@@ -636,7 +701,6 @@ function showError(msg) {
 function renderTokenBadge(token, networkValue) {
   rpTokenIcon.innerHTML = Network[token] || '';
   if (token === 'ZEC') {
-    // Zcash IS the network — no separate badge needed.
     rpNetworkBadge.innerHTML = '';
     rpNetworkBadge.style.display = 'none';
   } else {
@@ -645,7 +709,7 @@ function renderTokenBadge(token, networkValue) {
   }
 }
 
-function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, originAmount, originNetworkValue) {
+function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, originAmount, originNetworkValue, memo) {
   formPanel.style.display = 'none';
   previewPanel.style.display = 'flex';
   paymentInfo.style.display = 'flex';
@@ -661,18 +725,19 @@ function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, o
   const displayAmount = (displayToken === 'ZEC') ? zecAmount : originAmount;
   const netValue = originNetworkValue || selectedNetwork;
   const netLabel = originNetworkLabel || selectedNetworkLabel;
+  const activeMemo = displayToken === 'ZEC' ? (memo || '') : '';
 
   window.__lastOriginToken = displayToken;
   window.__lastOriginNetworkValue = netValue;
   window.__lastOriginNetworkLabel = netLabel;
 
+  renderMemo(activeMemo);
   renderTokenBadge(displayToken, netValue);
 
   rpAmountValue.textContent = displayToken === 'ZEC'
     ? formatZec(zecAmount)
     : Number(displayAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
-  // USD equivalent line
   rpUsdValue.textContent = '';
   if (displayToken === 'ZEC') {
     getZecUsdRate().then(rate => {
@@ -682,9 +747,10 @@ function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, o
     rpUsdValue.textContent = formatUsd(displayAmount);
   }
 
-  // Zodl-style instruction copy
   if (displayToken === 'ZEC') {
-    originNote.innerHTML = `Use your <strong>ZEC</strong> wallet on <strong>Zcash</strong> to send funds. Sending other assets may result in loss of funds.`;
+    originNote.innerHTML = activeMemo
+      ? `Use your <strong>ZEC</strong> wallet on <strong>Zcash</strong> to send funds. Include this memo exactly as shown, otherwise your payment cannot be detected: <strong>${escapeHtml(activeMemo)}</strong>. Sending other assets may result in loss of funds.`
+      : `Use your <strong>ZEC</strong> wallet on <strong>Zcash</strong> to send funds. Sending other assets may result in loss of funds.`;
   } else {
     originNote.innerHTML = `Use your <strong>${displayToken}</strong> on <strong>${netLabel}</strong> wallet to deposit funds. Depositing other assets may result in loss of funds. This settles as <strong>${formatZec(zecAmount)} ZEC</strong> on Zcash.`;
   }
@@ -693,7 +759,7 @@ function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, o
   walletAddress.textContent = truncateAddress(fullAddress);
   walletAddress.dataset.full = fullAddress;
 
-  renderQR(fullAddress, zecAmount, displayToken);
+  renderQR(fullAddress, zecAmount, displayToken, activeMemo);
   setupCopyBtn(fullAddress);
 }
 
@@ -749,9 +815,7 @@ async function save_payment() {
   formData.append("network", selectedNetwork);
   formData.append("origin_token", selectedToken);
   formData.append("origin_network", selectedNetwork);
-  if (selectedToken === 'ZEC') {
-      formData.append('note', refund_address);
-  } else {
+  if (selectedToken !== 'ZEC') {
       formData.append('refund_address', refund_address);
   }
 
@@ -777,15 +841,6 @@ async function save_payment() {
             communitySlug
           );
 
-          // IMPORTANT: build the preview from the PENDING payment's own
-          // token/network/amount (data.token / data.network / data.amount),
-          // never from whatever the user currently has selected in the
-          // form. A pending payment can be a completely different
-          // token/network than the live dropdowns — using the form's
-          // selectedToken/selectedNetwork/rawAmount here was the bug: the
-          // address/amount came from the backend correctly, but the icon
-          // and instruction text were built from stale, unrelated form
-          // state, producing a mismatched preview.
           const restoredToken = (data.token || 'ZEC').toUpperCase();
           const restoredNetwork = data.network || (restoredToken === 'ZEC' ? 'Zcash' : '');
           const restoredNetworkLabel = getNetworkLabel(restoredToken, restoredNetwork);
@@ -796,7 +851,8 @@ async function save_payment() {
             restoredToken,
             restoredNetworkLabel,
             data.amount,
-            restoredNetwork
+            restoredNetwork,
+            data.memo
           );
 
           startTimer(
@@ -822,7 +878,7 @@ async function save_payment() {
       return data;
     })
     .then(data => {
-      const { id, address, created_at, server_time } = data;
+      const { id, address, created_at, server_time, memo } = data;
       const expires_at = created_at + 1800;
 
       if (!id || !address || !expires_at || !server_time) {
@@ -832,7 +888,7 @@ async function save_payment() {
       }
 
       currentPaymentId = id;
-      showPreviewPanel(zecAmount, address, selectedToken, selectedNetworkLabel, rawAmount, selectedNetwork);
+      showPreviewPanel(zecAmount, address, selectedToken, selectedNetworkLabel, rawAmount, selectedNetwork, memo);
 
       const secondsRemaining = expires_at - server_time;
 
@@ -862,7 +918,6 @@ generateBtn.addEventListener('click', async () => {
   save_payment();
 });
 
-// Expose for the inline share-modal script in pay.html
 window.__gleyoPay = { truncateAddress, buildQrData, Network, Blockchain, showToast };
 
 document.addEventListener("keydown", (e) => {
@@ -888,9 +943,7 @@ document.addEventListener("keydown", (e) => {
 
 const params = new URLSearchParams(window.location.search);
 
-
 const initAmount = params.get('prefillAmount');
-
 
 if (initAmount) {
     const parsed = parseFloat(initAmount);

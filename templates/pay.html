@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700&family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/qr-code-styling/lib/qr-code-styling.js" defer></script>
-  <script src="{{ url_for('static', filename='pay.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='pay.js') }}?v=1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
   <style>
 
@@ -1137,6 +1137,11 @@
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
     ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 99px; }
+
+    .modal-content li > span {
+      flex: 1;
+      min-width: 0;
+    }
   </style>
 </head>
 <body>
@@ -1332,6 +1337,7 @@
         <li>Due to the irreversible nature of blockchain transactions, completed and confirmed payments cannot be cancelled or reversed.</li>
         <li>If you accidentally send an incorrect amount, contact support immediately. Assistance is reviewed case-by-case and is not guaranteed.</li>
         <li>Payments sent to an incorrect wallet address cannot be recovered by Gleyo.</li>
+        <li><span>ZEC payments must include the memo shown on the payment screen. If you forgot to include the memo when depositing with ZEC, please contact <a href="mailto:gilmore@gleyo.app" style="color:var(--accent-color);text-decoration:underline;text-underline-offset:2px;">gilmore@gleyo.app</a>.</span></li>
         <li>If a payment fails due to a platform error, eligible refunds will be issued in ZEC to the wallet address provided during review.</li>
         <li>Blockchain network fees required to process a refund may be deducted from the refunded amount.</li>
         <li>For refund inquiries, contact support through the Gleyo support system.</li>

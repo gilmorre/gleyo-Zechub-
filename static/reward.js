@@ -313,6 +313,10 @@ function openWithdraw() {
     showToast("You don't have any funds to withdraw.", 'error');
     return;
   }
+  if (!tfaEnabled) {
+    goToSettings();
+    return;
+  }
   const r = id => document.getElementById(id);
   ['w1','w2','w3'].forEach((id, i) => {
     const el = r(id);
@@ -526,10 +530,8 @@ function toW1() {
 }
 
 function doSend() {
-  const dest  = getDest();
-  const lower = dest.toLowerCase();
-  if (lower.startsWith('u1')) { executeWithdraw(); return; }
   if (!tfaEnabled) { goToSettings(); return; }
+  tfaOnSuccess = executeWithdraw;  
   open2FA();
 }
 
@@ -655,9 +657,9 @@ function closeTFA() {
 
 function goToSettings() {
   closeTFA(); closeW(); closeConvert();
-  let path = window.location.pathname + window.location.search;
-  if (path.includes('/settings')) path = '/';
-  sessionStorage.setItem('accountBackRoute', path);
+
+  if (typeof saveAccountBackRoute === 'function') saveAccountBackRoute();
+
   const toast = document.createElement('div');
   toast.className   = 'toast pending';
   toast.textContent = 'Redirecting to Settings › Security…';
@@ -669,7 +671,11 @@ function goToSettings() {
   setTimeout(() => {
     toast.style.opacity   = '0';
     toast.style.transform = 'translateX(-50%) translateY(6px)';
-    setTimeout(() => { window.location.href = '/settings/security'; }, 300);
+    setTimeout(() => {
+      const url = '/settings/security';
+      if (typeof navigateTo === 'function') navigateTo(url);
+      else window.location.href = url;
+    }, 300);
   }, 1800);
 }
 
@@ -731,15 +737,7 @@ function handleOTPSuccess() {
   setTimeout(() => {
     const cb = tfaOnSuccess;
     closeTFA();
-    if (cb) { cb(); return; }   // e.g. Convert
-
-    zecBalance = parseFloat((zecBalance - LAST_WITHDRAW).toFixed(8));
-    setBalanceDisplay(zecBalance);
-    const hb   = document.getElementById('txHashBox');
-    const hash = 'zec_' + Array.from({ length: 60 }, () => '0123456789abcdef'[Math.random() * 16 | 0]).join('');
-    if (hb) hb.textContent = 'Tx: ' + hash.slice(0, 18) + '…' + hash.slice(-6);
-    document.getElementById('w2').style.display = 'none';
-    document.getElementById('w3').style.display = '';
+    if (cb) cb();
   }, 500);
 }
 

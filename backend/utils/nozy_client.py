@@ -1,6 +1,7 @@
-# backend/utils/nozy_client.py
-
 import os
+import time
+import secrets
+import string
 import threading
 import requests
 from datetime import datetime
@@ -13,10 +14,12 @@ NOZY_API_KEY = os.environ.get("NOZY_API_KEY")
 NOZY_WALLET_PASSWORD = os.getenv("NOZY_WALLET_PASSWORD")
 
 _nozy_lock = threading.Lock()
+_history_lock = threading.Lock()
+_history_cache = {"at": 0.0, "txs": None}
+HISTORY_CACHE_SECONDS = 5
 
 
 def _nozy_sync():
-    """Sync Nozy wallet state before attempting a send. Returns (success, error)."""
     try:
         sync_resp = requests.post(
             f"{NOZY_API_URL}/api/sync",
@@ -37,13 +40,12 @@ def _nozy_sync():
 
 
 def _nozy_send(address, amount_zec, memo=None):
-    """Send ZEC via Nozy API."""
     if not _nozy_lock.acquire(blocking=False):
         return None, "Another withdrawal is already in progress, please wait"
     try:
         payload = {
             "recipient": address,
-            "amount": float(amount_zec), 
+            "amount": float(amount_zec),
             "password": NOZY_WALLET_PASSWORD,
         }
         if memo:
@@ -75,9 +77,7 @@ def _nozy_send(address, amount_zec, memo=None):
         _nozy_lock.release()
 
 
-
 def fetch_nozy_balance():
-    """Used by save_payment when opening a new ZEC payment, to snapshot balance_before."""
     try:
         resp = requests.get(
             f"{NOZY_API_URL}/api/balance",
@@ -90,47 +90,177 @@ def fetch_nozy_balance():
         return 0.0
 
 
+def _random_token(length):
+    alphabet = string.ascii_lowercase + string.digits
+    return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+
+def generate_payment_memo(community_slug):
+    return f"{community_slug}-{_random_token(14)}-{_random_token(11)}"
+
+
+def fetch_nozy_history(force=False):
+    with _history_lock:
+        if (not force and _history_cache["txs"] is not None
+                and time.time() - _history_cache["at"] < HISTORY_CACHE_SECONDS):
+            return _history_cache["txs"]
+
+        headers = {"X-API-Key": NOZY_API_KEY}
+
+        try:
+            sync_resp = requests.post(
+                f"{NOZY_API_URL}/api/sync",
+                json={"password": NOZY_WALLET_PASSWORD},
+                headers=headers,
+                timeout=120
+            )
+            if sync_resp.status_code != 200:
+                print(f"⚠️ Nozy sync not OK (HTTP {sync_resp.status_code}), still reading history")
+        except Exception as e:
+            print(f"⚠️ Nozy sync failed: {e} (still reading history)")
+
+        try:
+            hist_resp = requests.get(
+                f"{NOZY_API_URL}/api/transaction/history",
+                headers=headers,
+                timeout=30
+            )
+        except Exception as e:
+            raise RuntimeError(f"Nozy history failed: {e}")
+
+        if hist_resp.status_code != 200:
+            raise RuntimeError(f"Nozy history failed: HTTP {hist_resp.status_code}")
+
+        try:
+            raw = hist_resp.json().get("transactions") or []
+        except Exception:
+            raise RuntimeError("Nozy history returned invalid JSON")
+
+        txs = []
+        for t in raw:
+            try:
+                zat = int(t.get("amount_zatoshis") or 0)
+            except Exception:
+                zat = 0
+            try:
+                confs = int(t.get("confirmations") or 0)
+            except Exception:
+                confs = 0
+            status = str(t.get("status") or "").lower()
+            txs.append({
+                "txid": t.get("txid"),
+                "type": str(t.get("type") or t.get("transaction_type") or "").lower(),
+                "zat": zat,
+                "is_change": bool(t.get("is_change")),
+                "memo": t.get("memo") or "",
+                "confirmed": status == "confirmed" or confs >= 1,
+            })
+
+        _history_cache["txs"] = txs
+        _history_cache["at"] = time.time()
+        return txs
+
+
+def _memo_matches(tx_memo, payment_memo):
+    if not tx_memo or not payment_memo:
+        return False
+    return payment_memo.strip().lower() in tx_memo.strip().lower()
+
+
+def _claimed_among(payment, txids):
+    if not txids:
+        return set()
+
+    Model = type(payment)
+    used = {
+        r[0] for r in db.session.query(Model.tx)
+        .filter(Model.tx.in_(txids), Model.id != payment.id).all()
+    }
+
+    try:
+        from backend.models.models import UserTransaction
+        used |= {
+            r[0] for r in db.session.query(UserTransaction.tx_hash)
+            .filter(UserTransaction.tx_hash.in_(txids)).all()
+        }
+    except Exception as e:
+        print(f"⚠️ Could not read user deposit claims: {e}")
+
+    try:
+        from backend.billing.crypto_models import CryptoCheckout
+        used |= {
+            r[0] for r in db.session.query(CryptoCheckout.tx_ref)
+            .filter(CryptoCheckout.tx_ref.in_(txids)).all()
+        }
+    except Exception as e:
+        print(f"⚠️ Could not read crypto checkout claims: {e}")
+
+    return used
 
 
 def verify_zec_payment(payment):
-    """
-    Checks a single pending ZEC payment against the Nozy wallet's current
-    balance. Returns a plain dict (route layer decides the HTTP status code).
-    Does NOT check expiry — verify_payment route already handles that
-    before calling this.
-    """
+    if payment.status == 'paid':
+        return {'status': 'paid'}
+
+    memo = (payment.memo or '').strip()
+    if not memo:
+        return {'status': 'pending', 'error': 'Payment has no memo'}
+
     try:
-        sync_resp = requests.post(
-            f"{NOZY_API_URL}/api/sync",
-            json={"password": NOZY_WALLET_PASSWORD},
-            headers={"X-API-Key": NOZY_API_KEY},
-            timeout=120
-        )
-        current_balance = float(sync_resp.json().get('balance_zec', 0))
+        history = fetch_nozy_history()
     except Exception as e:
-        return {'status': 'pending', 'error': f'Sync failed: {str(e)}'}
+        return {'status': 'pending', 'error': str(e)}
 
-    balance_increase = round(current_balance - float(payment.balance_before or 0), 8)
+    candidates = [
+        t for t in history
+        if t["type"] == "received"
+        and not t["is_change"]
+        and t["zat"] > 0
+        and t["txid"]
+        and _memo_matches(t["memo"], memo)
+    ]
 
-    FEE_TOLERANCE = min(payment.amount * 0.05, 0.0001)
-    required_minimum = max(payment.amount - FEE_TOLERANCE, 0.00000001)
-
-    if balance_increase < required_minimum:
-        print(f"⏳ ZEC payment {payment.id} pending — increase: {balance_increase:.8f}, "
-              f"required: {required_minimum:.8f}, requested: {payment.amount:.8f}")
+    if not candidates:
         return {'status': 'pending'}
 
-    payment.status = 'paid'
-    payment.paid_at = datetime.utcnow()
-    payment.tx = f"nozy-balance-delta-{current_balance}"
+    claimed = _claimed_among(payment, [t["txid"] for t in candidates])
+    candidates = [t for t in candidates if t["txid"] not in claimed]
 
-    amount_zatoshi = int(round(balance_increase * 100_000_000))
+    if not candidates:
+        return {'status': 'pending'}
 
-    # Filtered by currency='ZEC' — a community may also have USDT/USDC wallet
-    # rows (from EVM payments) sharing the same community_id, and crediting
-    # the wrong one silently corrupts that currency's balance.
+    confirmed = [t for t in candidates if t["confirmed"]]
+    if not confirmed:
+        return {'status': 'pending', 'stage': 'seen'}
+
+    required_zat = int(round(float(payment.amount) * 100_000_000))
+    match = next((t for t in confirmed if t["zat"] >= required_zat), None)
+    if not match:
+        print(f"⚠️ ZEC payment {payment.id} underpaid — requested {required_zat} zat")
+        return {'status': 'pending', 'stage': 'underpaid'}
+
+    Model = type(payment)
+    locked = Model.query.filter_by(id=payment.id).with_for_update().first()
+    if not locked:
+        db.session.rollback()
+        return {'status': 'pending'}
+    if locked.status == 'paid':
+        db.session.rollback()
+        return {'status': 'paid'}
+
+    clash = Model.query.filter(Model.id != locked.id, Model.tx == match["txid"]).first()
+    if clash:
+        db.session.rollback()
+        return {'status': 'pending'}
+
+    amount_zatoshi = match["zat"]
+
+    locked.status = 'paid'
+    locked.paid_at = datetime.utcnow()
+    locked.tx = match["txid"]
+
     wallet = CommunityWallet.query.filter_by(
-        community_id=payment.community_id,
+        community_id=locked.community_id,
         currency='ZEC'
     ).first()
     if wallet:
@@ -138,7 +268,7 @@ def verify_zec_payment(payment):
         wallet.updated_at = datetime.utcnow()
     else:
         wallet = CommunityWallet(
-            community_id=payment.community_id,
+            community_id=locked.community_id,
             available_balance=amount_zatoshi,
             locked_balance=0,
             currency='ZEC'
@@ -150,11 +280,11 @@ def verify_zec_payment(payment):
         wallet_id=wallet.id,
         amount=amount_zatoshi,
         type='deposit',
-        reference=f"payment:{payment.id}"
+        reference=f"payment:{locked.id}"
     ))
 
     db.session.commit()
-    print(f"✅ ZEC payment {payment.id} confirmed — received: {balance_increase:.8f} ZEC, "
-          f"credited: {amount_zatoshi} zatoshi")
+    print(f"✅ ZEC payment {locked.id} confirmed — tx {match['txid']}, "
+          f"credited: {amount_zatoshi} zatoshi, memo: {memo}")
 
     return {'status': 'paid'}

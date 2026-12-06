@@ -6,6 +6,35 @@
   window.__INAPP_JS_LOADED__ = true;
 
   const NOTIFICATION_AUTO_CLOSE_MS = 7000;
+  const PUSH_DISMISS_KEY = "gleyo_push_dismissed_at";
+  const PUSH_DISMISS_DAYS = 30;
+
+  function isPushDismissed() {
+    try {
+      const raw = localStorage.getItem(PUSH_DISMISS_KEY);
+      if (!raw) return false;
+      const at = Number(raw);
+      if (!at || isNaN(at)) return false;
+      const maxAge = PUSH_DISMISS_DAYS * 24 * 60 * 60 * 1000;
+      if (Date.now() - at > maxAge) {
+        localStorage.removeItem(PUSH_DISMISS_KEY);
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return !!sessionStorage.getItem("push_dismissed");
+    }
+  }
+
+  function setPushDismissed() {
+    try {
+      localStorage.setItem(PUSH_DISMISS_KEY, String(Date.now()));
+    } catch (_) {
+      try {
+        sessionStorage.setItem("push_dismissed", "1");
+      } catch (__) {}
+    }
+  }
 
   function navigateTo(url) {
     window.location.href = url;
@@ -272,7 +301,6 @@
   }
 
   function animateModalOut(modal, isDesktop, done) {
-    // Mark as closing + stop the auto-close timer and visibility listener
     modal._closing = true;
     if (modal._cleanup) modal._cleanup();
 
@@ -490,8 +518,6 @@
     updateTime();
     modal._timeInterval = setInterval(updateTime, 60000);
 
-    /* ---------- AUTO CLOSE (7s, only counted while the page is visible) ---------- */
-
     function clearAutoClose() {
       if (modal._autoCloseTimeout) {
         clearTimeout(modal._autoCloseTimeout);
@@ -532,7 +558,6 @@
     };
 
     startAutoClose();
-
 
     requestAnimationFrame(() => {
       modal.style.opacity = "1";
@@ -635,7 +660,6 @@
             animateModalOut(modal, isDesktop);
           } else {
             modal.style.transform = "translateX(-50%) translateY(0)";
-            // Snapped back: give them a fresh 7s
             startAutoClose();
           }
 
@@ -711,6 +735,10 @@
 
   async function checkPushState() {
     try {
+      if (typeof Notification === "undefined") return;
+      if (Notification.permission === "denied") return;
+      if (isPushDismissed()) return;
+
       let existingSub = null;
 
       if (swRegistration) {
@@ -737,14 +765,15 @@
       showPushBanner();
     } catch (err) {
       console.error("Push check failed:", err);
-      showPushBanner();
     }
   }
 
   function showPushBanner() {
     if (isIosUnsupportedPush()) return;
 
-    if (sessionStorage.getItem("push_dismissed")) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "denied") return;
+
+    if (isPushDismissed()) return;
 
     if (document.getElementById("push-banner")) return;
 
@@ -847,7 +876,7 @@
     });
 
     closeBtn.addEventListener("click", () => {
-      sessionStorage.setItem("push_dismissed", "1");
+      setPushDismissed();
       banner.remove();
     });
 
@@ -873,7 +902,7 @@
       const perm = await Notification.requestPermission();
 
       if (perm !== "granted") {
-        sessionStorage.setItem("push_dismissed", "1");
+        setPushDismissed();
 
         const banner = document.getElementById("push-banner");
         if (banner) banner.remove();
@@ -933,9 +962,6 @@
     document.head.appendChild(link);
   }
   ensureFontLoaded();
-  /* ================= SKILLS PROMPT ================= */
-
-  /* ================= SKILLS PROMPT ================= */
 
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -954,7 +980,6 @@
 
   async function maybeShowSkillsPrompt() {
     try {
-      // Nothing stored in the browser. The server decides every time.
       if (document.getElementById("skills-prompt-modal")) return;
 
       const res = await fetch("/skills/prompt-status", {

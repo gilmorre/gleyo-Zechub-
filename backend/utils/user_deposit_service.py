@@ -1,14 +1,8 @@
-"""
-User-balance deposit verification.
-
-Native ZEC deposits are matched by MEMO (the user's Gleyo username) against the
-Nozy wallet's transaction history. No balance-delta logic: create just saves the
-row, verify syncs the wallet, reads /api/transaction/history and matches.
-EVM deposits (USDT/USDC) still settle through Defuse.
-"""
 import os
 import re
 import time
+import secrets
+import string
 import logging
 import threading
 from decimal import Decimal
@@ -33,11 +27,10 @@ SUCCESS_STATUSES = {"SUCCESS"}
 FAILURE_STATUSES = {"REFUNDED", "FAILED", "INCOMPLETE_DEPOSIT"}
 LOCKING_STATUSES = {"KNOWN_DEPOSIT_TX", "PROCESSING"}
 
-DEPOSIT_WINDOW_SECONDS = 1800  # 30 min
+DEPOSIT_WINDOW_SECONDS = 1800
 MIN_ZEC_DEPOSIT = Decimal("0.0001")
 
 ZAT = Decimal(10 ** 8)
-ZEC_CLOCK_SKEW = timedelta(seconds=120)
 NOZY_SYNC_EVERY_SECONDS = 5
 
 CHAIN_ALIASES = {
@@ -47,8 +40,6 @@ CHAIN_ALIASES = {
     "base": "base", "bsc": "bsc", "zec": "zec",
 }
 
-
-# ══════════════════════════ HELPERS ══════════════════════════
 
 def get_asset_id(blockchain, contract_address=None):
     response = requests.get(f"{DEFUSE_API_BASE}/tokens", timeout=20)
@@ -102,7 +93,6 @@ def _extract_tx_hash(tx_list):
 
 
 def _username_for(user_id):
-    """Memo = the user's Gleyo username. Change the import if your User model lives elsewhere."""
     from backend.models.models import Users
     user = db.session.get(Users, user_id)
     if not user or not getattr(user, "username", None):
@@ -110,42 +100,35 @@ def _username_for(user_id):
     return user.username
 
 
-def _memo_matches(tx_memo, username):
-    """True if the username appears in the memo as a whole word (so 'bob' does not match 'bobby')."""
-    if not tx_memo or not username:
+def _random_token(length=10):
+    alphabet = string.ascii_lowercase + string.digits
+    return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+
+def _generate_deposit_memo(user_id):
+    username = _username_for(user_id).strip()[:60]
+    while True:
+        memo = f"{username}-{_random_token()}"
+        if not UserTransaction.query.filter_by(memo=memo).first():
+            return memo
+
+
+def _memo_matches(tx_memo, deposit_memo):
+    if not tx_memo or not deposit_memo:
         return False
-    pattern = r"(?<![A-Za-z0-9_])" + re.escape(username.strip()) + r"(?![A-Za-z0-9_])"
+    pattern = r"(?<![A-Za-z0-9_])" + re.escape(deposit_memo.strip()) + r"(?![A-Za-z0-9_])"
     return re.search(pattern, tx_memo, re.IGNORECASE) is not None
 
 
-# ══════════════════════════ NOZY HISTORY ══════════════════════════
-
 _nozy = {"at": 0.0, "txs": None}
 _nozy_lock = threading.Lock()
-_FRAC_RE = re.compile(r"\.(\d+)")
 
 
 def _nozy_headers():
     return {"X-API-Key": NOZY_API_KEY}
 
 
-def _parse_ts(s):
-    if not s:
-        return None
-    try:
-        s = str(s).strip().replace("Z", "+00:00")
-        s = _FRAC_RE.sub(lambda m: "." + (m.group(1) + "000000")[:6], s, count=1)
-        dt = datetime.fromisoformat(s)
-        if dt.tzinfo is not None:
-            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
-        return dt
-    except Exception:
-        logger.warning("[deposit] could not parse timestamp %r", s)
-        return None
-
-
 def _nozy_history(force=False):
-    """Sync the wallet, then read history. Cached for a few seconds, one refresh at a time."""
     with _nozy_lock:
         if (not force and _nozy["txs"] is not None
                 and time.time() - _nozy["at"] < NOZY_SYNC_EVERY_SECONDS):
@@ -196,7 +179,6 @@ def _nozy_history(force=False):
                 "status": status,
                 "confirmations": confs,
                 "confirmed": status == "confirmed" or confs >= 1,
-                "created": _parse_ts(t.get("created_at")),
             })
 
         _nozy["txs"] = txs
@@ -205,7 +187,6 @@ def _nozy_history(force=False):
 
 
 def _claimed_txids(exclude_id):
-    """txids already used by another user deposit or by a community crypto checkout."""
     used = {r[0] for r in db.session.query(UserTransaction.tx_hash)
             .filter(UserTransaction.tx_hash.isnot(None), UserTransaction.id != exclude_id).all()}
     try:
@@ -217,19 +198,13 @@ def _claimed_txids(exclude_id):
     return used
 
 
-# ══════════════════════════ CREATE ══════════════════════════
-
 def create_zec_deposit(user_id, amount):
-    """Native ZEC deposit. User sends ZEC to our wallet WITH their username as memo.
-
-    No balance snapshot, no sync. Just save the row and return.
-    """
     if not NOZY_ZEC_DEPOSIT_ADDRESS:
         raise RuntimeError("WALLET env var missing")
     if Decimal(str(amount)) < MIN_ZEC_DEPOSIT:
         raise ValueError(f"Minimum deposit is {MIN_ZEC_DEPOSIT} ZEC")
 
-    memo = _username_for(user_id)
+    memo = _generate_deposit_memo(user_id)
 
     now = datetime.utcnow()
     tx = UserTransaction(
@@ -240,13 +215,11 @@ def create_zec_deposit(user_id, amount):
         token='ZEC',
         network='Zcash',
         to_address=NOZY_ZEC_DEPOSIT_ADDRESS,
+        memo=memo,
         created_at=now,
         expires_at=now + timedelta(seconds=DEPOSIT_WINDOW_SECONDS),
         remark='Deposit · ZEC',
     )
-    # Stored only if you add a `memo` column to UserTransaction; otherwise looked up at verify time.
-    if hasattr(UserTransaction, "memo"):
-        tx.memo = memo
     db.session.add(tx)
     db.session.commit()
     return tx
@@ -254,7 +227,6 @@ def create_zec_deposit(user_id, amount):
 
 def create_evm_deposit(user_id, token, network, amount, refund_address=None,
                        token_contract=None, token_decimals=None):
-    """USDT/USDC deposit: Defuse quote + deposit address, settles as ZEC."""
     if not DEFUSE_JWT_TOKEN:
         raise RuntimeError("DEFUSE_JWT_TOKEN missing")
     if not ZCASHD_SHIELDED_ADDRESS:
@@ -308,8 +280,8 @@ def create_evm_deposit(user_id, token, network, amount, refund_address=None,
         user_id=user_id,
         type='in',
         status='pending',
-        amount=amount,          # origin amount, in origin token, as typed
-        token=token,            # origin token, overwritten to 'ZEC' on success
+        amount=amount,
+        token=token,
         network=network,
         to_address=deposit_address,
         swap_status='pending',
@@ -324,21 +296,20 @@ def create_evm_deposit(user_id, token, network, amount, refund_address=None,
     return tx
 
 
-# ══════════════════════════ VERIFY ══════════════════════════
-
 def verify_user_zec_deposit(tx):
-    """Sync wallet, read history, match an incoming tx by memo (username) + time."""
     if tx.status == 'confirmed':
         return {'status': 'paid'}
 
+    memo = (tx.memo or '').strip()
+    if not memo:
+        return {'status': 'pending', 'error': 'Deposit has no memo'}
+
     try:
-        username = getattr(tx, "memo", None) or _username_for(tx.user_id)
         history = _nozy_history()
     except Exception as e:
         logger.warning("[deposit] zec deposit %s: %s", tx.id, e)
         return {'status': 'pending', 'error': str(e)}
 
-    since = tx.created_at - ZEC_CLOCK_SKEW
     claimed = _claimed_txids(tx.id)
 
     candidates = []
@@ -347,20 +318,15 @@ def verify_user_zec_deposit(tx):
             continue
         if not t["txid"] or t["txid"] in claimed:
             continue
-        if t["created"] is None or t["created"] < since:
-            continue
-        if not _memo_matches(t["memo"], username):
+        if not _memo_matches(t["memo"], memo):
             continue
         candidates.append(t)
 
     if not candidates:
         return {'status': 'pending'}
 
-    candidates.sort(key=lambda x: x["created"])
-
     confirmed = [x for x in candidates if x["confirmed"]]
     if not confirmed:
-        # payment seen on chain but not confirmed yet
         return {'status': 'pending', 'stage': 'seen', 'tx': candidates[0]["txid"]}
 
     match = confirmed[0]
@@ -369,13 +335,11 @@ def verify_user_zec_deposit(tx):
         logger.warning("[deposit] zec deposit %s: tx %s below minimum (%s)", tx.id, match["txid"], received)
         return {'status': 'pending', 'stage': 'below_minimum'}
 
-    # Lock the row so two verify calls cannot credit the same deposit twice.
     locked = (UserTransaction.query.filter_by(id=tx.id).with_for_update().first())
     if not locked or locked.status == 'confirmed':
         db.session.rollback()
         return {'status': 'paid'}
 
-    # Re-check the txid claim inside the lock.
     clash = UserTransaction.query.filter(
         UserTransaction.id != locked.id, UserTransaction.tx_hash == match["txid"]).first()
     if clash:
@@ -386,7 +350,7 @@ def verify_user_zec_deposit(tx):
     locked.status = 'confirmed'
     locked.paid_at = datetime.utcnow()
     locked.tx_hash = match["txid"]
-    locked.amount = credited        # credit what actually arrived
+    locked.amount = credited
 
     bal = _get_or_create_balance(locked.user_id)
     bal.balance = float(bal.balance or 0) + credited
@@ -395,7 +359,7 @@ def verify_user_zec_deposit(tx):
 
     db.session.commit()
     logger.info("[deposit] zec deposit %s confirmed: %.8f ZEC, tx %s, memo %s",
-                locked.id, credited, match["txid"], username)
+                locked.id, credited, match["txid"], memo)
 
     return {'status': 'paid', 'new_balance': float(bal.balance)}
 

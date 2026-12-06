@@ -210,7 +210,7 @@ from backend.promotions.twitter_promotion_models import TwitterPromotionRequest
 from backend.communities.community_twitter_bp import community_twitter_bp
 from backend.auth.convert_bp import convert_bp
 from backend.payments.wallet import ZecWithdrawalQueue
-from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment
+from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment, generate_payment_memo
 from backend.utils.off_ramp_to_zec import verify_evm_payment
 from backend.utils.swap_job import create_near_intent_deposit
 
@@ -2670,8 +2670,6 @@ def verify_code():
 
     user = Users.query.filter_by(email=email).first()
 
-    # NEW USER
-    # Frontend still needs to handle username selection.
     if not user:
         session["allow_username_pick"] = True
         return jsonify({
@@ -8880,7 +8878,7 @@ def inject_global_socket(response):
         and "text/html" in response.content_type.lower()
         and current_user.is_authenticated   
     ):
-        script_tag = '<script src="/static/inapp-socket.js?v=1" defer></script>'
+        script_tag = '<script src="/static/inapp-socket.js?v=4" defer></script>'
         html = response.get_data(as_text=True)
 
         if "</body>" in html:
@@ -24634,7 +24632,6 @@ def save_payment(community_slug):
         token = request.form.get('token', 'ZEC').strip().upper()
         network = request.form.get('network', 'Zcash').strip()
 
-        # Only supplied when user selected USDT / USDC
         origin_token = request.form.get('origin_token', '').strip().upper()
         origin_network = request.form.get('origin_network', '').strip()
 
@@ -24648,17 +24645,10 @@ def save_payment(community_slug):
 
         is_zec = (token == "ZEC")
 
-        # --------------------------------------------------
-        # Validation
-        # --------------------------------------------------
-
         if is_zec:
-
             if len(note) > 512:
-                return jsonify({'error': 'Memo is too long'}), 400
-
+                return jsonify({'error': 'Note is too long'}), 400
         else:
-
             if not refund_address:
                 return jsonify({'error': 'Refund address is required'}), 400
 
@@ -24681,22 +24671,6 @@ def save_payment(community_slug):
         if not user_id:
             return jsonify({'error': 'User not logged in'}), 400
 
-        # --------------------------------------------------
-        # Lock the community row itself (it always exists, unlike a
-        # pending payment which may not yet). This serializes every
-        # save_payment call for this community — a second request
-        # (even from another device/session/token) blocks here until
-        # the first one commits or rolls back, so there's no window
-        # where two requests both see "no pending payment" and both
-        # go on to create one.
-        #
-        # NOTE: with_for_update() only takes effect on Postgres/MySQL.
-        # SQLite ignores it silently — fine for local dev, but if this
-        # ever runs on SQLite in production the race is NOT actually
-        # closed and you'd want the unique-index fallback discussed
-        # separately.
-        # --------------------------------------------------
-
         community = (
             Community.query
             .filter_by(slug=community_slug)
@@ -24706,10 +24680,6 @@ def save_payment(community_slug):
 
         if not community:
             return jsonify({'error': 'Community not found'}), 404
-
-        # --------------------------------------------------
-        # Expire stale (>=30 min) pending payments for this community
-        # --------------------------------------------------
 
         Payment.query.filter(
             Payment.status == "pending",
@@ -24721,13 +24691,6 @@ def save_payment(community_slug):
         )
 
         db.session.flush()
-
-        # --------------------------------------------------
-        # One pending payment per community, period — regardless of
-        # which user/device/token started it. If one exists and hasn't
-        # hit 30min, hand back its FULL details so the frontend can
-        # restore/offset to it instead of creating a duplicate.
-        # --------------------------------------------------
 
         community_pending = (
             Payment.query
@@ -24745,7 +24708,7 @@ def save_payment(community_slug):
 
             if now < expires_at:
 
-                db.session.commit()  # releases the community row lock
+                db.session.commit()
 
                 return jsonify({
                     "error": "You already have a pending payment.",
@@ -24754,6 +24717,7 @@ def save_payment(community_slug):
                     "address": community_pending.address,
                     "token": community_pending.token,
                     "network": community_pending.network,
+                    "memo": community_pending.memo,
                     "created_at": int(community_pending.created_at.timestamp()),
                     "expires_at": int(expires_at.timestamp()),
                     "server_time": int(now.timestamp())
@@ -24763,11 +24727,8 @@ def save_payment(community_slug):
                 community_pending.status = "expired"
                 db.session.flush()
 
-        # --------------------------------------------------
-        # Generate payment destination FIRST
-        # --------------------------------------------------
-
-        balance_before = fetch_nozy_balance() if is_zec else 0.0
+        balance_before = 0.0
+        memo = None
 
         swap_status = None
         swap_tx = None
@@ -24781,6 +24742,10 @@ def save_payment(community_slug):
                     "error": "Wallet address not configured"
                 }), 500
 
+            memo = generate_payment_memo(community.slug)
+            while Payment.query.filter_by(memo=memo).first():
+                memo = generate_payment_memo(community.slug)
+
             swap_zec_amount = None
 
         else:
@@ -24792,10 +24757,6 @@ def save_payment(community_slug):
                     "error": "Unsupported token/network"
                 }), 400
 
-            #
-            # Temporary object ONLY for Defuse payload.
-            # It is NOT inserted into the database.
-            #
             temp_payment = Payment(
                 amount=amount,
                 token=origin_token,
@@ -24819,10 +24780,6 @@ def save_payment(community_slug):
             swap_tx = temp_payment.swap_tx
             swap_zec_amount = temp_payment.swap_zec_amount
 
-        # --------------------------------------------------
-        # Create payment ONLY after address exists
-        # --------------------------------------------------
-
         new_payment = Payment(
             amount=amount,
             token=token,
@@ -24831,6 +24788,7 @@ def save_payment(community_slug):
             status="pending",
             timestamp=int(now.timestamp()),
             note=note if is_zec else refund_address,
+            memo=memo,
             created_at=now,
             balance_before=balance_before,
             user_id=user_id,
@@ -24844,7 +24802,7 @@ def save_payment(community_slug):
         db.session.commit()
 
         print(
-            f"🕒 WAITING for {amount:.8f} {token} ({network}) | Payment ID: {new_payment.id}"
+            f"🕒 WAITING for {amount:.8f} {token} ({network}) | Payment ID: {new_payment.id} | Memo: {memo}"
         )
 
         return jsonify({
@@ -24852,6 +24810,7 @@ def save_payment(community_slug):
             "address": payment_address,
             "token": token,
             "network": network,
+            "memo": memo,
             "created_at": int(now.timestamp()),
             "expires_at": int((now + timedelta(minutes=30)).timestamp()),
             "server_time": int(now.timestamp())
@@ -24864,8 +24823,6 @@ def save_payment(community_slug):
         return jsonify({
             "error": f"Server error: {str(e)}"
         }), 500
-    
-
 
 @app.route('/<community_slug>/verify_payment/<int:payment_id>', methods=['POST'])
 @login_required
@@ -37346,4 +37303,4 @@ if __name__ == "__main__":
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     restore_quiz_jobs()
 
-    socketio.run(app, host="0.0.0.0", port=8000)
+    socketio.run(app, host="0.0.0.0", port=8000, debug=True)

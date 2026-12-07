@@ -6,7 +6,7 @@ import re
 import threading
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_DOWN
 from backend.utils.utils import csrf
 import requests
@@ -19,10 +19,11 @@ from backend.utils.nozy_client import _nozy_sync, _nozy_send
 from backend.utils.ws_notify import notify_tx_update
 from functools import wraps
 
+
 def convert_available(user_id) -> bool:
-    from app import get_user_country_code   
+    from app import get_user_country_code
     code = get_user_country_code(user_id)
-    return bool(code) and code.upper() in COUNTRIES  
+    return bool(code) and code.upper() in COUNTRIES
 
 
 def country_gate(fn):
@@ -33,6 +34,7 @@ def country_gate(fn):
                         code="country_restricted")
         return fn(*args, **kwargs)
     return wrapper
+
 
 convert_bp = Blueprint("convert", __name__)
 
@@ -55,7 +57,7 @@ def send_zec_to_paj(address: str, amount: Decimal) -> str:
             continue
         if err.startswith("Nozy API error"):
             raise SendError(err)
-        raise RuntimeError(err)  
+        raise RuntimeError(err)
     raise SendError("Treasury wallet busy, try again")
 
 
@@ -103,6 +105,15 @@ TOTP_WINDOW_SECONDS = 120
 PAJ = "https://api.paj.cash/pub/v2"
 PAJ_CHAIN = "ZCASH"
 PAJ_WEBHOOK_TOLERANCE = 300
+
+# --- reconciliation (polling) settings ---
+RECONCILE_INTERVAL = int(os.environ.get("CONVERT_RECONCILE_INTERVAL", "30"))
+RECONCILE_MIN_AGE_SECONDS = 20          # don't poll an order the instant it is funded
+# Verified working: GET /transaction/{id}. {id} is replaced with order.provider_ref
+PAJ_ORDER_STATUS_PATH = os.environ.get("PAJ_ORDER_STATUS_PATH", "/transaction/{id}")
+# PAJ statuses seen: INIT (nothing received yet), PROCESSING, COMPLETED
+PAJ_DONE_STATES = {"COMPLETED"}
+PAJ_ERROR_STATES = {"ERROR"}
 
 COUNTRIES = {
     "NG": {"currency": "NGN", "dp": 2},
@@ -572,6 +583,102 @@ def _push_order(order):
         current_app.logger.exception("push order failed")
 
 
+# ---------------------------------------------------------------------------
+# Shared status handling (used by BOTH the webhook and the poller)
+# `order` must already be row-locked (with_for_update) by the caller.
+# Returns True if the order changed.
+# ---------------------------------------------------------------------------
+def _apply_paj_status(order, status, data, source="webhook"):
+    status = (status or "").upper()
+    paj_id = data.get("id") or order.provider_ref
+
+    if status in PAJ_DONE_STATES and order.status in ("starting", "processing", "review"):
+        print(f"🔁 [{source}] {order.reference}: {order.status} -> paid")
+        order.status = "paid"
+        order.failure_reason = None
+        order.funded_at = order.funded_at or datetime.utcnow()
+        try:
+            fiat = Decimal(str(data.get("fiatAmount")))
+            if fiat > 0:
+                order.payout_amount = fiat
+        except Exception:
+            pass
+        db.session.commit()
+        _push_order(order)
+        return True
+
+    if status in PAJ_ERROR_STATES and order.status not in ("paid", "failed", "review"):
+        print(f"🔁 [{source}] {order.reference}: {order.status} -> review")
+        order.status = "review"
+        order.funded_at = order.funded_at or datetime.utcnow()
+        order.failure_reason = "PAJ reported an error, contact PAJ with order " + str(paj_id or "")
+        db.session.commit()
+        _push_order(order)
+        return True
+
+    db.session.rollback()
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Reconciliation poller: asks PAJ about orders stuck in processing/review
+# ---------------------------------------------------------------------------
+def _reconcile_once():
+    cutoff = datetime.utcnow() - timedelta(seconds=RECONCILE_MIN_AGE_SECONDS)
+    rows = ConvertOrder.query.filter(
+        ConvertOrder.status.in_(("processing", "review")),
+        ConvertOrder.provider_ref.isnot(None),
+        ConvertOrder.updated_at < cutoff,
+    ).with_entities(ConvertOrder.id, ConvertOrder.reference, ConvertOrder.provider_ref).all()
+    db.session.rollback()
+
+    if rows:
+        print(f"🔎 reconcile: checking {len(rows)} order(s)")
+
+    for order_id, reference, provider_ref in rows:
+        try:
+            path = PAJ_ORDER_STATUS_PATH.replace("{id}", provider_ref)
+            body = _paj("GET", path, timeout=10)
+
+            data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else (body or {})
+            status = str(data.get("status") or "").upper()
+            print(f"🔎 reconcile {reference}: PAJ status={status or 'UNKNOWN'}")
+
+            order = _lock_order(order_id)
+            if not order:
+                db.session.rollback()
+                continue
+            _apply_paj_status(order, status, data, source="poller")
+        except PajError as e:
+            db.session.rollback()
+            print(f"🔎 reconcile {reference}: PAJ http={e.status} msg={e.message}")
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("reconcile failed for %s", reference)
+
+
+def _reconcile_loop(app):
+    print(f"🔄 reconcile loop running every {RECONCILE_INTERVAL}s")
+    sio = app.extensions.get("socketio")
+    while True:
+        if sio:
+            sio.sleep(RECONCILE_INTERVAL)
+        else:
+            time.sleep(RECONCILE_INTERVAL)
+        try:
+            with app.app_context():
+                try:
+                    _reconcile_once()
+                finally:
+                    db.session.remove()
+        except Exception:
+            print("❌ reconcile loop iteration crashed")
+            try:
+                app.logger.exception("reconcile loop crashed")
+            except Exception:
+                pass
+
+
 _convert_queue = queue.Queue()
 _convert_started = False
 _convert_start_lock = threading.Lock()
@@ -603,10 +710,12 @@ def start_convert_worker(app):
         sio = app.extensions.get("socketio")
         if sio:
             sio.start_background_task(_convert_loop, app)
+            sio.start_background_task(_reconcile_loop, app)
         else:
             threading.Thread(target=_convert_loop, args=(app,), daemon=True).start()
+            threading.Thread(target=_reconcile_loop, args=(app,), daemon=True).start()
         _convert_started = True
-        print("🟢 convert worker started")
+        print("🟢 convert worker + reconcile poller started")
 
 
 def _convert_loop(app):
@@ -668,7 +777,6 @@ def _wh_log(msg, *args):
 @convert_bp.route("/api/webhooks/paj/convert", methods=["POST"])
 @csrf.exempt
 def convert_webhook():
-    # 1. Very first thing: prove the request reached Gleyo
     raw = request.get_data()
     _wh_log("RECEIVED method=%s path=%s ip=%s len=%s",
             request.method, request.path,
@@ -679,7 +787,6 @@ def convert_webhook():
     })
     _wh_log("RAW BODY %s", raw[:1000])
 
-    # 2. Signature check
     secret_set = bool(os.environ.get("PAJ_WEBHOOK_SECRET"))
     _wh_log("secret_set=%s ts_header=%r sig_header=%r",
             secret_set,
@@ -691,7 +798,6 @@ def convert_webhook():
         return "", 401
     _wh_log("signature OK")
 
-    # 3. Parse payload
     event = request.get_json(silent=True) or {}
     _wh_log("parsed event keys=%s", list(event.keys()) if isinstance(event, dict) else type(event))
     data = event.get("data") if isinstance(event.get("data"), dict) else event
@@ -702,13 +808,10 @@ def convert_webhook():
             ref, paj_id, status, data.get("fiatAmount"))
 
     try:
-        # 4. Find order
         q = ConvertOrder.query
         if ref:
-            _wh_log("looking up order by reference=%s", ref)
             order = q.filter_by(reference=str(ref)).with_for_update().first()
         elif paj_id:
-            _wh_log("looking up order by provider_ref=%s", paj_id)
             order = q.filter_by(provider_ref=str(paj_id)).with_for_update().first()
         else:
             _wh_log("no referenceId and no id in payload")
@@ -719,39 +822,11 @@ def convert_webhook():
             _wh_log("NO ORDER FOUND for ref=%s paj_id=%s -> 200", ref, paj_id)
             return "", 200
 
-        _wh_log("order found id=%s ref=%s db_status=%s funded_at=%s provider_ref=%s",
-                order.id, order.reference, order.status, order.funded_at, order.provider_ref)
+        _wh_log("order found id=%s ref=%s db_status=%s", order.id, order.reference, order.status)
 
-        # 5. Apply status
-        if status == "COMPLETED" and order.status in ("starting", "processing", "review"):
-            _wh_log("COMPLETED branch: %s -> paid", order.status)
-            order.status = "paid"
-            order.funded_at = order.funded_at or datetime.utcnow()
-            try:
-                fiat = Decimal(str(data.get("fiatAmount")))
-                if fiat > 0:
-                    order.payout_amount = fiat
-                    _wh_log("payout_amount set to %s", fiat)
-            except Exception as e:
-                _wh_log("fiatAmount parse failed: %r", e)
-            db.session.commit()
-            _wh_log("DB COMMITTED status=paid")
-            _push_order(order)
-            _wh_log("push sent to user %s", order.user_id)
-
-        elif status == "ERROR" and order.status not in ("paid", "failed"):
-            _wh_log("ERROR branch: %s -> review", order.status)
-            order.status = "review"
-            order.funded_at = order.funded_at or datetime.utcnow()
-            order.failure_reason = "PAJ reported an error, contact PAJ with order " + str(paj_id or "")
-            db.session.commit()
-            _wh_log("DB COMMITTED status=review")
-            _push_order(order)
-            _wh_log("push sent to user %s", order.user_id)
-
-        else:
-            _wh_log("NO CHANGE: paj_status=%s db_status=%s (no branch matched)", status, order.status)
-            db.session.rollback()
+        changed = _apply_paj_status(order, status, data, source="webhook")
+        if not changed:
+            _wh_log("NO CHANGE: paj_status=%s db_status=%s", status, order.status)
 
     except Exception:
         db.session.rollback()
@@ -761,6 +836,7 @@ def convert_webhook():
 
     _wh_log("DONE -> 200")
     return "", 200
+
 
 def csrf_exempt_convert(csrf):
     csrf.exempt(convert_webhook)

@@ -50,8 +50,11 @@ def _nozy_send(address, amount_zec, memo=None):
         }
         if memo:
             payload["memo"] = memo
-        print("=== SENDING TO NOZY ===")
-        print(payload)
+
+        # never log the password
+        safe_payload = {k: v for k, v in payload.items() if k != "password"}
+        print("=== SENDING TO NOZY ===", safe_payload)
+
         response = requests.post(
             f"{NOZY_API_URL}/api/transaction/send",
             json=payload,
@@ -60,23 +63,39 @@ def _nozy_send(address, amount_zec, memo=None):
         )
         print("STATUS:", response.status_code)
         print("BODY:", response.text)
+
         if response.status_code != 200:
-            return None, f"Nozy API error: {response.status_code}"
-        data = response.json()
+            try:
+                body = response.json()
+                msg = body.get("error") or body.get("message") or response.text
+            except Exception:
+                msg = response.text
+            return None, f"Nozy API error {response.status_code}: {str(msg)[:300]}"
+
+        try:
+            data = response.json()
+        except Exception:
+            # 200 but unreadable body: we can't tell if it sent, so this must
+            # NOT look like a definite rejection (goes to review)
+            return None, "Nozy returned invalid JSON"
         print("PARSED:", data)
+
         if not data.get("success"):
-            return None, data.get("message", "Unknown error")
+            msg = data.get("error") or data.get("message") or "Unknown error"
+            return None, f"Nozy API error 200: {str(msg)[:300]}"
+
         txid = data.get("txid")
         if not txid:
             return None, "No txid returned"
         return txid, None
+
     except Exception as e:
+        # timeout / connection drop: result unknown, goes to review
         print("NOZY ERROR:", str(e))
         return None, str(e)
     finally:
         _nozy_lock.release()
-
-
+        
 def fetch_nozy_balance():
     try:
         resp = requests.get(

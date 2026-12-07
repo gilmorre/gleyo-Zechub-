@@ -53,7 +53,9 @@ def send_zec_to_paj(address: str, amount: Decimal) -> str:
         if "already in progress" in err:
             time.sleep(10)
             continue
-        raise RuntimeError(err)
+        if err.startswith("Nozy API error"):
+            raise SendError(err)
+        raise RuntimeError(err)  
     raise SendError("Treasury wallet busy, try again")
 
 
@@ -510,7 +512,11 @@ def _start_payout(order_id):
     try:
         txid = send_zec_to_paj(address, net)
     except SendError as e:
-        return _fail_and_refund(_lock_order(order_id), f"Funding failed: {e}")
+        current_app.logger.warning("treasury send rejected for %s: %s", order.reference, e)
+        return _fail_and_refund(
+            _lock_order(order_id),
+            "Payout temporarily unavailable. Your ZEC has been refunded.",
+        )
     except Exception:
         current_app.logger.exception("treasury send ambiguous for %s", order.reference)
         order = _lock_order(order_id)

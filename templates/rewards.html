@@ -2402,7 +2402,8 @@ input[type="number"] {
 
 <div class="reward-conte-inner"
     data-tfa-enabled="{{ 'true' if tfa_enabled else 'false' }}"
-    data-skip-tfa="{{ 'true' if skip_tfa else 'false' }}">
+    data-skip-tfa="{{ 'true' if skip_tfa else 'false' }}"
+    data-convert-ok="{{ 'true' if convert_ok else 'false' }}">
   <div class="reward-conte-inner-sideline">
 
     <nav class="topnav-reward">
@@ -3073,10 +3074,10 @@ input[type="number"] {
           <path d="M12 7v5l3 3"/>
         </svg>
       </div>
-      <div class="suc-t">Under Development</div>
-      <div class="suc-s">
+      <div class="suc-t" id="csTitle">Under Development</div>
+      <div class="suc-s" id="csText">
         We're still working on Convert.<br>
-        More news on <b style="color:var(--txt)">December 5th</b>.
+        More news soon.
       </div>
       <button class="cta" style="background:linear-gradient(135deg,#12d87a,#0a9c58);color:#02150b" onclick="closeComingSoon()">Got it</button>
     </div>

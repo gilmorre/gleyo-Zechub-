@@ -208,7 +208,7 @@ from backend.auth.entitlements import (
 )
 from backend.promotions.twitter_promotion_models import TwitterPromotionRequest
 from backend.communities.community_twitter_bp import community_twitter_bp
-from backend.auth.convert_bp import convert_bp, ConvertOrder
+from backend.auth.convert_bp import convert_bp, ConvertOrder, convert_available
 from backend.payments.wallet import ZecWithdrawalQueue
 from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment, generate_payment_memo
 from backend.utils.off_ramp_to_zec import verify_evm_payment
@@ -6083,7 +6083,6 @@ def rewardmember(community_slug):
 
     user_id = current_user.id if current_user.is_authenticated else None
 
-    # 🔒 NEW — private community gate
     private_ctx = get_private_access_context(user_id, community, came_from_invite=False)
 
     if not has_role(user_id, community.id, "member"):
@@ -6094,7 +6093,6 @@ def rewardmember(community_slug):
     if user.two_factor:
         tfa_enabled = user.two_factor.is_enabled
 
-    # NEW — demo account skips 2FA
     skip_tfa = is_demo_user(user)
 
     active_wallet = db.session.query(ZecWallet.address).filter_by(
@@ -6113,6 +6111,7 @@ def rewardmember(community_slug):
             user=user,
             community=community,
             tfa_enabled=tfa_enabled,
+            convert_ok = convert_available(user.id),
             skip_tfa=skip_tfa,                            
             wallet_address=active_wallet,
             zec_balance=zec_balance,
@@ -6129,7 +6128,8 @@ def rewardmember(community_slug):
         community=community,
         level_data=level_data,
         tfa_enabled=tfa_enabled,
-        skip_tfa=skip_tfa,                              
+        skip_tfa=skip_tfa,
+        convert_ok = convert_available(user.id), 
         community_tuples=user_communities,
         wallet_address=active_wallet,
         zec_balance=zec_balance,

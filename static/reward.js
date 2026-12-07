@@ -132,6 +132,17 @@ window.ZecPriceStore.subscribe((price) => {
 const root     = document.querySelector('.reward-conte-inner');
 let tfaEnabled = root?.dataset?.tfaEnabled === 'true';
 const skipTfa  = root?.dataset?.skipTfa === 'true';
+const convertOk = root?.dataset?.convertOk === 'true';
+
+function openConvertUnavailable() {
+  const t = document.getElementById('csTitle');
+  const s = document.getElementById('csText');
+  if (t) t.textContent = 'Not available in your country yet';
+  if (s) s.innerHTML =
+    "Convert only works in Nigeria for now.<br>" +
+    "We're expanding to more countries in <b style=\"color:var(--txt)\">Q1 2027</b> with our partner.";
+  openComingSoon();
+}
 
 function setBalanceDisplay(bal) {
   zecBalance = bal;
@@ -1996,7 +2007,11 @@ async function executeConvert() {
       })
     });
     const data = await res.json();
-
+    if (res.status === 403 && data.code === 'country_restricted') {
+      closeConvert();
+      openConvertUnavailable();
+      return;
+    }
     if (res.status === 409 && data.rate > 0) {
       const c = CV_COUNTRIES[L.country];
       L.rate    = Number(data.rate);
@@ -2062,6 +2077,7 @@ function cvInit() {
 }
 
 function openConvert() {
+  if (!convertOk) { openConvertUnavailable(); return; }
   if (zecBalance <= 0) {
     showToast("You don't have any funds to convert.", 'error');
     return;

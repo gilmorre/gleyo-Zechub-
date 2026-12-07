@@ -17,7 +17,22 @@ from backend.models.models import UserBalance
 from backend.utils.instance import db
 from backend.utils.nozy_client import _nozy_sync, _nozy_send
 from backend.utils.ws_notify import notify_tx_update
+from functools import wraps
 
+def convert_available(user_id) -> bool:
+    from app import get_user_country_code   
+    code = get_user_country_code(user_id)
+    return bool(code) and code.upper() in COUNTRIES  
+
+
+def country_gate(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not convert_available(current_user.id):
+            return _err("Convert isn't available in your country yet", 403,
+                        code="country_restricted")
+        return fn(*args, **kwargs)
+    return wrapper
 
 convert_bp = Blueprint("convert", __name__)
 
@@ -280,6 +295,7 @@ def _resolve_name(code, acct):
 
 @convert_bp.route("/api/wallet/zec/convert/banks", methods=["GET"])
 @login_required
+@country_gate
 def convert_banks():
     country = (request.args.get("country") or "NG").upper()
     cfg = COUNTRIES.get(country)

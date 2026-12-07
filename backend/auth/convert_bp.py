@@ -19,6 +19,11 @@ from backend.utils.nozy_client import _nozy_sync, _nozy_send
 from backend.utils.ws_notify import notify_tx_update
 from functools import wraps
 
+# Status set once Nozy has sent the ZEC to PAJ successfully.
+# Change this one value if your frontend expects a different word.
+SUCCESS_STATUS = "confirmed"
+
+
 def convert_available(user_id) -> bool:
     from app import get_user_country_code   
     code = get_user_country_code(user_id)
@@ -54,8 +59,9 @@ def send_zec_to_paj(address: str, amount: Decimal) -> str:
             time.sleep(10)
             continue
         if err.startswith("Nozy API error"):
+            # Nozy answered with an explicit error: nothing was sent, safe to refund
             raise SendError(err)
-        raise RuntimeError(err)  
+        raise RuntimeError(err)  # timeout / unknown result: stays in review
     raise SendError("Treasury wallet busy, try again")
 
 
@@ -528,10 +534,12 @@ def _start_payout(order_id):
 
     print(f"convert {order.reference} funded: tx={txid}")
 
+    # Nozy sent the ZEC to PAJ successfully: mark as confirmed right away.
+    # We do not wait for or depend on PAJ's webhook.
     order = _lock_order(order_id)
     order.funded_at = datetime.utcnow()
     if order.status == "starting":
-        order.status = "processing"
+        order.status = SUCCESS_STATUS
     db.session.commit()
     _push_order(order)
 
@@ -540,7 +548,7 @@ def _fail_and_refund(order, reason):
     if order is None:
         db.session.rollback()
         return
-    if order.status in ("failed", "paid"):
+    if order.status in ("failed", SUCCESS_STATUS, "paid"):
         db.session.rollback()
         return
     if order.funded_at:
@@ -644,54 +652,17 @@ def _verify_paj_signature(raw: bytes, headers) -> bool:
 
 @convert_bp.route("/api/webhooks/paj/convert", methods=["POST"])
 def convert_webhook():
+    # Orders no longer depend on PAJ's webhook. The endpoint stays so PAJ gets a
+    # 200 and csrf_exempt_convert keeps working, but it does not change any order.
     raw = request.get_data()
     if not _verify_paj_signature(raw, request.headers):
         return "", 401
 
     event = request.get_json(silent=True) or {}
     data = event.get("data") if isinstance(event.get("data"), dict) else event
-    ref = data.get("referenceId")
-    paj_id = data.get("id")
-
-    try:
-        q = ConvertOrder.query
-        if ref:
-            order = q.filter_by(reference=str(ref)).with_for_update().first()
-        elif paj_id:
-            order = q.filter_by(provider_ref=str(paj_id)).with_for_update().first()
-        else:
-            order = None
-        if not order:
-            db.session.rollback()
-            return "", 200
-
-        status = str(data.get("status") or "").upper()
-
-        if status == "COMPLETED" and order.status in ("starting", "processing", "review"):
-            order.status = "paid"
-            order.funded_at = order.funded_at or datetime.utcnow()
-            try:
-                fiat = Decimal(str(data.get("fiatAmount")))
-                if fiat > 0:
-                    order.payout_amount = fiat
-            except Exception:
-                pass
-            db.session.commit()
-            _push_order(order)
-
-        elif status == "ERROR" and order.status not in ("paid", "failed"):
-            order.status = "review"
-            order.funded_at = order.funded_at or datetime.utcnow()
-            order.failure_reason = "PAJ reported an error, contact PAJ with order " + str(paj_id or "")
-            db.session.commit()
-            _push_order(order)
-        else:
-            db.session.rollback()
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception("paj webhook handling failed")
-        return "", 500
-
+    current_app.logger.info(
+        "paj webhook ignored: ref=%s status=%s", data.get("referenceId"), data.get("status")
+    )
     return "", 200
 
 

@@ -37337,6 +37337,11 @@ def wake_evm_poller():
 
 application = app
 
+import sys
+if __name__ == "__main__":
+    sys.modules["app"] = sys.modules["__main__"]
+
+
 def _boot_background_workers():
     from backend.utils.zec_worker import start_zec_worker
     from backend.auth.convert_bp import start_convert_worker
@@ -37361,6 +37366,4 @@ _boot_background_workers()
 
 
 if __name__ == "__main__":
-    import sys
-    sys.modules["app"] = sys.modules["__main__"]
     socketio.run(app, host="0.0.0.0", port=8000)

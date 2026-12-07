@@ -8,7 +8,7 @@ import time
 import uuid
 from datetime import datetime
 from decimal import Decimal, ROUND_DOWN
-
+from backend.utils.utils import csrf
 import requests
 from flask import Blueprint, current_app, jsonify, request, session
 from flask_login import current_user, login_required
@@ -298,6 +298,7 @@ def _resolve_name(code, acct):
 @convert_bp.route("/api/wallet/zec/convert/banks", methods=["GET"])
 @login_required
 @country_gate
+@csrf.exempt
 def convert_banks():
     country = (request.args.get("country") or "NG").upper()
     cfg = COUNTRIES.get(country)
@@ -320,6 +321,7 @@ def convert_banks():
 
 @convert_bp.route("/api/wallet/zec/convert/rate", methods=["GET"])
 @login_required
+@csrf.exempt
 def convert_rate():
     currency = (request.args.get("currency") or "").upper()
     if currency not in {c["currency"] for c in COUNTRIES.values()}:
@@ -664,6 +666,7 @@ def _wh_log(msg, *args):
 
 
 @convert_bp.route("/api/webhooks/paj/convert", methods=["POST"])
+@csrf.exempt
 def convert_webhook():
     # 1. Very first thing: prove the request reached Gleyo
     raw = request.get_data()

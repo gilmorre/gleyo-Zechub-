@@ -37337,27 +37337,30 @@ def wake_evm_poller():
 
 application = app
 
-
-if __name__ == "__main__":
-    scheduler.add_job(
-        poll_pending_evm_payments,
-        trigger=IntervalTrigger(seconds=20),
-        id="evm_poll_job",
-        next_run_time=datetime.now(),
-        replace_existing=True
-    )
-    scheduler.start()
-
-    import sys
-    sys.modules["app"] = sys.modules["__main__"]
+def _boot_background_workers():
+    from backend.utils.zec_worker import start_zec_worker
+    from backend.auth.convert_bp import start_convert_worker
     from backend.jobs.quiz_jobs import restore_quiz_jobs
+
+    start_zec_worker(app)
+    start_convert_worker(app)
     restore_quiz_jobs()
 
-    DEBUG = True
-    if not DEBUG or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
-        from backend.utils.zec_worker import start_zec_worker
-        from backend.auth.convert_bp import start_convert_worker
-        start_zec_worker(app)
-        start_convert_worker(app)
+    if not scheduler.running:
+        scheduler.add_job(
+            poll_pending_evm_payments,
+            trigger=IntervalTrigger(seconds=20),
+            id="evm_poll_job",
+            next_run_time=datetime.now(),
+            replace_existing=True,
+        )
+        scheduler.start()
 
+
+_boot_background_workers()
+
+
+if __name__ == "__main__":
+    import sys
+    sys.modules["app"] = sys.modules["__main__"]
     socketio.run(app, host="0.0.0.0", port=8000)

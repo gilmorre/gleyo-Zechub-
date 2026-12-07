@@ -19,11 +19,6 @@ from backend.utils.nozy_client import _nozy_sync, _nozy_send
 from backend.utils.ws_notify import notify_tx_update
 from functools import wraps
 
-# Status set once Nozy has sent the ZEC to PAJ successfully.
-# Change this one value if your frontend expects a different word.
-SUCCESS_STATUS = "confirmed"
-
-
 def convert_available(user_id) -> bool:
     from app import get_user_country_code   
     code = get_user_country_code(user_id)
@@ -59,9 +54,8 @@ def send_zec_to_paj(address: str, amount: Decimal) -> str:
             time.sleep(10)
             continue
         if err.startswith("Nozy API error"):
-            # Nozy answered with an explicit error: nothing was sent, safe to refund
             raise SendError(err)
-        raise RuntimeError(err)  # timeout / unknown result: stays in review
+        raise RuntimeError(err)  
     raise SendError("Treasury wallet busy, try again")
 
 
@@ -534,12 +528,10 @@ def _start_payout(order_id):
 
     print(f"convert {order.reference} funded: tx={txid}")
 
-    # Nozy sent the ZEC to PAJ successfully: mark as confirmed right away.
-    # We do not wait for or depend on PAJ's webhook.
     order = _lock_order(order_id)
     order.funded_at = datetime.utcnow()
     if order.status == "starting":
-        order.status = SUCCESS_STATUS
+        order.status = "processing"
     db.session.commit()
     _push_order(order)
 
@@ -548,7 +540,7 @@ def _fail_and_refund(order, reason):
     if order is None:
         db.session.rollback()
         return
-    if order.status in ("failed", SUCCESS_STATUS, "paid"):
+    if order.status in ("failed", "paid"):
         db.session.rollback()
         return
     if order.funded_at:
@@ -639,32 +631,133 @@ def _verify_paj_signature(raw: bytes, headers) -> bool:
     secret = os.environ.get("PAJ_WEBHOOK_SECRET", "")
     ts = headers.get("X-PAJ-Timestamp", "")
     sig = headers.get("X-PAJ-Signature", "")
-    if not secret or not ts or not sig:
+    if not secret:
+        _wh_log("verify: PAJ_WEBHOOK_SECRET not set")
+        return False
+    if not ts or not sig:
+        _wh_log("verify: missing header ts=%r sig=%r", ts, sig)
         return False
     try:
-        if abs(time.time() - int(ts)) > PAJ_WEBHOOK_TOLERANCE:
-            return False
+        skew = abs(time.time() - int(ts))
     except ValueError:
+        _wh_log("verify: timestamp not integer %r", ts)
+        return False
+    if skew > PAJ_WEBHOOK_TOLERANCE:
+        _wh_log("verify: timestamp skew too big %ss", int(skew))
         return False
     expected = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
-    return any(hmac.compare_digest(r.lower(), expected) for r in re.findall(r"v1=([0-9a-fA-F]+)", sig))
+    candidates = re.findall(r"v1=([0-9a-fA-F]+)", sig)
+    _wh_log("verify: candidates=%s expected=%s...", len(candidates), expected[:10])
+    if not candidates:
+        _wh_log("verify: no v1= in signature header")
+        return False
+    ok = any(hmac.compare_digest(c.lower(), expected) for c in candidates)
+    if not ok:
+        _wh_log("verify: signature mismatch")
+    return ok
+
+
+def _wh_log(msg, *args):
+    text = msg % args if args else msg
+    print(f"🪝 paj webhook: {text}", flush=True)
+    current_app.logger.warning("paj webhook: %s", text)
 
 
 @convert_bp.route("/api/webhooks/paj/convert", methods=["POST"])
 def convert_webhook():
-    # Orders no longer depend on PAJ's webhook. The endpoint stays so PAJ gets a
-    # 200 and csrf_exempt_convert keeps working, but it does not change any order.
+    # 1. Very first thing: prove the request reached Gleyo
     raw = request.get_data()
+    _wh_log("RECEIVED method=%s path=%s ip=%s len=%s",
+            request.method, request.path,
+            request.headers.get("X-Forwarded-For", request.remote_addr), len(raw))
+    _wh_log("HEADERS %s", {
+        k: v[:100] for k, v in request.headers.items()
+        if k.lower() not in ("cookie", "authorization", "x-api-key")
+    })
+    _wh_log("RAW BODY %s", raw[:1000])
+
+    # 2. Signature check
+    secret_set = bool(os.environ.get("PAJ_WEBHOOK_SECRET"))
+    _wh_log("secret_set=%s ts_header=%r sig_header=%r",
+            secret_set,
+            request.headers.get("X-PAJ-Timestamp"),
+            (request.headers.get("X-PAJ-Signature") or "")[:80])
+
     if not _verify_paj_signature(raw, request.headers):
+        _wh_log("SIGNATURE FAILED -> returning 401")
         return "", 401
+    _wh_log("signature OK")
 
+    # 3. Parse payload
     event = request.get_json(silent=True) or {}
+    _wh_log("parsed event keys=%s", list(event.keys()) if isinstance(event, dict) else type(event))
     data = event.get("data") if isinstance(event.get("data"), dict) else event
-    current_app.logger.info(
-        "paj webhook ignored: ref=%s status=%s", data.get("referenceId"), data.get("status")
-    )
-    return "", 200
+    ref = data.get("referenceId")
+    paj_id = data.get("id")
+    status = str(data.get("status") or "").upper()
+    _wh_log("extracted ref=%s paj_id=%s status=%s fiatAmount=%s",
+            ref, paj_id, status, data.get("fiatAmount"))
 
+    try:
+        # 4. Find order
+        q = ConvertOrder.query
+        if ref:
+            _wh_log("looking up order by reference=%s", ref)
+            order = q.filter_by(reference=str(ref)).with_for_update().first()
+        elif paj_id:
+            _wh_log("looking up order by provider_ref=%s", paj_id)
+            order = q.filter_by(provider_ref=str(paj_id)).with_for_update().first()
+        else:
+            _wh_log("no referenceId and no id in payload")
+            order = None
+
+        if not order:
+            db.session.rollback()
+            _wh_log("NO ORDER FOUND for ref=%s paj_id=%s -> 200", ref, paj_id)
+            return "", 200
+
+        _wh_log("order found id=%s ref=%s db_status=%s funded_at=%s provider_ref=%s",
+                order.id, order.reference, order.status, order.funded_at, order.provider_ref)
+
+        # 5. Apply status
+        if status == "COMPLETED" and order.status in ("starting", "processing", "review"):
+            _wh_log("COMPLETED branch: %s -> paid", order.status)
+            order.status = "paid"
+            order.funded_at = order.funded_at or datetime.utcnow()
+            try:
+                fiat = Decimal(str(data.get("fiatAmount")))
+                if fiat > 0:
+                    order.payout_amount = fiat
+                    _wh_log("payout_amount set to %s", fiat)
+            except Exception as e:
+                _wh_log("fiatAmount parse failed: %r", e)
+            db.session.commit()
+            _wh_log("DB COMMITTED status=paid")
+            _push_order(order)
+            _wh_log("push sent to user %s", order.user_id)
+
+        elif status == "ERROR" and order.status not in ("paid", "failed"):
+            _wh_log("ERROR branch: %s -> review", order.status)
+            order.status = "review"
+            order.funded_at = order.funded_at or datetime.utcnow()
+            order.failure_reason = "PAJ reported an error, contact PAJ with order " + str(paj_id or "")
+            db.session.commit()
+            _wh_log("DB COMMITTED status=review")
+            _push_order(order)
+            _wh_log("push sent to user %s", order.user_id)
+
+        else:
+            _wh_log("NO CHANGE: paj_status=%s db_status=%s (no branch matched)", status, order.status)
+            db.session.rollback()
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("paj webhook handling failed")
+        _wh_log("EXCEPTION during handling -> 500")
+        return "", 500
+
+    _wh_log("DONE -> 200")
+    return "", 200
 
 def csrf_exempt_convert(csrf):
     csrf.exempt(convert_webhook)

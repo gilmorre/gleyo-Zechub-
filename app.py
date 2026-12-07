@@ -14517,6 +14517,7 @@ def percent_change(current, previous, has_previous_period: bool):
 def build_latest_activity(community_id, limit=4):
 
     activities = []
+    bot_ids = get_bot_user_ids()   
 
     # ================= QUEST COMPLETIONS =================
     quest_rows = (
@@ -14526,120 +14527,13 @@ def build_latest_activity(community_id, limit=4):
         .filter(
             Quest.community_id == community_id,
             SubquestCompletion.status == "success",
-            SubquestCompletion.completed_at != None
+            SubquestCompletion.completed_at != None,
+            ~SubquestCompletion.user_id.in_(bot_ids)  
         )
         .order_by(SubquestCompletion.completed_at.desc())
         .limit(20)
         .all()
     )
-
-    for row in quest_rows:
-        activities.append({
-            "type": "quest",
-            "user": row.user.username,
-            "label": f"completed {row.subquest.name}",
-            "time": row.completed_at
-        })
-
-
-    # ================= COMMUNITY MESSAGES =================
-    msg_rows = (
-        db.session.query(CommunityMessage)
-        .join(CommunityChannel)
-        .filter(
-            CommunityChannel.community_id == community_id,
-            CommunityMessage.is_deleted == False
-        )
-        .order_by(CommunityMessage.created_at.desc())
-        .limit(20)
-        .all()
-    )
-
-    for row in msg_rows:
-        activities.append({
-            "type": "message",
-            "user": row.user.username,
-            "label": "sent a message in Community Chat",
-            "time": row.created_at
-        })
-
-
-    # ================= USER JOINED =================
-    join_rows = (
-        db.session.query(CommunityUserRole)
-        .filter(
-            CommunityUserRole.community_id == community_id,
-            CommunityUserRole.banned == False
-        )
-        .order_by(CommunityUserRole.joined_at.desc())
-        .limit(20)
-        .all()
-    )
-
-    for row in join_rows:
-        activities.append({
-            "type": "joinedplatform",
-            "user": row.user.username,
-            "label": "joined the platform",
-            "time": row.joined_at
-        })
-
-
-    xp_rows = (
-        db.session.query(UserXP)
-        .join(SubquestCompletion, UserXP.completion_id == SubquestCompletion.id)
-        .join(Subquest, Subquest.id == SubquestCompletion.subquest_id)
-        .join(Quest, Quest.id == Subquest.quest_id)
-        .join(
-            CommunityUserRole,
-            and_(
-                CommunityUserRole.user_id == UserXP.user_id,
-                CommunityUserRole.community_id == community_id
-            )
-        )
-        .filter(
-            Quest.community_id == community_id,
-            CommunityUserRole.banned == False
-        )
-        .order_by(UserXP.created_at.asc(), UserXP.id.asc())
-        .all()
-    )
-
-    running_xp = {}
-    level_events = []
-
-    for xp in xp_rows:
-        before = running_xp.get(xp.user_id, 0)
-        gained = (xp.amount or 0) + (xp.bonus_xp_reward or 0)
-        after = before + gained
-        running_xp[xp.user_id] = after
-
-        old_level = get_level(before)["level"]
-        new_level = get_level(after)["level"]
-
-        # only real level-ups, and never "Level 0"
-        if new_level > old_level and new_level >= 1:
-            level_events.append({
-                "type": "level",
-                "user": xp.user.username,
-                "label": f"reached Level {new_level}",
-                "time": xp.created_at
-            })
-
-    activities.extend(level_events[-10:])
-
-
-    # ================= MERGE + SORT =================
-    activities.sort(key=lambda x: x["time"], reverse=True)
-
-    latest = activities[:limit]
-
-    # convert datetime → iso
-    for act in latest:
-        act["time"] = act["time"].isoformat()
-
-    return latest
-
     
 
 
@@ -14696,6 +14590,17 @@ def build_user_locations(community_id, limit=4):
 
 
 
+def get_bot_user_ids():
+    rows = db.session.query(Users.id).filter(Users.username.in_(BOT_USERNAMES)).all()
+    return {r[0] for r in rows}
+
+def get_member_ids(community_id):
+    rows = db.session.query(CommunityUserRole.user_id).filter(
+        CommunityUserRole.community_id == community_id,
+        CommunityUserRole.banned == False
+    ).all()
+    return {r[0] for r in rows} - get_bot_user_ids()
+     
 
 def start_of_day(dt: datetime) -> datetime:
     return datetime(dt.year, dt.month, dt.day)
@@ -14811,6 +14716,8 @@ def build_user_chart(community_id, start, now, range_key):
 
     # ================= ACTIVE (MESSAGES + SUBQUEST) =================
 
+    member_ids = get_member_ids(community_id)  
+
     for i in range(bucket_count):
 
         bucket_start = buckets[i]
@@ -14820,9 +14727,7 @@ def build_user_chart(community_id, start, now, range_key):
         else:
             bucket_end = buckets[i + 1]
 
-
         active_ids = set()
-
 
         # -------- Messages --------
         msg_users = db.session.query(distinct(CommunityMessage.user_id))\
@@ -14835,7 +14740,6 @@ def build_user_chart(community_id, start, now, range_key):
 
         for u in msg_users:
             active_ids.add(u[0])
-
 
         # -------- Subquest Completions --------
         comp_users = db.session.query(distinct(SubquestCompletion.user_id))\
@@ -14851,8 +14755,7 @@ def build_user_chart(community_id, start, now, range_key):
         for u in comp_users:
             active_ids.add(u[0])
 
-
-        active[i] = len(active_ids)
+        active[i] = len(active_ids & member_ids)   
 
 
     return {
@@ -14970,8 +14873,9 @@ def build_quest_activity(community_id):
 
     return result
 
-    
-      
+
+BOT_USERNAMES = ("Gleyo Bot", "gleyo_bot")
+ 
 @app.route("/api/analytics/community/<community_slug>", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -15037,8 +14941,9 @@ def community_analytics(community_slug):
 
     # ================= ACTIVE USERS KPI =================
 
-    def get_active(start_time, end_time):
+    member_ids = get_member_ids(community_id)
 
+    def get_active(start_time, end_time):
         msg_users = db.session.query(distinct(CommunityMessage.user_id)) \
             .join(CommunityChannel) \
             .filter(
@@ -15052,11 +14957,13 @@ def community_analytics(community_slug):
             .join(Quest) \
             .filter(
                 Quest.community_id == community_id,
+                SubquestCompletion.completed_at != None,
                 SubquestCompletion.completed_at >= start_time,
                 SubquestCompletion.completed_at < end_time
             ).all()
 
-        return set([u[0] for u in msg_users]) | set([u[0] for u in comp_users])
+        ids = {u[0] for u in msg_users} | {u[0] for u in comp_users}
+        return ids & member_ids   # only real, non-banned members
 
     active_users_ids = get_active(start, now)
     prev_active_ids = get_active(prev_start, prev_end)

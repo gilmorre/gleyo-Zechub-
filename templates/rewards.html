@@ -1385,6 +1385,8 @@ input[type="number"] {
 
 .dv.g {
   color: var(--green);
+  font-weight: 700;
+
 }
 
 .dv.a {
@@ -2251,24 +2253,10 @@ input[type="number"] {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  background: var(--surface2-dip);
   border-radius: 18px;
+  font-weight: 700;
   padding: 9px 12px;
   margin-top: 15px;
-}
-
-.resolved-box::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: var(--edge-w);
-  border-radius: inherit;
-  background: linear-gradient(135deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.05) 72%,rgba(255,255,255,.42) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  pointer-events: none;
-  z-index: 2;
 }
 
 .cv-rate {
@@ -2317,6 +2305,69 @@ input[type="number"] {
   font-size: 1.6rem;
   color: var(--green);
 }
+
+#bkOv { align-items: center; 
+  justify-content: center; 
+  padding: 16px; 
+  z-index: 150; }
+#bkOv .sheet { 
+  max-width: 460px; 
+  border-radius: 34px !important; 
+}
+#bkOv .handle { 
+  display: none; 
+}
+#bkOv .sheet-in {
+  max-height: 80dvh !important;
+  min-height: 80dvh !important;
+  display: flex; flex-direction: column;
+  padding: 22px 18px 16px;
+}
+.bk-head { display: flex; 
+  align-items: center; 
+  justify-content: space-between; 
+  margin-bottom: 4px; }
+.bk-close {
+  all: unset; 
+  cursor: pointer; 
+  width: 32px; 
+  height: 32px; 
+  border-radius: 50%;
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  color: var(--sub); 
+  background: var(--surface2); 
+  font-size: 14px;
+}
+.bk-close:hover { 
+  color: var(--txt); 
+}
+.bk-list {
+  overflow-y: auto; 
+  margin-top: 12px; 
+  max-height: min(52vh, 420px);
+  scrollbar-width: none; 
+  border-radius: 18px;
+}
+.bk-list::-webkit-scrollbar { 
+  display: none; 
+}
+
+.bk-list .rp-option { 
+  padding: 15px 14px; 
+  font-size: .9rem; 
+  color: var(--txt); 
+  opacity: .88; 
+}
+
+.bk-list .rp-option.active { 
+  opacity: 1; 
+}
+
+#bkSearch {
+  border-radius: 25px !important;
+}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 
@@ -2349,7 +2400,9 @@ input[type="number"] {
   {% set text_color = adjust_color(bg_color, 60) %}
 {% endif %}
 
-<div class="reward-conte-inner" data-tfa-enabled="{{ 'true' if tfa_enabled else 'false' }}">
+<div class="reward-conte-inner"
+    data-tfa-enabled="{{ 'true' if tfa_enabled else 'false' }}"
+    data-skip-tfa="{{ 'true' if skip_tfa else 'false' }}">
   <div class="reward-conte-inner-sideline">
 
     <nav class="topnav-reward">
@@ -2997,6 +3050,19 @@ input[type="number"] {
   </div></div>
 </div>
  
+
+<div class="overlay" id="bkOv" onclick="bgClose(event,'bkOv')">
+  <div class="sheet"><div class="sheet-in">
+    <div class="handle"></div>
+    <div class="bk-head">
+      <div class="s-title" style="margin:0">Select bank</div>
+      <button type="button" class="bk-close" id="bkClose" aria-label="Close">✕</button>
+    </div>
+    <div class="s-sub" style="margin:6px 0 12px">Search by bank name</div>
+    <input class="cv-plain" id="bkSearch" type="text" placeholder="Search bank…" autocomplete="off"/>
+    <div class="bk-list" id="bkList"></div>
+  </div></div>
+</div>
 
 <div class="overlay mob" id="csOv" onclick="bgClose(event,'csOv')">
   <div class="sheet mob"><div class="sheet-in">

@@ -1,22 +1,9 @@
-"""
-Convert (ZEC -> local bank / mobile money) routes.
-
-Register in your app factory:
-    from convert_bp import convert_bp, csrf_exempt_convert
-    app.register_blueprint(convert_bp)
-    csrf_exempt_convert(csrf)          # only the provider webhook is exempt
-
-Env:
-    PAYSTACK_SECRET_KEY=sk_live_...
-
-NOTE: Paystack's /bank/resolve only works with a LIVE secret key (sk_live_...).
-With sk_test_ keys, account-name lookup fails; this file then falls back to
-"name check unavailable" so you can still test the rest of the flow.
-"""
 import hashlib
 import hmac
 import os
+import queue
 import re
+import threading
 import time
 import uuid
 from datetime import datetime
@@ -26,30 +13,39 @@ import requests
 from flask import Blueprint, current_app, jsonify, request, session
 from flask_login import current_user, login_required
 
-from backend.models.models import Users
+from backend.models.models import UserBalance
 from backend.utils.instance import db
+from backend.utils.nozy_client import _nozy_sync, _nozy_send
+from backend.utils.ws_notify import notify_tx_update
 
 
 convert_bp = Blueprint("convert", __name__)
 
-# ═══════════════════════════════════════════════════════════
-# ADAPT THESE: the only parts that depend on your app
-# ═══════════════════════════════════════════════════════════
 
-# Name of the column on your Users model that holds the ZEC balance
-# (the same value the page shows as `zec_balance`). CHANGE IF DIFFERENT.
-BALANCE_ATTR = "zec_balance"
+class SendError(Exception):
+    pass
+
+
+def send_zec_to_paj(address: str, amount: Decimal) -> str:
+    synced, err = _nozy_sync()
+    if not synced:
+        raise SendError(err or "wallet sync failed")
+
+    for attempt in range(12):
+        txid, err = _nozy_send(address, amount)
+        if not err:
+            return txid
+        if "already in progress" in err:
+            time.sleep(10)
+            continue
+        raise RuntimeError(err)
+    raise SendError("Treasury wallet busy, try again")
+
 
 _price_cache = {"exp": 0, "val": None}
 
 
 def get_zec_price_usd() -> Decimal:
-    """
-    ZEC price in USD, cached 30s.
-    Self-contained (CoinGecko). If you already have a server-side function
-    behind /api/zec-price, replace the body with:
-        return Decimal(str(your_function()))
-    """
     now = time.time()
     if _price_cache["val"] is not None and _price_cache["exp"] > now:
         return _price_cache["val"]
@@ -66,147 +62,156 @@ def get_zec_price_usd() -> Decimal:
     return val
 
 
-_fx_cache = {}   # currency -> (expires_ts, Decimal)
-
-
-def get_usd_fx(currency: str) -> Decimal:
-    """Local currency units per 1 USD (NGN, GHS, IDR, XOF). Cached ~60s."""
-    hit = _fx_cache.get(currency)
-    if hit and hit[0] > time.time():
-        return hit[1]
-    r = requests.get("https://open.er-api.com/v6/latest/USD", timeout=8)
-    r.raise_for_status()
-    val = Decimal(str(r.json()["rates"][currency]))
-    if val <= 0:
-        raise ValueError("bad fx rate")
-    _fx_cache[currency] = (time.time() + 60, val)
-    return val
-
-
 def lock_user(user_id):
-    """Return the user row locked FOR UPDATE."""
-    return Users.query.filter_by(id=user_id).with_for_update().first()
+    return UserBalance.query.filter_by(user_id=user_id).with_for_update().first()
 
 
-def get_zec_balance(user) -> Decimal:
-    return Decimal(str(getattr(user, BALANCE_ATTR) or 0))
+def get_zec_balance(row) -> Decimal:
+    return Decimal(str(row.balance or 0))
 
 
-def debit_zec(user, amount: Decimal) -> None:
-    setattr(user, BALANCE_ATTR, get_zec_balance(user) - amount)
+def debit_zec(row, amount: Decimal) -> None:
+    row.balance = get_zec_balance(row) - amount
 
 
-def credit_zec(user, amount: Decimal) -> None:
-    setattr(user, BALANCE_ATTR, get_zec_balance(user) + amount)
+def credit_zec(row, amount: Decimal) -> None:
+    row.balance = get_zec_balance(row) + amount
 
-
-# ═══════════════════════════════════════════════════════════
-# Config
-# ═══════════════════════════════════════════════════════════
 
 CV_FEE = Decimal("0.03")
 ZEC_MIN = Decimal("0.0007")
-RATE_TOLERANCE = Decimal("0.01")      # 1% drift allowed between what the user saw and now
-TOTP_WINDOW_SECONDS = 120             # how fresh the 2FA check must be
+RATE_TOLERANCE = Decimal("0.01")
+TOTP_WINDOW_SECONDS = 120
+
+PAJ = "https://api.paj.cash/pub/v2"
+PAJ_CHAIN = "ZCASH"
+PAJ_WEBHOOK_TOLERANCE = 300
 
 COUNTRIES = {
-    "NG": {"currency": "NGN", "dp": 2, "paystack_country": "nigeria"},
-    "GH": {"currency": "GHS", "dp": 2, "paystack_country": "ghana"},
-    "ID": {"currency": "IDR", "dp": 0, "paystack_country": None},   # needs another provider
-    "TG": {"currency": "XOF", "dp": 0, "paystack_country": None},   # needs another provider
+    "NG": {"currency": "NGN", "dp": 2},
 }
 
-# server-side copy of the client's account-number rules
 ACCT_RULES = {
-    "NG": {"bank": r"^\d{10}$",       "mobile_money": r"^\d{10}$"},
-    "GH": {"bank": r"^\d{10,16}$",    "mobile_money": r"^0\d{9}$"},
-    "ID": {"bank": r"^\d{8,16}$",     "mobile_money": r"^0?8\d{8,12}$"},
-    "TG": {"bank": r"^\d{10,24}$",    "mobile_money": r"^\d{8}$"},
+    "NG": {"bank": r"^\d{10}$", "mobile_money": r"^\d{10}$"},
 }
 
-PAYSTACK = "https://api.paystack.co"
-
-
-# ═══════════════════════════════════════════════════════════
-# Model
-# ═══════════════════════════════════════════════════════════
 
 class ConvertOrder(db.Model):
     __tablename__ = "convert_orders"
 
-    id             = db.Column(db.Integer, primary_key=True)
-    user_id        = db.Column(db.Integer, nullable=False, index=True)
-    reference      = db.Column(db.String(64), unique=True, nullable=False)
-    country        = db.Column(db.String(2), nullable=False)
-    currency       = db.Column(db.String(3), nullable=False)
-    bank_code      = db.Column(db.String(32), nullable=False)
-    bank_name      = db.Column(db.String(120), nullable=False)
-    bank_type      = db.Column(db.String(20), nullable=False)
-    account_number = db.Column(db.String(32), nullable=False)
-    account_name   = db.Column(db.String(160))
-    zec_amount     = db.Column(db.Numeric(18, 8), nullable=False)
-    fee_zec        = db.Column(db.Numeric(18, 8), nullable=False)
-    rate           = db.Column(db.Numeric(24, 8), nullable=False)   # local per 1 ZEC
-    payout_amount  = db.Column(db.Numeric(24, 2), nullable=False)   # in major units
-    status         = db.Column(db.String(20), default="pending", nullable=False)  # pending|processing|paid|failed
-    provider_ref   = db.Column(db.String(64))
-    failure_reason = db.Column(db.String(255))
-    created_at     = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at     = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id              = db.Column(db.Integer, primary_key=True)
+    user_id         = db.Column(db.Integer, nullable=False, index=True)
+    reference       = db.Column(db.String(64), unique=True, nullable=False)
+    country         = db.Column(db.String(2), nullable=False)
+    currency        = db.Column(db.String(3), nullable=False)
+    bank_code       = db.Column(db.String(32), nullable=False)
+    bank_name       = db.Column(db.String(120), nullable=False)
+    bank_type       = db.Column(db.String(20), nullable=False)
+    account_number  = db.Column(db.String(32), nullable=False)
+    account_name    = db.Column(db.String(160))
+    zec_amount      = db.Column(db.Numeric(18, 8), nullable=False)
+    fee_zec         = db.Column(db.Numeric(18, 8), nullable=False)
+    rate            = db.Column(db.Numeric(24, 8), nullable=False)
+    payout_amount   = db.Column(db.Numeric(24, 2), nullable=False)
+    status          = db.Column(db.String(20), default="pending", nullable=False)
+    provider_ref    = db.Column(db.String(64))
+    deposit_address = db.Column(db.String(128))
+    funded_at       = db.Column(db.DateTime)
+    failure_reason  = db.Column(db.String(255))
+    created_at      = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at      = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
-# ═══════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════
+class PajError(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+        self.message = message
 
-def _headers():
-    return {"Authorization": f"Bearer {os.environ['PAYSTACK_SECRET_KEY']}"}
+
+def _paj_headers():
+    return {"x-api-key": os.environ["PAJ_API_KEY"], "Content-Type": "application/json"}
 
 
-def _err(msg, code=400, **extra):
-    return jsonify({"error": msg, **extra}), code
+def _paj_message(body, fallback):
+    if isinstance(body, dict):
+        m = body.get("message")
+        if isinstance(m, list):
+            m = ", ".join(str(x) for x in m)
+        if m:
+            return str(m)
+    return fallback
+
+
+def _paj(method, path, timeout=15, **kw):
+    r = requests.request(method, f"{PAJ}{path}", headers=_paj_headers(), timeout=timeout, **kw)
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if r.status_code >= 400:
+        raise PajError(r.status_code, _paj_message(body, f"PAJ error {r.status_code}"))
+    return body
+
+
+def _paj_offramp_call(payload):
+    for attempt in range(3):
+        try:
+            return _paj("POST", "/offramp", timeout=30, json=payload)
+        except requests.exceptions.ConnectionError as e:
+            if "Failed to resolve" in str(e) and attempt < 2:
+                print(f"paj dns lookup failed, retrying ({attempt + 1}/2)")
+                time.sleep(2)
+                continue
+            raise
+
+
+def _err(msg, status=400, **extra):
+    return jsonify({"error": msg, **extra}), status
 
 
 def _floor(value: Decimal, dp: int) -> Decimal:
     return value.quantize(Decimal(1).scaleb(-dp), rounding=ROUND_DOWN)
 
 
+_paj_rate_cache = {}
+
+
+def _paj_offramp_rate(currency: str) -> Decimal:
+    hit = _paj_rate_cache.get(currency)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    body = _paj("GET", "/rate", timeout=8, params={"currency": currency})
+    val = Decimal(str(body["offRampRate"]["rate"]))
+    if val <= 0:
+        raise ValueError("bad PAJ rate")
+    _paj_rate_cache[currency] = (time.time() + 60, val)
+    return val
+
+
 def _rate(currency: str) -> Decimal:
-    """Local currency per 1 ZEC."""
-    return get_zec_price_usd() * get_usd_fx(currency)
+    return get_zec_price_usd() * _paj_offramp_rate(currency)
 
 
-_banks_cache = {}   # country -> (expires_ts, [banks])
+_banks_cache = {}
 
 
 def _load_banks(country: str):
-    cfg = COUNTRIES.get(country)
-    if not cfg or not cfg["paystack_country"]:
+    if country not in COUNTRIES:
         return None
     hit = _banks_cache.get(country)
     if hit and hit[0] > time.time():
         return hit[1]
 
-    banks, cursor = [], None
-    while True:
-        params = {"country": cfg["paystack_country"], "perPage": 100}
-        if cursor:
-            params["next"] = cursor
-        r = requests.get(f"{PAYSTACK}/bank", headers=_headers(), params=params, timeout=10)
-        r.raise_for_status()
-        body = r.json()
-        for b in body.get("data", []):
-            if b.get("active") is False or b.get("is_deleted"):
-                continue
-            banks.append({
-                "code": b["code"],
-                "name": b["name"],
-                "type": "mobile_money" if b.get("type") == "mobile_money" else "bank",
-                "paystack_type": b.get("type"),      # nuban | ghipss | mobile_money
-            })
-        cursor = (body.get("meta") or {}).get("next")
-        if not cursor:
-            break
+    data = _paj("GET", "/bank", timeout=12, params={"country": country})
+    banks, seen = [], set()
+    for b in data or []:
+        code = str(b.get("code") or "").strip()
+        name = str(b.get("name") or "").strip()
+        if not code or not name or code in seen:
+            continue
+        seen.add(code)
+        banks.append({"code": code, "name": name, "type": "bank", "logo": b.get("logo")})
 
     banks.sort(key=lambda b: b["name"].lower())
     _banks_cache[country] = (time.time() + 6 * 3600, banks)
@@ -225,82 +230,75 @@ def _acct_ok(country, bank_type, acct):
     return bool(re.match(pattern, acct or ""))
 
 
-def _can_resolve(country, bank):
-    """Paystack name lookup only works for Nigerian NUBAN bank accounts."""
-    return country == "NG" and bank["type"] != "mobile_money"
+_name_cache = {}
+_NAME_TTL = 24 * 3600
+_resolve_hits = {}
+_resolve_lock = threading.Lock()
+RESOLVE_PER_MINUTE = 20
+
+
+def _resolve_allowed(user_id) -> bool:
+    now = time.time()
+    with _resolve_lock:
+        hits = [t for t in _resolve_hits.get(user_id, []) if now - t < 60]
+        if len(hits) >= RESOLVE_PER_MINUTE:
+            _resolve_hits[user_id] = hits
+            return False
+        hits.append(now)
+        _resolve_hits[user_id] = hits
+        return True
 
 
 def _resolve_name(code, acct):
-    """
-    Ask Paystack for the account holder name.
-    Returns (state, name_or_message):
-      "ok"          -> name resolved
-      "not_found"   -> Paystack says the account does not exist
-      "unavailable" -> provider/config problem (test key, feature not enabled,
-                       rate limit, network). Name check can't be done right now.
-    """
+    key = (code, acct)
+    hit = _name_cache.get(key)
+    if hit and hit[0] > time.time():
+        return "ok", hit[1]
+
     try:
-        r = requests.get(
-            f"{PAYSTACK}/bank/resolve",
-            headers=_headers(),
-            params={"account_number": acct, "bank_code": code},
-            timeout=10,
-        )
-        body = r.json()
+        body = _paj("POST", "/bank-account", timeout=25,
+                    json={"bankCode": code, "accountNumber": acct})
+    except PajError as e:
+        current_app.logger.warning("paj bank-account: http=%s bank=%s acct=****%s msg=%s",
+                                   e.status, code, acct[-4:], e.message)
+        if e.status in (400, 404):
+            return "not_found", "Account not found — check the number and bank"
+        return "unavailable", "Provider unavailable"
     except Exception:
-        current_app.logger.exception("paystack resolve request failed")
+        current_app.logger.exception("paj bank-account request failed")
         return "unavailable", "Could not reach provider"
 
-    current_app.logger.warning(
-        "paystack resolve: http=%s bank=%s acct=****%s body=%s",
-        r.status_code, code, acct[-4:], body,
-    )
+    name = str((body or {}).get("accountName") or "").strip()
+    if not name:
+        return "not_found", "Account not found — check the number and bank"
 
-    if r.status_code == 200 and body.get("status"):
-        return "ok", body["data"]["account_name"]
+    if len(_name_cache) > 5000:
+        _name_cache.clear()
+    _name_cache[key] = (time.time() + _NAME_TTL, name)
+    return "ok", name
 
-    msg = (body.get("message") or "").strip()
-    low = msg.lower()
-
-    # config / provider problems (NOT a bad account)
-    if (
-        r.status_code in (401, 403, 429)
-        or r.status_code >= 500
-        or "test mode" in low
-        or "not enabled" in low
-        or "invalid key" in low
-        or "rate limit" in low
-        or "too many" in low
-    ):
-        return "unavailable", msg or "Provider unavailable"
-
-    return "not_found", msg or "Account not found — check the number and bank"
-
-
-# ═══════════════════════════════════════════════════════════
-# 1) Banks
-# ═══════════════════════════════════════════════════════════
 
 @convert_bp.route("/api/wallet/zec/convert/banks", methods=["GET"])
 @login_required
 def convert_banks():
-    country = (request.args.get("country") or "").upper()
-    if country not in COUNTRIES:
+    country = (request.args.get("country") or "NG").upper()
+    cfg = COUNTRIES.get(country)
+    if not cfg:
         return _err("Unsupported country")
     try:
         banks = _load_banks(country)
     except Exception:
         current_app.logger.exception("convert banks failed")
         return _err("Could not load banks", 502)
-    if banks is None:
-        return _err(f"Payouts to {country} are not available yet", 503)
-    # strip internal field
-    return jsonify({"banks": [{k: b[k] for k in ("code", "name", "type")} for b in banks]})
 
+    resp = jsonify({
+        "country": country,
+        "currency": cfg["currency"],
+        "banks": banks,
+    })
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    return resp
 
-# ═══════════════════════════════════════════════════════════
-# 2) Rate
-# ═══════════════════════════════════════════════════════════
 
 @convert_bp.route("/api/wallet/zec/convert/rate", methods=["GET"])
 @login_required
@@ -315,10 +313,6 @@ def convert_rate():
         return _err("Rate unavailable", 502)
 
 
-# ═══════════════════════════════════════════════════════════
-# 3) Resolve account name
-# ═══════════════════════════════════════════════════════════
-
 @convert_bp.route("/api/wallet/zec/convert/resolve-account", methods=["POST"])
 @login_required
 def convert_resolve_account():
@@ -330,38 +324,37 @@ def convert_resolve_account():
     if country not in COUNTRIES:
         return _err("Unsupported country")
 
-    bank = _find_bank(country, code)
+    try:
+        bank = _find_bank(country, code)
+    except Exception:
+        current_app.logger.exception("bank lookup failed")
+        return _err("Could not load banks", 502)
     if not bank:
         return _err("Unknown bank")
     if not _acct_ok(country, bank["type"], acct):
         return _err("Invalid account number format")
 
-    # Paystack only resolves Nigerian bank accounts reliably.
-    # Everything else: tell the UI it can't verify the name, and let the user continue.
-    if not _can_resolve(country, bank):
-        return jsonify({"valid": False, "unsupported": True})
+    cached = _name_cache.get((code, acct))
+    if not (cached and cached[0] > time.time()) and not _resolve_allowed(current_user.id):
+        return _err("Too many lookups — wait a moment", 429)
 
     state, value = _resolve_name(code, acct)
     if state == "ok":
         return jsonify({"valid": True, "account_name": value})
     if state == "unavailable":
-        # provider/config problem: let the UI continue with a warning
         return jsonify({"valid": False, "unsupported": True})
     return jsonify({"valid": False, "error": value}), 404
 
 
-# ═══════════════════════════════════════════════════════════
-# 4) Create conversion
-# ═══════════════════════════════════════════════════════════
-
 @convert_bp.route("/api/wallet/zec/convert/create", methods=["POST"])
 @login_required
 def convert_create():
+    from app import is_demo_user
+
     data = request.get_json(silent=True) or {}
 
-    # 2FA must have been verified recently (your /api/verify-totp success path
-    # MUST do: session["totp_ok_at"] = time.time())
-    if time.time() - float(session.get("totp_ok_at", 0)) > TOTP_WINDOW_SECONDS:
+    if not is_demo_user(current_user) and \
+       time.time() - float(session.get("totp_ok_at", 0)) > TOTP_WINDOW_SECONDS:
         return _err("2FA verification required", 403, code="2fa_required")
 
     country = (data.get("country") or "").upper()
@@ -376,28 +369,28 @@ def convert_create():
     cfg = COUNTRIES.get(country)
     if not cfg:
         return _err("Unsupported country")
-    if data.get("currency") and data["currency"].upper() != cfg["currency"]:
+    if data.get("currency") and str(data["currency"]).upper() != cfg["currency"]:
         return _err("Currency does not match country")
     if amount < ZEC_MIN:
         return _err(f"Minimum is {ZEC_MIN} ZEC")
 
-    bank = _find_bank(country, code)
+    try:
+        bank = _find_bank(country, code)
+    except Exception:
+        current_app.logger.exception("bank lookup failed in create")
+        return _err("Could not load banks", 502)
     if not bank:
         return _err("Unknown bank")
     if not _acct_ok(country, bank["type"], acct):
         return _err("Invalid account number format")
 
-    # Don't trust the account name the browser sends: re-resolve server-side where possible.
     account_name = None
-    if _can_resolve(country, bank):
-        state, value = _resolve_name(code, acct)
-        if state == "ok":
-            account_name = value
-        elif state == "not_found":
-            return _err(value or "Account not found — check the number and bank")
-        # "unavailable": proceed without a verified name
+    state, value = _resolve_name(code, acct)
+    if state == "ok":
+        account_name = value
+    elif state == "not_found":
+        return _err(value)
 
-    # the server's own rate always wins; the client's is only a drift check
     try:
         rate = _rate(cfg["currency"])
     except Exception:
@@ -412,16 +405,18 @@ def convert_create():
     if payout <= 0:
         return _err("Amount too small after fees")
 
-    # debit atomically: lock the row, re-check balance, write the order in the same transaction
     try:
         user = lock_user(current_user.id)
+        if not user:
+            db.session.rollback()
+            return _err("Balance record not found")
         if get_zec_balance(user) < amount:
             db.session.rollback()
             return _err("Insufficient balance")
         debit_zec(user, amount)
 
         order = ConvertOrder(
-            user_id=user.id,
+            user_id=user.user_id,
             reference=f"cv_{uuid.uuid4().hex[:24]}",
             country=country, currency=cfg["currency"],
             bank_code=code, bank_name=bank["name"], bank_type=bank["type"],
@@ -437,104 +432,246 @@ def convert_create():
         current_app.logger.exception("convert create failed")
         return _err("Could not create conversion", 500)
 
-    # one-time use: force a fresh 2FA code for the next cash-out
     session.pop("totp_ok_at", None)
 
-    # kick off the payout. Move this into your job runner if you prefer.
-    try:
-        _start_payout(order.id)
-    except Exception:
-        current_app.logger.exception("payout start failed for %s", order.reference)
-        # order stays 'pending'; your retry job / admin can pick it up
+    order_id, reference = order.id, order.reference
 
-    return jsonify({"ok": True, "reference": order.reference, "status": order.status})
+    enqueue_convert_payout(order_id)
+
+    bal = UserBalance.query.filter_by(user_id=current_user.id).first()
+    return jsonify({
+        "ok": True,
+        "reference": reference,
+        "status": "pending",
+        "new_balance": float(get_zec_balance(bal)) if bal else None,
+    })
 
 
-# ═══════════════════════════════════════════════════════════
-# Payout (Paystack transfer) + refund on failure
-# ═══════════════════════════════════════════════════════════
+def _lock_order(order_id):
+    return ConvertOrder.query.filter_by(id=order_id).with_for_update().first()
+
 
 def _start_payout(order_id):
-    order = ConvertOrder.query.get(order_id)
+    order = _lock_order(order_id)
     if not order or order.status != "pending":
+        db.session.rollback()
         return
-    bank = _find_bank(order.country, order.bank_code)
-    if not bank:
-        return _fail_and_refund(order, "Bank no longer available")
-
-    rec = requests.post(
-        f"{PAYSTACK}/transferrecipient",
-        headers=_headers(),
-        json={
-            "type": bank.get("paystack_type") or "nuban",
-            "name": order.account_name or "RewardsPay user",
-            "account_number": order.account_number,
-            "bank_code": order.bank_code,
-            "currency": order.currency,
-        },
-        timeout=15,
-    ).json()
-    if not rec.get("status"):
-        return _fail_and_refund(order, rec.get("message", "Recipient rejected"))
-
-    tr = requests.post(
-        f"{PAYSTACK}/transfer",
-        headers=_headers(),
-        json={
-            "source": "balance",
-            "amount": int(order.payout_amount * 100),     # kobo / pesewas
-            "recipient": rec["data"]["recipient_code"],
-            "reference": order.reference,                 # doubles as idempotency key
-            "reason": "RewardsPay conversion",
-        },
-        timeout=15,
-    ).json()
-    if not tr.get("status"):
-        return _fail_and_refund(order, tr.get("message", "Transfer rejected"))
-
-    order.status = "processing"
-    order.provider_ref = tr["data"].get("transfer_code")
+    order.status = "starting"
     db.session.commit()
+
+    net = Decimal(order.zec_amount) - Decimal(order.fee_zec)
+
+    try:
+        body = _paj_offramp_call({
+            "bankCode": order.bank_code,
+            "accountNumber": order.account_number,
+            "currency": order.currency,
+            "amount": float(net),
+            "chain": PAJ_CHAIN,
+            "mint": os.environ.get("PAJ_ZEC_MINT", "ZEC"),
+            "referenceId": order.reference,
+            "narration": "Gleyo ZEC conversion",
+            "senderName": "Gleyo",
+        })
+        address = str((body or {}).get("address") or "")
+        paj_id = str((body or {}).get("id") or "")
+        if not address or not paj_id:
+            raise PajError(502, "PAJ returned no funding address")
+    except PajError as e:
+        current_app.logger.warning("paj offramp rejected %s: %s %s", order.reference, e.status, e.message)
+        return _fail_and_refund(order, e.message)
+    except Exception:
+        current_app.logger.exception("paj offramp failed for %s", order.reference)
+        return _fail_and_refund(order, "Payout provider unavailable")
+
+    print(f"paj offramp ok order={order.reference} paj_id={paj_id} address={address}")
+
+    order = _lock_order(order_id)
+    order.provider_ref = paj_id[:64]
+    order.deposit_address = address[:128]
+    db.session.commit()
+
+    try:
+        txid = send_zec_to_paj(address, net)
+    except SendError as e:
+        return _fail_and_refund(_lock_order(order_id), f"Funding failed: {e}")
+    except Exception:
+        current_app.logger.exception("treasury send ambiguous for %s", order.reference)
+        order = _lock_order(order_id)
+        order.status = "review"
+        order.failure_reason = "ZEC send result unknown, check treasury wallet"
+        db.session.commit()
+        _push_order(order)
+        return
+
+    print(f"convert {order.reference} funded: tx={txid}")
+
+    order = _lock_order(order_id)
+    order.funded_at = datetime.utcnow()
+    if order.status == "starting":
+        order.status = "processing"
+    db.session.commit()
+    _push_order(order)
 
 
 def _fail_and_refund(order, reason):
-    """Idempotent: only refunds once, only if not already failed/paid."""
+    if order is None:
+        db.session.rollback()
+        return
     if order.status in ("failed", "paid"):
+        db.session.rollback()
+        return
+    if order.funded_at:
+        order.status = "review"
+        order.failure_reason = (reason or "")[:255]
+        db.session.commit()
+        _push_order(order)
         return
     user = lock_user(order.user_id)
     credit_zec(user, Decimal(order.zec_amount))
     order.status = "failed"
     order.failure_reason = (reason or "")[:255]
     db.session.commit()
+    _push_order(order)
 
 
-# ═══════════════════════════════════════════════════════════
-# Webhook: Paystack tells us the final transfer result
-# ═══════════════════════════════════════════════════════════
+def _push_order(order):
+    try:
+        bal = UserBalance.query.filter_by(user_id=order.user_id).first()
+        notify_tx_update(
+            order.user_id, "convert", order.status,
+            reference=order.reference,
+            failure_reason=order.failure_reason if order.status in ("failed", "review") else None,
+            new_balance=float(get_zec_balance(bal)) if bal else None,
+        )
+    except Exception:
+        current_app.logger.exception("push order failed")
 
-@convert_bp.route("/api/webhooks/paystack/convert", methods=["POST"])
+
+_convert_queue = queue.Queue()
+_convert_started = False
+_convert_start_lock = threading.Lock()
+
+
+def enqueue_convert_payout(order_id):
+    _convert_queue.put(order_id)
+    print(f"📥 convert enqueued order_id={order_id} depth={_convert_queue.qsize()}")
+
+
+def start_convert_worker(app):
+    global _convert_started
+    with _convert_start_lock:
+        if _convert_started:
+            print("convert worker already started")
+            return
+        with app.app_context():
+            for o in ConvertOrder.query.filter_by(status="pending").order_by(ConvertOrder.id).all():
+                _convert_queue.put(o.id)
+                print(f"♻️ convert requeued order_id={o.id}")
+
+            stuck = ConvertOrder.query.filter_by(status="starting").all()
+            for o in stuck:
+                o.status = "review"
+                o.failure_reason = "Server restarted mid-payout, check PAJ and treasury wallet"
+                print(f"⚠️ convert {o.reference} stuck in starting at restart")
+            db.session.commit()
+
+        sio = app.extensions.get("socketio")
+        if sio:
+            sio.start_background_task(_convert_loop, app)
+        else:
+            threading.Thread(target=_convert_loop, args=(app,), daemon=True).start()
+        _convert_started = True
+        print("🟢 convert worker started")
+
+
+def _convert_loop(app):
+    print("🔄 convert loop running")
+    while True:
+        order_id = _convert_queue.get()
+        print(f"▶️ convert processing order_id={order_id}")
+        try:
+            with app.app_context():
+                try:
+                    _start_payout(order_id)
+                    print(f"✅ convert finished order_id={order_id}")
+                except Exception:
+                    db.session.rollback()
+                    app.logger.exception("convert worker failed for order %s", order_id)
+                    print(f"❌ convert crashed order_id={order_id}")
+                finally:
+                    db.session.remove()
+        finally:
+            _convert_queue.task_done()
+
+
+def _verify_paj_signature(raw: bytes, headers) -> bool:
+    secret = os.environ.get("PAJ_WEBHOOK_SECRET", "")
+    ts = headers.get("X-PAJ-Timestamp", "")
+    sig = headers.get("X-PAJ-Signature", "")
+    if not secret or not ts or not sig:
+        return False
+    try:
+        if abs(time.time() - int(ts)) > PAJ_WEBHOOK_TOLERANCE:
+            return False
+    except ValueError:
+        return False
+    expected = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
+    return any(hmac.compare_digest(r.lower(), expected) for r in re.findall(r"v1=([0-9a-fA-F]+)", sig))
+
+
+@convert_bp.route("/api/webhooks/paj/convert", methods=["POST"])
 def convert_webhook():
     raw = request.get_data()
-    sig = request.headers.get("x-paystack-signature", "")
-    expected = hmac.new(os.environ["PAYSTACK_SECRET_KEY"].encode(), raw, hashlib.sha512).hexdigest()
-    if not hmac.compare_digest(sig, expected):
+    if not _verify_paj_signature(raw, request.headers):
         return "", 401
 
     event = request.get_json(silent=True) or {}
-    ref = (event.get("data") or {}).get("reference")
-    order = ConvertOrder.query.filter_by(reference=ref).first() if ref else None
-    if not order:
-        return "", 200
+    data = event.get("data") if isinstance(event.get("data"), dict) else event
+    ref = data.get("referenceId")
+    paj_id = data.get("id")
 
-    kind = event.get("event")
-    if kind == "transfer.success" and order.status in ("pending", "processing"):
-        order.status = "paid"
-        db.session.commit()
-    elif kind in ("transfer.failed", "transfer.reversed"):
-        _fail_and_refund(order, (event["data"].get("reason") or kind))
+    try:
+        q = ConvertOrder.query
+        if ref:
+            order = q.filter_by(reference=str(ref)).with_for_update().first()
+        elif paj_id:
+            order = q.filter_by(provider_ref=str(paj_id)).with_for_update().first()
+        else:
+            order = None
+        if not order:
+            db.session.rollback()
+            return "", 200
+
+        status = str(data.get("status") or "").upper()
+
+        if status == "COMPLETED" and order.status in ("starting", "processing", "review"):
+            order.status = "paid"
+            order.funded_at = order.funded_at or datetime.utcnow()
+            try:
+                fiat = Decimal(str(data.get("fiatAmount")))
+                if fiat > 0:
+                    order.payout_amount = fiat
+            except Exception:
+                pass
+            db.session.commit()
+            _push_order(order)
+
+        elif status == "ERROR" and order.status not in ("paid", "failed"):
+            order.status = "review"
+            order.funded_at = order.funded_at or datetime.utcnow()
+            order.failure_reason = "PAJ reported an error, contact PAJ with order " + str(paj_id or "")
+            db.session.commit()
+            _push_order(order)
+        else:
+            db.session.rollback()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("paj webhook handling failed")
+        return "", 500
+
     return "", 200
 
 
 def csrf_exempt_convert(csrf):
-    """Call once with your CSRFProtect instance; the webhook has no CSRF token."""
     csrf.exempt(convert_webhook)

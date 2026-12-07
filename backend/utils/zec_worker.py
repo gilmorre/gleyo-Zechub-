@@ -3,6 +3,7 @@ import logging
 import threading
 from datetime import datetime, UTC
 from decimal import Decimal
+from backend.utils.ws_notify import notify_tx_update
 
 logger = logging.getLogger("gleyo.zec_worker")
 
@@ -77,11 +78,13 @@ def _process_next(tx_id):
         logger.error("tx_id=%s missing tx or queue row, skipping", tx_id)
         return
 
+    uid = tx.user_id
+
     q_row.status = "processing"
     q_row.started_at = datetime.now(UTC)
     db.session.commit()
 
-    user_balance = UserBalance.query.filter_by(user_id=tx.user_id).first()
+    user_balance = UserBalance.query.filter_by(user_id=uid).first()
     address = q_row.address
     amount_to_send = float(q_row.amount_to_send)
     full_amount = q_row.full_amount
@@ -94,11 +97,15 @@ def _process_next(tx_id):
         logger.error("Worker SYNC FAILED | tx_id=%s error=%s", tx_id, sync_err)
         user_balance.balance         += Decimal(str(full_amount))
         user_balance.total_withdrawn -= Decimal(str(platform_fee))
+        remark = "Refunded · wallet sync failed — your ZEC has been returned, please try again"
         tx.status = "failed"
-        tx.remark = "Refunded · wallet sync failed — your ZEC has been returned, please try again"
+        tx.remark = remark
         q_row.status = "failed"
         q_row.finished_at = datetime.now(UTC)
+        new_bal = float(user_balance.balance)
         db.session.commit()
+        notify_tx_update(uid, "withdraw", "failed", tx_id=tx_id,
+                         failure_reason=remark, new_balance=new_bal)
         return
 
     logger.info(
@@ -111,11 +118,15 @@ def _process_next(tx_id):
         logger.error("Worker SEND FAILED | tx_id=%s error=%s", tx_id, err)
         user_balance.balance         += Decimal(str(full_amount))
         user_balance.total_withdrawn -= Decimal(str(platform_fee))
+        remark = "Refunded · withdrawal failed — your ZEC has been returned, please try again"
         tx.status = "failed"
-        tx.remark = "Refunded · withdrawal failed — your ZEC has been returned, please try again"
+        tx.remark = remark
         q_row.status = "failed"
         q_row.finished_at = datetime.now(UTC)
+        new_bal = float(user_balance.balance)
         db.session.commit()
+        notify_tx_update(uid, "withdraw", "failed", tx_id=tx_id,
+                         failure_reason=remark, new_balance=new_bal)
         return
 
     logger.info("Worker SEND SUCCESS | tx_id=%s txid=%s", tx_id, tx_hash)
@@ -124,4 +135,7 @@ def _process_next(tx_id):
     tx.tx_hash = tx_hash
     q_row.status = "done"
     q_row.finished_at = datetime.now(UTC)
+    new_bal = float(user_balance.balance)
     db.session.commit()
+    notify_tx_update(uid, "withdraw", "confirmed", tx_id=tx_id,
+                     tx_hash=tx_hash, new_balance=new_bal)

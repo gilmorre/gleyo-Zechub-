@@ -1,12 +1,12 @@
+import os
+os.environ["EVENTLET_NO_GREENDNS"] = "yes"
 import eventlet
- 
 eventlet.monkey_patch()
 
 
 # ─────────────────────────────────────────────────────────────
 # STDLIB
 # ─────────────────────────────────────────────────────────────
-import os
 import re
 import json
 import time
@@ -208,7 +208,7 @@ from backend.auth.entitlements import (
 )
 from backend.promotions.twitter_promotion_models import TwitterPromotionRequest
 from backend.communities.community_twitter_bp import community_twitter_bp
-from backend.auth.convert_bp import convert_bp
+from backend.auth.convert_bp import convert_bp, ConvertOrder
 from backend.payments.wallet import ZecWithdrawalQueue
 from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment, generate_payment_memo
 from backend.utils.off_ramp_to_zec import verify_evm_payment
@@ -1860,15 +1860,14 @@ def verify_totp_setup():
 @app.route("/api/verify-totp", methods=["POST"])
 @login_required
 def verify_totp():
-    data = request.get_json()
-    code = data.get("code")
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code") or "").strip()
 
-    if not code or len(code) != 6:
+    if not code or len(code) != 6 or not code.isdigit():
         return jsonify({"error": "invalid_code"}), 400
 
     user_2fa = UserTwoFactor.query.filter_by(user_id=current_user.id).first()
 
-    # ❌ No 2FA at all
     if not user_2fa:
         return jsonify({"error": "no_2fa"}), 403
 
@@ -1879,12 +1878,12 @@ def verify_totp():
     # 🔐 Verify TOTP
     totp = pyotp.TOTP(user_2fa.secret)
 
-    if not totp.verify(code, valid_window=1):  # allows slight delay
+    if not totp.verify(code, valid_window=1):  
+        session.pop("totp_ok_at", None)
         return jsonify({"error": "invalid"}), 400
 
-    # ✅ SUCCESS
+    session["totp_ok_at"] = time.time()
     return jsonify({"status": "ok"})
-
 
 @app.route("/disable-2fa", methods=["POST"])
 @login_required
@@ -6065,6 +6064,11 @@ def partnerships(community_slug):
         has_ever_unlocked=has_ever_unlocked,
     ) 
 
+DEMO_EMAIL = "test@gleyo.app"
+
+def is_demo_user(user):
+    return (user.email or "").strip().lower() == DEMO_EMAIL
+
 
 @app.route('/<community_slug>/rewards')
 @login_required
@@ -6090,15 +6094,18 @@ def rewardmember(community_slug):
     if user.two_factor:
         tfa_enabled = user.two_factor.is_enabled
 
+    # NEW — demo account skips 2FA
+    skip_tfa = is_demo_user(user)
+
     active_wallet = db.session.query(ZecWallet.address).filter_by(
         user_id=user.id,
         is_active=True
     ).order_by(ZecWallet.connected_at.desc()).scalar()
 
-    user_balance      = UserBalance.query.filter_by(user_id=user.id).first()
-    zec_balance       = float(user_balance.balance)          if user_balance else 0.0
-    zec_total_earned  = float(user_balance.total_earned)     if user_balance else 0.0
-    zec_total_withdrawn = float(user_balance.total_withdrawn) if user_balance else 0.0
+    user_balance        = UserBalance.query.filter_by(user_id=user.id).first()
+    zec_balance         = float(user_balance.balance)          if user_balance else 0.0
+    zec_total_earned    = float(user_balance.total_earned)     if user_balance else 0.0
+    zec_total_withdrawn = float(user_balance.total_withdrawn)  if user_balance else 0.0
 
     if request.headers.get("X-Partial"):
         return render_template(
@@ -6106,11 +6113,12 @@ def rewardmember(community_slug):
             user=user,
             community=community,
             tfa_enabled=tfa_enabled,
+            skip_tfa=skip_tfa,                            
             wallet_address=active_wallet,
             zec_balance=zec_balance,
             zec_total_earned=zec_total_earned,
             zec_total_withdrawn=zec_total_withdrawn,
-            private_locked=private_ctx["private_locked"],   # 🔒 NEW
+            private_locked=private_ctx["private_locked"], 
         )
 
     total_xp = get_total_xp(user.id, community.id)
@@ -6121,13 +6129,14 @@ def rewardmember(community_slug):
         community=community,
         level_data=level_data,
         tfa_enabled=tfa_enabled,
+        skip_tfa=skip_tfa,                              
         community_tuples=user_communities,
         wallet_address=active_wallet,
         zec_balance=zec_balance,
         zec_total_earned=zec_total_earned,
         zec_total_withdrawn=zec_total_withdrawn,
-        private_locked=private_ctx["private_locked"],   # 🔒 NEW
-    )
+        private_locked=private_ctx["private_locked"],       
+    ) 
 
 def expire_stale_deposits(user_id):
     now = datetime.utcnow()
@@ -6151,19 +6160,62 @@ def expire_stale_deposits(user_id):
     return count
 
 
+CONVERT_STATUS = {
+    "pending": "pending",
+    "starting": "pending",
+    "processing": "pending",
+    "review": "pending",
+    "paid": "paid",       
+    "failed": "failed",
+}
+
+
+def _iso(dt):
+    return dt.replace(tzinfo=timezone.utc).isoformat() if dt else None
+
+
+def _convert_to_tx(o):
+    acct = (o.account_number or "")[-4:]
+    return {
+        "id": f"cv_{o.id}",                      
+        "source": "convert",
+        "type": "convert",
+        "amount": float(o.zec_amount),
+        "token": "ZEC",
+        "status": CONVERT_STATUS.get(o.status, "pending"),
+        "tx_hash": None,
+        "block_number": None,
+        "remark": f"Converted to {o.currency} · {o.bank_name} ****{acct}",
+        "reference": o.reference,
+        "fee": float(o.fee_zec),
+        "rate": float(o.rate),
+        "payout_amount": float(o.payout_amount),
+        "currency": o.currency,
+        "bank_name": o.bank_name,
+        "account_name": o.account_name,
+        "failure_reason": o.failure_reason if o.status in ("failed", "review") else None,
+        "date": _iso(o.created_at),
+    }
+
+
 @app.route('/api/user/transactions')
 @login_required
 def get_user_transactions():
     expire_stale_deposits(current_user.id)
 
+    txs = (UserTransaction.query.filter_by(user_id=current_user.id)
+           .order_by(UserTransaction.created_at.desc())
+           .limit(10).all())
 
-    txs = UserTransaction.query.filter_by(user_id=current_user.id)\
-        .order_by(UserTransaction.created_at.desc())\
-        .limit(10).all()
+    orders = (ConvertOrder.query.filter_by(user_id=current_user.id)
+              .order_by(ConvertOrder.created_at.desc())
+              .limit(10).all())
+
     data = []
     for tx in txs:
         data.append({
             "id": tx.id,
+            "source": "wallet",
             "type": tx.type,
             "amount": float(tx.amount),
             "token": tx.token,
@@ -6171,10 +6223,12 @@ def get_user_transactions():
             "tx_hash": tx.tx_hash,
             "block_number": tx.block_number,
             "remark": tx.remark,
-            "date": tx.created_at.replace(tzinfo=timezone.utc).isoformat()
+            "date": _iso(tx.created_at),
         })
-    return jsonify(data)
+    data.extend(_convert_to_tx(o) for o in orders)
 
+    data.sort(key=lambda x: x["date"] or "", reverse=True)
+    return jsonify(data[:10])
 
 def fetch_all_communities_has_paid(current_community_id):
     results = (
@@ -37091,6 +37145,94 @@ class GettingStartedReviewHistoryAdmin(BaseAdmin):
         "created_at": "Created At",
     }
 
+class ConvertOrderAdmin(BaseAdmin):
+    can_create = False
+    can_edit = False
+    can_delete = False
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "user_id",
+        "reference",
+        "status",
+        "zec_amount",
+        "fee_zec",
+        "rate",
+        "payout_amount",
+        "bank_name",
+        "account_number",
+        "account_name",
+        "created_at",
+    )
+
+    column_details_list = (
+        "id",
+        "user_id",
+        "reference",
+        "status",
+        "country",
+        "currency",
+        "bank_code",
+        "bank_name",
+        "bank_type",
+        "account_number",
+        "account_name",
+        "zec_amount",
+        "fee_zec",
+        "rate",
+        "payout_amount",
+        "provider_ref",
+        "deposit_address",
+        "funded_at",
+        "failure_reason",
+        "created_at",
+        "updated_at",
+    )
+
+    column_filters = (
+        "status",
+        "user_id",
+        "currency",
+        "bank_name",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "reference",
+        "account_number",
+        "account_name",
+        "provider_ref",
+        "deposit_address",
+    )
+
+    column_default_sort = ("created_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "user_id": "User ID",
+        "reference": "Reference",
+        "status": "Status",
+        "country": "Country",
+        "currency": "Currency",
+        "bank_code": "Bank Code",
+        "bank_name": "Bank",
+        "bank_type": "Bank Type",
+        "account_number": "Account Number",
+        "account_name": "Account Name",
+        "zec_amount": "ZEC Amount",
+        "fee_zec": "Fee (ZEC)",
+        "rate": "Rate (NGN/ZEC)",
+        "payout_amount": "Payout (NGN)",
+        "provider_ref": "PAJ Order ID",
+        "deposit_address": "PAJ Deposit Address",
+        "funded_at": "Funded At",
+        "failure_reason": "Failure Reason",
+        "created_at": "Created At",
+        "updated_at": "Updated At",
+    }
+
+
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
 admin.add_view(UserTwoFactorAdmin(UserTwoFactor, db.session))
@@ -37100,6 +37242,7 @@ admin.add_view(UserTwitterAdmin(UserTwitter, db.session))
 admin.add_view(UserYouTubeAdmin(UserYouTube, db.session))
 admin.add_view(UserGithubAdmin(UserGithub, db.session))
 admin.add_view(UserBalanceAdmin(UserBalance, db.session))
+admin.add_view(ConvertOrderAdmin(ConvertOrder, db.session, name="Convert Orders"))
 admin.add_view(UserTransactionAdmin(UserTransaction, db.session))
 admin.add_view(UserTikTokAdmin(UserTikTok, db.session))
 admin.add_view(UserTelegramAdmin(UserTelegram, db.session))
@@ -37302,5 +37445,12 @@ if __name__ == "__main__":
     sys.modules["app"] = sys.modules["__main__"]
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     restore_quiz_jobs()
+
+    DEBUG = True
+    if not DEBUG or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        from backend.utils.zec_worker import start_zec_worker
+        from backend.auth.convert_bp import start_convert_worker
+        start_zec_worker(app)
+        start_convert_worker(app)
 
     socketio.run(app, host="0.0.0.0", port=8000)

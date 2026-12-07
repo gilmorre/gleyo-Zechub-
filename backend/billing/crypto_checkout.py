@@ -637,7 +637,7 @@ def _expire_if_due(c):
 # GRANT WITHOUT SLUG
 # ----------------------------
 
-COMP_COMMUNITY_SLUGS = {"zcashnigeria", "zcash-east-africa"}
+COMP_COMMUNITY_SLUGS = {"zcashnigeria", "zcash-east-africa", "research-lab01"}
 
 
 def is_comp_community(community):

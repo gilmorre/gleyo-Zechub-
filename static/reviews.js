@@ -1417,17 +1417,39 @@ async function initReviewinit() {
   if (taskType === "file-upload" && task.user_input?.embed_url) {
     const wrap = document.createElement("div");
     wrap.className = "review-image";
-    wrap.style.cssText = "display:flex; justify-content:center;";
+    wrap.style.cssText = "position:relative; width:100%;";
 
     const frame = document.createElement("iframe");
-    frame.src = task.user_input.embed_url;
+    const sep = task.user_input.embed_url.includes("?") ? "&" : "?";
+    frame.src = task.user_input.embed_url + sep + "fs=1&rel=0&playsinline=1";
     frame.title = "Getting started";
     frame.allow = "encrypted-media; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
+    frame.setAttribute("allowfullscreen", "");
     frame.style.cssText =
-      "width:100%; max-width:320px; aspect-ratio:9/16; border:0; border-radius:12px;";
+      "display:block; width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000;";
+
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.title = "Expand to full screen";
+    expandBtn.style.cssText =
+      "position:absolute; top:8px; right:8px; z-index:2; width:34px; height:34px;" +
+      "border:0; border-radius:8px; cursor:pointer; color:#fff;" +
+      "background:rgba(0,0,0,.55); backdrop-filter:blur(4px);" +
+      "display:flex; align-items:center; justify-content:center;";
+    expandBtn.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>
+      </svg>`;
+
+    expandBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const req = frame.requestFullscreen || frame.webkitRequestFullscreen;
+      if (req) req.call(frame);
+    });
 
     wrap.appendChild(frame);
+    wrap.appendChild(expandBtn);
     card.appendChild(wrap);
   }
   else if (taskType === "file-upload" && task.user_input?.files?.length > 0) {
@@ -2537,7 +2559,7 @@ async function getReviewData(completionId) {
         task_type: "file-upload",
         status: "pending",
         user_input: {
-          embed_url: "https://www.youtube.com/embed/B1PMywdCJL0"
+          embed_url: "https://www.youtube.com/embed/KRSWsJ8sFHk"
         }
       }]
     };

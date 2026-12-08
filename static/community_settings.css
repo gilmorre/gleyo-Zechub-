@@ -1211,7 +1211,7 @@ body.sidebar-open .bar-bottom {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 0.9px solid var(--border);
-  border-radius: 16px;
+  border-radius: 30px !important;
   padding: 20px;
   height: auto !important;
   overflow-y: auto;

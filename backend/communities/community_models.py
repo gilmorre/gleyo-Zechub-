@@ -28,8 +28,6 @@ class Community(db.Model):
     is_paid = db.Column(db.Boolean, default=False)
     claims_locked = db.Column(db.Boolean, nullable=False, default=False)
 
-
-    # ✅ Monthly invite cap (default 30)
     invite_limit_per_month = db.Column(
         db.Integer,
         nullable=False,
@@ -48,11 +46,7 @@ class Community(db.Model):
     creator = db.relationship(
         'Users',
         back_populates='communities_created'
-    )
-
-    # -------------------------------------------------
-    # Relationships
-    # -------------------------------------------------
+    ) 
 
     user_roles = db.relationship(
         'CommunityUserRole',
@@ -79,7 +73,6 @@ class Community(db.Model):
         passive_deletes=True
     )
 
-    # ✅ Invite codes
     invitation_codes = db.relationship(
         "InvitationCode",
         back_populates="community",

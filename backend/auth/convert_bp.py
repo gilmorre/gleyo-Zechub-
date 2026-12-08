@@ -106,12 +106,9 @@ PAJ = "https://api.paj.cash/pub/v2"
 PAJ_CHAIN = "ZCASH"
 PAJ_WEBHOOK_TOLERANCE = 300
 
-# --- reconciliation (polling) settings ---
 RECONCILE_INTERVAL = int(os.environ.get("CONVERT_RECONCILE_INTERVAL", "30"))
-RECONCILE_MIN_AGE_SECONDS = 20          # don't poll an order the instant it is funded
-# Verified working: GET /transaction/{id}. {id} is replaced with order.provider_ref
+RECONCILE_MIN_AGE_SECONDS = 20         
 PAJ_ORDER_STATUS_PATH = os.environ.get("PAJ_ORDER_STATUS_PATH", "/transaction/{id}")
-# PAJ statuses seen: INIT (nothing received yet), PROCESSING, COMPLETED
 PAJ_DONE_STATES = {"COMPLETED"}
 PAJ_ERROR_STATES = {"ERROR"}
 

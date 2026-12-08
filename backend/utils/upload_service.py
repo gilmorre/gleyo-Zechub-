@@ -14,13 +14,7 @@ from email.message import EmailMessage
 import smtplib
 
 
-# -------START------
-# Generated with:
-# npx web-push generate-vapid-keys
-# Public key goes in the frontend service worker setup,
-# private key stays server-side and must be kept secret.
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
-# -------END-------
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 EMAIL_USER = os.getenv("SMTP_USERNAME")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
@@ -64,8 +58,6 @@ def _upload_single(file_bytes, storage_name, content_type, max_retries=5):
             if res.status_code >= 300:
                 print(f"❌ Upload failed (attempt {attempt}):", res.text)
                 last_error = Exception(res.text)
-                # Backoff before retrying — a bare retry with no delay just
-                # re-hits the same transient network/server issue immediately.
                 time.sleep(min(2 ** attempt, 15))
                 continue
 
@@ -79,10 +71,6 @@ def _upload_single(file_bytes, storage_name, content_type, max_retries=5):
             continue
 
         except requests.exceptions.ConnectionError as e:
-            # Covers ConnectionResetError ("connection aborted") — usually a
-            # transient network blip or the remote host closing the socket
-            # mid-request. A short backoff gives it time to clear before
-            # hammering the same request again.
             print(f"🔌 Connection error (attempt {attempt}):", e)
             last_error = e
             time.sleep(min(2 ** attempt, 15))
@@ -169,10 +157,17 @@ def send_mass_email(msg):
 
 
 
-def upload_async(file_bytes, storage_name, content_type):
-    prepared_bytes, prepared_name, prepared_type = _prepare_upload(file_bytes, storage_name, content_type)
-    return upload_executor.submit(_upload_single, prepared_bytes, prepared_name, prepared_type)
+def _prepare_and_upload(file_bytes, storage_name, content_type):
+    prepared_bytes, prepared_name, prepared_type = _prepare_upload(
+        file_bytes, storage_name, content_type
+    )
+    return _upload_single(prepared_bytes, prepared_name, prepared_type)
 
+
+def upload_async(file_bytes, storage_name, content_type):
+    return upload_executor.submit(
+        _prepare_and_upload, file_bytes, storage_name, content_type
+    )
 
 def send_push_notification_async(subs, title, body, data):
     app = current_app._get_current_object()

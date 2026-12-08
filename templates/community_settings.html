@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="{{ url_for('static', filename='community_settings.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='community_settings.css') }}?4">
 
 
 </head>
@@ -3450,6 +3450,96 @@ function openDeleteCommunityModal(e) {
     }, 5000);
   }
 
+let resetModal = null;
+
+function openResetLeaderboardModal(e) {
+  e.preventDefault();
+  e.stopPropagation();
+
+  if (resetModal) {
+    resetModal.classList.add("show");
+    return;
+  }
+
+  resetModal = document.createElement("div");
+  resetModal.className = "modal-emailch";
+  resetModal.id = "resetLeaderboardModal";
+
+  resetModal.innerHTML = `
+    <div class="modal-backdrop-email">
+      <h3 style="margin:0 0 12px;font-size:16px;color:var(--text-main);">
+        Reset leaderboard
+      </h3>
+
+      <p style="margin: 0 0 18px;">
+        This will permanently reset the all-time leaderboard and any sprints that are still
+        running. Finished sprints are kept as history. This cannot be undone.
+      </p>
+
+      <div class="field-actions action-buttons" style="margin-top: 18px;">
+        <button class="btn cancel" id="cancelResetLeaderboard">Cancel</button>
+        <button class="btn save" id="confirmResetLeaderboard" style="border:none;">Reset</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(resetModal);
+
+  resetModal.addEventListener("click", (ev) => {
+    if (ev.target === resetModal) closeResetLeaderboardModal();
+  });
+
+  resetModal
+    .querySelector("#cancelResetLeaderboard")
+    .addEventListener("click", closeResetLeaderboardModal);
+
+  resetModal
+    .querySelector("#confirmResetLeaderboard")
+    .addEventListener("click", confirmResetLeaderboard);
+
+  resetModal.classList.add("show");
+}
+
+function closeResetLeaderboardModal() {
+  if (!resetModal) return;
+  resetModal.classList.remove("show");
+}
+
+async function confirmResetLeaderboard() {
+  const btn = resetModal.querySelector("#confirmResetLeaderboard");
+
+  btn.style.width = `${btn.offsetWidth}px`;
+  btn.disabled = true;
+  btn.textContent = "Resetting...";
+
+  try {
+    const res = await fetch(
+      `/api/community/${window.CURRENT_COMMUNITY_SLUG}/reset-leaderboard`,
+      {
+        method: "POST",
+        headers: { "X-CSRFToken": csrfToken },
+        credentials: "same-origin"
+      }
+    );
+
+    // don't crash if the server ever returns HTML instead of JSON
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || `Failed to reset leaderboard (${res.status})`);
+    }
+
+    closeResetLeaderboardModal();
+    showToast("Leaderboard reset", "success");
+  } catch (err) {
+    showToast(err.message || "Failed to reset leaderboard");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Reset";
+    btn.style.width = "";
+  }
+}
 
 function showDeleteCommunityOTPView() {
   const inner = deleteCommModal.querySelector(".modal-backdrop-email");

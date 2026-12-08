@@ -519,12 +519,9 @@ async function loadMoreParticipants() {
 }
 
 async function loadLeaderboardSprint() {
-
   const list = document.querySelector(".participants-list");
   const emptyMessage = document.querySelector(".empty-message");
-
   const topRankRow = document.querySelector(".top-rank-row");
-
   const rankNumber = document.querySelector(".rank-number");
   const rankAvatar = document.querySelector(".rank-avatar");
   const rankUsername = document.querySelector(".rank-username");
@@ -532,6 +529,7 @@ async function loadLeaderboardSprint() {
 
   initExportButton();
   loadRewardTiers();
+  clearTimeout(window.sprintStartTimer);
 
   currentOffset = 0;
   hasMore = true;
@@ -542,42 +540,61 @@ async function loadLeaderboardSprint() {
   tieGroupStartRowEl = null;
   exportTotalCount = 0;
 
+  // restore the normal empty message
+  if (emptyMessage.dataset.original === undefined) {
+    emptyMessage.dataset.original = emptyMessage.innerHTML;
+  }
+  emptyMessage.innerHTML = emptyMessage.dataset.original;
+  emptyMessage.style.display = "none";
+  list.style.display = "flex";
   list.innerHTML = makeSkeletonRows(4);
 
-  const pathParts = window.location.pathname.split("/");
-  const sprintId = pathParts[pathParts.length - 1];
-  try {
+  const path = window.location.pathname;
+  const sprintId = path.split("/").pop();
 
+  try {
     const res = await fetch(
       `/api/${communitySlug}/leaderboard/${sprintId}?offset=0&limit=${INITIAL_LIMIT}`
     );
     const data = await res.json();
 
-
-    const users = data.leaderboard;
+    const users = data.leaderboard || [];
     const currentUser = data.current_user;
     const participantsCount = document.querySelector(".participants-count");
 
     const totalCount = typeof data.total_count === "number"
       ? data.total_count
-      : (users ? users.length : 0);
+      : users.length;
     exportTotalCount = totalCount;
 
     if (participantsCount) {
       participantsCount.textContent = `${totalCount} participants`;
     }
-    if (!users || users.length === 0) {
-      emptyMessage.style.display = "flex";
+
+    const notStarted = data.has_started === false;
+
+    if (notStarted || users.length === 0) {
+      list.innerHTML = "";
       list.style.display = "none";
       topRankRow.style.display = "none";
+      emptyMessage.style.display = "flex";
+      hasMore = false;
+
+      if (notStarted) {
+        emptyMessage.innerHTML = "<p>Sprint hasn't started yet</p>";
+
+        // reload by itself when the sprint starts
+        if (typeof data.starts_in === "number") {
+          const wait = Math.min((data.starts_in + 1) * 1000, 2147483647);
+          window.sprintStartTimer = setTimeout(() => {
+            if (window.location.pathname === path) loadLeaderboardSprint();
+          }, wait);
+        }
+      }
       return;
     }
 
-    emptyMessage.style.display = "none";
-    list.style.display = "flex";
-
     list.innerHTML = "";
-
     appendUsersToList(list, users, parseInt(data.end_zone, 10));
 
     currentOffset = data.next_offset;
@@ -587,44 +604,35 @@ async function loadLeaderboardSprint() {
     container.removeEventListener("scroll", onScrollCheck);
     container.addEventListener("scroll", onScrollCheck, { passive: true });
 
-    if (currentUser) {
-
-      topRankRow.style.display = "flex";
-
-      rankNumber.textContent = `${currentUser.rank}.`;
-
-      const hasImage = currentUser.image && currentUser.image.trim() !== "";
-      const bg = getColor(currentUser.user_id);
-      const textColor = getTextColor(bg);
-      rankAvatar.innerHTML = hasImage
-        ? `<img src="${currentUser.image}" alt="${currentUser.username}" class="rank-avatar">`
-        : `
-          <div class="rank-avatar rank-init"
-              style="width:100%;height:100%;border-radius:50%;
-                    display:flex;align-items:center;justify-content:center;
-                    background:${bg}; color:${textColor}; font-weight:500;">
-            ${currentUser.username[0].toUpperCase()}
-          </div>
-        `;
-      rankAvatar.alt = currentUser.username;
-
-      rankUsername.textContent = currentUser.username;
-
-      rankXp.textContent = `${currentUser.xp.toLocaleString()} XP`;
-
-    } else {
-
+    if (!currentUser) {
       topRankRow.style.display = "none";
-
+      return;
     }
 
+    topRankRow.style.display = "flex";
+    rankNumber.textContent = `${currentUser.rank}.`;
+
+    const hasImage = currentUser.image && currentUser.image.trim() !== "";
+    const bg = getColor(currentUser.user_id);
+    const textColor = getTextColor(bg);
+
+    rankAvatar.innerHTML = hasImage
+      ? `<img src="${currentUser.image}" alt="${currentUser.username}" class="rank-avatar">`
+      : `<div class="rank-avatar rank-init"
+             style="width:100%;height:100%;border-radius:50%;
+                    display:flex;align-items:center;justify-content:center;
+                    background:${bg}; color:${textColor}; font-weight:500;">
+           ${currentUser.username[0].toUpperCase()}
+         </div>`;
+
+    rankUsername.textContent = currentUser.username;
+    rankXp.textContent = `${currentUser.xp.toLocaleString()} XP`;
 
   } catch (err) {
     console.error("Leaderboard failed to load:", err);
   }
-
 }
-  
+
 
 const panel = document.getElementById("announcementPanel");
 const detailsReward = panel?.querySelector(".details-reward");

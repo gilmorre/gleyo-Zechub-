@@ -3031,6 +3031,21 @@ function openReviewPanels() {
 
 
 
+  // Updates the status icon in the header of every task card
+  // (e.g. the File-Upload card) so it matches the new review status
+  // without needing a refresh.
+  function updateTaskCardStatuses(status) {
+      const key = status === "success" ? "success"
+                : status === "failed" ? "failed"
+                : "pending";
+
+      document
+        .querySelectorAll(".review-task .review-card .review-svg-right")
+        .forEach(el => {
+            el.innerHTML = statusSVGs[key] || statusSVGs.pending;
+        });
+  }
+
 
   function updateReviewPanel(status) {
       const actionWrapper = document.querySelector(".action-review-wrapper");
@@ -3063,6 +3078,8 @@ function openReviewPanels() {
       } else {
           actionWrapper.classList.remove("active-review-done");
       }
+
+      updateTaskCardStatuses(status);
   }
 
 

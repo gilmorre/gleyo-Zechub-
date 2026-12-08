@@ -307,8 +307,6 @@ from backend.chat.comm_attachment import MessageAttachment
 
 
 load_dotenv()   
-print("URL:", os.getenv("SUPABASE_URL", "").strip())
-print("KEY:", os.getenv("SUPABASE_KEY", "").strip())
 def human_readable_number(n):
     """Convert large number to human-readable string: 2_000_000 -> 2M"""
     if n >= 1_000_000_000:
@@ -406,6 +404,7 @@ else:
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config["WTF_CSRF_HEADERS"] = ["X-CSRFToken", "X-CSRF-Token"]
+app.config["WTF_CSRF_TIME_LIMIT"] = None 
 app.jinja_env.globals.update(human_readable_number=human_readable_number)
 
 # ── APScheduler persistent job store ──────────────────────────
@@ -3290,10 +3289,102 @@ def update_profile():
         "banner_url": updated_banner_url,
     })
 
+@app.route("/api/community/<community_slug>/reset-leaderboard", methods=["POST"])
+@login_required
+def reset_leaderboard(community_slug):
+    community = Community.query.filter_by(slug=community_slug).first()
+    if not community:
+        return jsonify({"success": False, "message": "Community not found"}), 404
+
+    if not can_run_commands(current_user, community):
+        return jsonify({
+            "success": False,
+            "message": "Only the community creator or an admin can reset the leaderboard."
+        }), 403
+
+    try:
+        now = utcnow()
+
+        def sprint_is_active(sprint):
+            end = sprint.end_date
+            if end is None:
+                return True
+            if end.tzinfo is None:
+                end = end.replace(tzinfo=timezone.utc)
+            return end > now
+
+        all_sprints = Sprint.query.filter_by(community_id=community.id).all()
+        active_sprint_ids = [s.id for s in all_sprints if sprint_is_active(s)]
+        finished_sprint_ids = [s.id for s in all_sprints if s.id not in active_sprint_ids]
+
+        # ── 1. Completions in this community ───────────────────
+        # Only completions NOT in finished sprints, so finished sprint history keeps its XP ledger.
+        completion_query = (
+            db.session.query(SubquestCompletion.id)
+            .join(Subquest, SubquestCompletion.subquest_id == Subquest.id)
+            .join(Quest, Subquest.quest_id == Quest.id)
+            .filter(Quest.community_id == community.id)
+        )
+
+        if finished_sprint_ids:
+            completion_query = completion_query.filter(
+                db.or_(
+                    Subquest.sprint_id.is_(None),
+                    ~Subquest.sprint_id.in_(finished_sprint_ids)
+                )
+            )
+
+        completion_ids = completion_query.subquery()
+
+        # ── 2. Global XP ledger rows from those completions ────
+        ledger_deleted = (
+            UserXP.query
+            .filter(UserXP.completion_id.in_(completion_ids))
+            .delete(synchronize_session=False)
+        )
+
+        community_deleted = (
+            CommunityUserXP.query
+            .filter_by(community_id=community.id)
+            .delete(synchronize_session=False)
+        )
+
+        sprint_deleted = 0
+        if active_sprint_ids:
+            sprint_deleted = (
+                SprintUserXP.query
+                .filter(
+                    SprintUserXP.community_id == community.id,
+                    SprintUserXP.sprint_id.in_(active_sprint_ids)
+                )
+                .delete(synchronize_session=False)
+            )
+
+        db.session.commit()
+
+    except Exception as e:
+        db.session.rollback()
+        print("❌ reset_leaderboard failed:", e)
+        return jsonify({"success": False, "message": "Failed to reset leaderboard"}), 500
+
+    print(
+        f"🧹 Leaderboard reset | community={community.id} by={current_user.id} "
+        f"ledger={ledger_deleted} community_xp={community_deleted} "
+        f"sprint_xp={sprint_deleted} active_sprints={len(active_sprint_ids)} "
+        f"kept_finished_sprints={len(finished_sprint_ids)}"
+    )
+
+    return jsonify({
+        "success": True,
+        "message": "Leaderboard reset",
+        "removed": {
+            "xp_logs": ledger_deleted,
+            "community_xp": community_deleted,
+            "sprint_xp": sprint_deleted
+        }
+    })
 
 def send_delete_account_email(email: str, code: str):
- 
-
     msg = EmailMessage()
     msg["Subject"] = "Confirm Account Deletion"
     msg["To"] = email
@@ -3322,9 +3413,6 @@ def send_delete_account_email(email: str, code: str):
     """, subtype="html")
 
     send_email(msg)
-
-
-
 
 @app.route("/send-delete-otp", methods=["POST"])
 @login_required
@@ -5506,11 +5594,74 @@ def toggle_subquest_archive(subquest_uuid):
     })
 
 
+from collections import defaultdict
 
 @app.route('/delete_subquest/<subquest_uuid>', methods=['DELETE'])
 @login_required
 def delete_subquest(subquest_uuid):
     subquest = Subquest.query.filter_by(uuid=subquest_uuid).first_or_404()
+    community_id = subquest.quest.community_id
+
+    if not has_role(current_user.id, community_id, "admin"):
+        return jsonify({'status': 'error', 'message': 'Not allowed'}), 403
+
+    xp_rows = (
+        db.session.query(UserXP.user_id, UserXP.amount, UserXP.created_at)
+        .join(SubquestCompletion, UserXP.completion_id == SubquestCompletion.id)
+        .filter(SubquestCompletion.subquest_id == subquest.id)
+        .all()
+    )
+
+    sprint = subquest.sprint
+    remove_from_sprint = bool(sprint and sprint_is_active(sprint))
+
+    community_xp_to_remove = defaultdict(int)
+    sprint_xp_to_remove = defaultdict(int)
+
+    for user_id, amount, created_at in xp_rows:
+        amount = amount or 0
+        if amount <= 0:
+            continue
+
+        community_xp_to_remove[user_id] += amount
+
+        if remove_from_sprint and created_at:
+            awarded_at = created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)
+            if sprint_is_active(sprint, now=awarded_at):
+                sprint_xp_to_remove[user_id] += amount
+
+    if community_xp_to_remove:
+        rows = (
+            CommunityUserXP.query
+            .filter(
+                CommunityUserXP.community_id == community_id,
+                CommunityUserXP.user_id.in_(community_xp_to_remove.keys())
+            )
+            .with_for_update()
+            .all()
+        )
+        for row in rows:
+            row.xp = max(0, (row.xp or 0) - community_xp_to_remove[row.user_id])
+
+    if sprint_xp_to_remove:
+        rows = (
+            SprintUserXP.query
+            .filter(
+                SprintUserXP.sprint_id == sprint.id,
+                SprintUserXP.user_id.in_(sprint_xp_to_remove.keys())
+            )
+            .with_for_update()
+            .all()
+        )
+        for row in rows:
+            row.xp = max(0, (row.xp or 0) - sprint_xp_to_remove[row.user_id])
+
+    print(
+        f"🗑️ Deleting subquest {subquest.id}: removed XP from "
+        f"{len(community_xp_to_remove)} users (community), "
+        f"{len(sprint_xp_to_remove)} users (sprint)"
+    )
+
     db.session.delete(subquest)
     db.session.commit()
 
@@ -7874,20 +8025,12 @@ def api_alltime_leaderboard(community_slug):
 
     community = Community.query.filter_by(slug=community_slug).first_or_404()
 
-    # ── pagination params ──────────────────────────────────
-    offset = request.args.get('offset', 0, type=int)
+    offset = max(request.args.get('offset', 0, type=int), 0)
     limit = request.args.get('limit', 30, type=int)
-
-    if offset < 0:
-        offset = 0
     if limit <= 0:
         limit = 30
     limit = min(limit, 100)
 
-    # ── banned users for this community ───────────────────
-    # Anyone banned here is excluded everywhere below: from total_count,
-    # from the page rows, and from the "higher_count" rank math for the
-    # current user. If it's not in this subquery, it wasn't banned.
     banned_subq = (
         db.session.query(CommunityUserRole.user_id)
         .filter(
@@ -7897,15 +8040,14 @@ def api_alltime_leaderboard(community_slug):
         .subquery()
     )
 
-    # ── TRUE total participant count for this community (banned excluded) ──
-    total_count = (
-        db.session.query(CommunityUserXP)
-        .filter(
-            CommunityUserXP.community_id == community.id,
-            ~CommunityUserXP.user_id.in_(banned_subq)
-        )
-        .count()
+    # ── one filter for count, list and rank: no banned, no 0 XP ──
+    eligible = (
+        CommunityUserXP.community_id == community.id,
+        CommunityUserXP.xp > 0,
+        ~CommunityUserXP.user_id.in_(banned_subq)
     )
+
+    total_count = db.session.query(CommunityUserXP).filter(*eligible).count()
 
     latest_activity_subq = (
         db.session.query(
@@ -7922,25 +8064,21 @@ def api_alltime_leaderboard(community_slug):
         .group_by(SubquestCompletion.user_id)
         .subquery()
     )
+    last_xp = latest_activity_subq.c.last_xp_at
 
     leaderboard = (
         db.session.query(
             Users.id.label("user_id"),
             Users.username,
             Users.profile_pic,
-            CommunityUserXP.xp,
-            CommunityUserXP.id.label("xp_row_id"),
-            latest_activity_subq.c.last_xp_at
+            CommunityUserXP.xp
         )
         .join(Users, Users.id == CommunityUserXP.user_id)
         .outerjoin(latest_activity_subq, latest_activity_subq.c.user_id == Users.id)
-        .filter(
-            CommunityUserXP.community_id == community.id,
-            ~CommunityUserXP.user_id.in_(banned_subq)
-        )
+        .filter(*eligible)
         .order_by(
             CommunityUserXP.xp.desc(),
-            latest_activity_subq.c.last_xp_at.asc().nullslast(),
+            last_xp.asc().nullslast(),
             CommunityUserXP.id.asc()
         )
         .offset(offset)
@@ -7948,88 +8086,76 @@ def api_alltime_leaderboard(community_slug):
         .all()
     )
 
-    leaderboard_data = []
-    for index, user in enumerate(leaderboard, start=offset + 1):
-        leaderboard_data.append({
+    leaderboard_data = [
+        {
             "user_id":  user.user_id,
             "username": user.username,
             "image":    user.profile_pic,
             "xp":       user.xp,
-            "rank":     index
-        })
+            "rank":     rank
+        }
+        for rank, user in enumerate(leaderboard, start=offset + 1)
+    ]
 
     current_user_data = None
 
     if current_user.is_authenticated:
-        # If the current user is banned in this community, don't show them
-        # at all — just leave current_user_data as None.
-        is_banned = (
-            db.session.query(CommunityUserRole.banned)
-            .filter_by(community_id=community.id, user_id=current_user.id)
-            .scalar()
+        # returns None if the user is banned or has 0 XP
+        entry = (
+            db.session.query(CommunityUserXP)
+            .filter(*eligible, CommunityUserXP.user_id == current_user.id)
+            .first()
         )
 
-        if not is_banned:
-            full_rank = (
-                db.session.query(CommunityUserXP)
-                .filter_by(community_id=community.id, user_id=current_user.id)
-                .first()
+        if entry:
+            my_last = (
+                db.session.query(last_xp)
+                .filter(latest_activity_subq.c.user_id == current_user.id)
+                .scalar()
             )
 
-            if full_rank:
-                my_last_xp_at = (
-                    db.session.query(func.max(SubquestCompletion.completed_at))
-                    .join(Subquest, SubquestCompletion.subquest_id == Subquest.id)
-                    .join(Quest, Subquest.quest_id == Quest.id)
-                    .filter(
-                        Quest.community_id == community.id,
-                        SubquestCompletion.user_id == current_user.id,
-                        SubquestCompletion.status == "success",
-                        SubquestCompletion.completed_at.isnot(None)
-                    )
-                    .scalar()
+            # same tie-break order as the list
+            if my_last is not None:
+                ahead_on_tie = or_(
+                    last_xp < my_last,
+                    and_(last_xp == my_last, CommunityUserXP.id < entry.id)
+                )
+            else:
+                ahead_on_tie = or_(
+                    last_xp.isnot(None),
+                    and_(last_xp.is_(None), CommunityUserXP.id < entry.id)
                 )
 
-                higher_count = (
-                    db.session.query(CommunityUserXP.user_id)
-                    .outerjoin(latest_activity_subq, latest_activity_subq.c.user_id == CommunityUserXP.user_id)
-                    .filter(
-                        CommunityUserXP.community_id == community.id,
-                        ~CommunityUserXP.user_id.in_(banned_subq),
-                        (
-                            (CommunityUserXP.xp > full_rank.xp) |
-                            (
-                                (CommunityUserXP.xp == full_rank.xp) &
-                                (
-                                    (latest_activity_subq.c.last_xp_at < my_last_xp_at)
-                                    if my_last_xp_at is not None
-                                    else False
-                                )
-                            )
-                        )
+            higher_count = (
+                db.session.query(CommunityUserXP.user_id)
+                .outerjoin(latest_activity_subq, latest_activity_subq.c.user_id == CommunityUserXP.user_id)
+                .filter(
+                    *eligible,
+                    or_(
+                        CommunityUserXP.xp > entry.xp,
+                        and_(CommunityUserXP.xp == entry.xp, ahead_on_tie)
                     )
-                    .count()
                 )
+                .count()
+            )
 
-                current_user_data = {
-                    "user_id":  current_user.id,
-                    "username": current_user.username,
-                    "image":    current_user.profile_pic,
-                    "xp":       full_rank.xp,
-                    "rank":     higher_count + 1
-                }
+            current_user_data = {
+                "user_id":  current_user.id,
+                "username": current_user.username,
+                "image":    current_user.profile_pic,
+                "xp":       entry.xp,
+                "rank":     higher_count + 1
+            }
 
     next_offset = offset + len(leaderboard_data)
-    has_more = next_offset < total_count
 
     return jsonify({
-        "leaderboard":   leaderboard_data,
-        "current_user":  current_user_data,
-        "total_count":   total_count,
-        "next_offset":   next_offset,
-        "has_more":      has_more
+        "leaderboard":  leaderboard_data,
+        "current_user": current_user_data,
+        "total_count":  total_count,
+        "next_offset":  next_offset,
+        "has_more":     next_offset < total_count
     })
-
 
 @app.route('/api/<community_slug>/leaderboard/<sprint_uuid>')
 def api_sprint_leaderboard(community_slug, sprint_uuid):
@@ -8042,19 +8168,31 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
     if not sprint:
         return jsonify({"error": "Sprint not found"}), 404
 
-    # ── pagination params ──────────────────────────────────
-    offset = request.args.get('offset', 0, type=int)
-    limit = request.args.get('limit', 30, type=int)
+    # ── hide everybody until the sprint starts ─────────────
+    now = datetime.utcnow()
+    if sprint.start_date is None or now < sprint.start_date:
+        starts_in = (
+            (sprint.start_date - now).total_seconds()
+            if sprint.start_date else None
+        )
+        return jsonify({
+            "leaderboard":  [],
+            "current_user": None,
+            "end_zone":     sprint.end_zone,
+            "total_count":  0,
+            "next_offset":  0,
+            "has_more":     False,
+            "has_started":  False,
+            "starts_in":    starts_in
+        })
 
-    if offset < 0:
-        offset = 0
+    # ── pagination params ──────────────────────────────────
+    offset = max(request.args.get('offset', 0, type=int), 0)
+    limit = request.args.get('limit', 30, type=int)
     if limit <= 0:
         limit = 30
     limit = min(limit, 100)
 
-    # ── banned users for this community ───────────────────
-    # Bans are per-community, so we key off community.id (not the sprint)
-    # even though this route is scoped to a sprint's leaderboard.
     banned_subq = (
         db.session.query(CommunityUserRole.user_id)
         .filter(
@@ -8064,11 +8202,12 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         .subquery()
     )
 
-    # ── TRUE total participant count for this sprint (banned excluded) ──
+    # ── total participants (no banned, no 0 XP) ──
     total_count = (
         db.session.query(SprintUserXP)
         .filter(
             SprintUserXP.sprint_id == sprint.id,
+            SprintUserXP.xp > 0,
             ~SprintUserXP.user_id.in_(banned_subq)
         )
         .count()
@@ -8088,25 +8227,25 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         .group_by(SubquestCompletion.user_id)
         .subquery()
     )
+    last_xp = latest_activity_subq.c.last_xp_at
 
     leaderboard = (
         db.session.query(
             Users.id.label("user_id"),
             Users.username,
             Users.profile_pic,
-            SprintUserXP.xp,
-            SprintUserXP.id.label("xp_row_id"),
-            latest_activity_subq.c.last_xp_at
+            SprintUserXP.xp
         )
         .join(Users, Users.id == SprintUserXP.user_id)
         .outerjoin(latest_activity_subq, latest_activity_subq.c.user_id == Users.id)
         .filter(
             SprintUserXP.sprint_id == sprint.id,
+            SprintUserXP.xp > 0,
             ~SprintUserXP.user_id.in_(banned_subq)
         )
         .order_by(
             SprintUserXP.xp.desc(),
-            latest_activity_subq.c.last_xp_at.asc().nullslast(),
+            last_xp.asc().nullslast(),
             SprintUserXP.id.asc()
         )
         .offset(offset)
@@ -8114,15 +8253,16 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         .all()
     )
 
-    leaderboard_data = []
-    for index, user in enumerate(leaderboard, start=offset + 1):
-        leaderboard_data.append({
+    leaderboard_data = [
+        {
             "user_id":  user.user_id,
             "username": user.username,
             "image":    user.profile_pic,
             "xp":       user.xp or 0,
-            "rank":     index
-        })
+            "rank":     rank
+        }
+        for rank, user in enumerate(leaderboard, start=offset + 1)
+    ]
 
     current_user_data = None
 
@@ -8134,24 +8274,34 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         )
 
         if not is_banned:
-            current_user_entry = (
+            entry = (
                 db.session.query(SprintUserXP)
-                .filter_by(sprint_id=sprint.id, user_id=current_user.id)
+                .filter(
+                    SprintUserXP.sprint_id == sprint.id,
+                    SprintUserXP.user_id == current_user.id,
+                    SprintUserXP.xp > 0
+                )
                 .first()
             )
 
-            if current_user_entry:
-                my_last_xp_at = (
-                    db.session.query(func.max(SubquestCompletion.completed_at))
-                    .join(Subquest, SubquestCompletion.subquest_id == Subquest.id)
-                    .filter(
-                        Subquest.sprint_id == sprint.id,
-                        SubquestCompletion.user_id == current_user.id,
-                        SubquestCompletion.status == "success",
-                        SubquestCompletion.completed_at.isnot(None)
-                    )
+            if entry:
+                my_last = (
+                    db.session.query(last_xp)
+                    .filter(latest_activity_subq.c.user_id == current_user.id)
                     .scalar()
                 )
+
+                # same tie-break order as the list
+                if my_last is not None:
+                    ahead_on_tie = or_(
+                        last_xp < my_last,
+                        and_(last_xp == my_last, SprintUserXP.id < entry.id)
+                    )
+                else:
+                    ahead_on_tie = or_(
+                        last_xp.isnot(None),
+                        and_(last_xp.is_(None), SprintUserXP.id < entry.id)
+                    )
 
                 higher_count = (
                     db.session.query(SprintUserXP.user_id)
@@ -8159,16 +8309,9 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
                     .filter(
                         SprintUserXP.sprint_id == sprint.id,
                         ~SprintUserXP.user_id.in_(banned_subq),
-                        (
-                            (SprintUserXP.xp > current_user_entry.xp) |
-                            (
-                                (SprintUserXP.xp == current_user_entry.xp) &
-                                (
-                                    (latest_activity_subq.c.last_xp_at < my_last_xp_at)
-                                    if my_last_xp_at is not None
-                                    else False
-                                )
-                            )
+                        or_(
+                            SprintUserXP.xp > entry.xp,
+                            and_(SprintUserXP.xp == entry.xp, ahead_on_tie)
                         )
                     )
                     .count()
@@ -8178,21 +8321,22 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
                     "user_id":  current_user.id,
                     "username": current_user.username,
                     "image":    current_user.profile_pic,
-                    "xp":       current_user_entry.xp or 0,
+                    "xp":       entry.xp or 0,
                     "rank":     higher_count + 1
                 }
 
     next_offset = offset + len(leaderboard_data)
-    has_more = next_offset < total_count
 
     return jsonify({
-        "leaderboard":   leaderboard_data,
-        "current_user":  current_user_data,
-        "end_zone":      sprint.end_zone,
-        "total_count":   total_count,
-        "next_offset":   next_offset,
-        "has_more":      has_more
+        "leaderboard":  leaderboard_data,
+        "current_user": current_user_data,
+        "end_zone":     sprint.end_zone,
+        "total_count":  total_count,
+        "next_offset":  next_offset,
+        "has_more":     next_offset < total_count,
+        "has_started":  True
     })
+
 
 
 @app.route("/api/<community_slug>/user/<username>/activity")
@@ -9930,7 +10074,6 @@ def nav_badges(slug):
         .all()
     )
 
-    # keep the per-channel cap of 100 so it matches the sidebar numbers
     chat_count = sum(min(n, 100) for _, n in rows)
 
     return jsonify({
@@ -11111,7 +11254,8 @@ def process_single_review(completion, task_review, status, reviewer_id,
                 base_xp_amount=(
                     int(xp_amount) +
                     int(free_xp or 0)
-                )
+                ),
+                from_review=True,
             )
 
         # ==============================
@@ -22986,12 +23130,16 @@ def get_streak_bonus_xp(streak_count):
     return STREAK_XP_REWARDS.get(streak_count, 0)
 
 
+_AUTO = object()   
+
 def commit_streak_bonus_xp(
     *,
     user,
     subquest,
     subquest_completion,
-    base_xp_amount
+    base_xp_amount,
+    sprint_id=_AUTO,
+    from_review=False,
 ):
     """
     Commit:
@@ -22999,7 +23147,34 @@ def commit_streak_bonus_xp(
     - streak bonus XP
 
     into SAME UserXP ledger row.
+
+    Sprint XP rules:
+    - Normal claim: sprint must be running right now.
+    - From review (from_review=True): sprint must have been running when
+      the user CLAIMED (completion.started_at), even if the admin approves
+      after the sprint ended.
+    Community XP is always added.
     """
+
+    if sprint_id is _AUTO:
+        sprint = subquest.sprint
+
+        if not subquest.sprint_id or not sprint:
+            sprint_id = None
+
+        elif from_review:
+            claimed_at = subquest_completion.started_at
+            if claimed_at and claimed_at.tzinfo is None:
+                claimed_at = claimed_at.replace(tzinfo=timezone.utc)
+
+            sprint_id = (
+                subquest.sprint_id
+                if claimed_at and sprint_is_active(sprint, now=claimed_at)
+                else None
+            )
+
+        else:
+            sprint_id = subquest.sprint_id if sprint_is_active(sprint) else None
 
     # 🛡️ prevent duplicates
     existing_xp = UserXP.query.filter_by(
@@ -23031,13 +23206,8 @@ def commit_streak_bonus_xp(
     xp_entry = UserXP(
         user_id=user.id,
         completion_id=subquest_completion.id,
-
-        # ✅ total xp committed together
         amount=total_xp,
-
-        # ✅ store bonus separately for analytics/UI
         bonus_xp_reward=bonus_xp,
-
         reason=(
             f"Completed subquest: {subquest.name}"
             f" | streak={streak_count}"
@@ -23046,12 +23216,11 @@ def commit_streak_bonus_xp(
 
     db.session.add(xp_entry)
 
-    # 🔥 leaderboard gets TOTAL XP
     update_leaderboards(
         user_id=user.id,
         community_id=subquest.quest.community_id,
         xp_amount=total_xp,
-        sprint_id=subquest.sprint_id
+        sprint_id=sprint_id
     )
 
     print(
@@ -23059,10 +23228,12 @@ def commit_streak_bonus_xp(
         f"base={base_xp_amount} "
         f"bonus={bonus_xp} "
         f"streak={streak_count} "
-        f"total={total_xp}"
+        f"total={total_xp} "
+        f"sprint={'yes' if sprint_id else 'no'}"
+        f"{' (review, by claim time)' if from_review else ''}"
     )
 
- 
+
 @app.route("/api/analytics/insights/<community_slug>")
 @login_required
 def analytics_insights(community_slug):
@@ -23247,6 +23418,29 @@ def x_task_extra_cost(task):
 def compute_claim_cost(tasks):
     return 1 + sum(x_task_extra_cost(t) for t in tasks)
 
+def sprint_is_active(sprint, now=None):
+    """True only if the sprint has started and not yet ended."""
+    if not sprint:
+        return False
+
+    now = now or utcnow()
+
+    def _aware(dt):
+        if dt is None:
+            return None
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt
+
+    start = _aware(sprint.start_date)
+    end = _aware(sprint.end_date)
+
+    if start and now < start:
+        return False
+    if end and now >= end:
+        return False
+    return True
+
 
 @app.route("/claim/<int:subquest_id>", methods=["POST"])
 @login_required
@@ -23275,6 +23469,15 @@ def claim_subquest(subquest_id):
             "success": False,
             "message": "This community no longer exists."
         }), 404
+
+    # XP only counts toward the sprint while the sprint is running.
+    # If the sprint has ended (or not started), XP still goes to the
+    # normal community XP but is NOT attached to the sprint.
+    active_sprint_id = (
+        subquest.sprint_id
+        if subquest.sprint_id and sprint_is_active(subquest.sprint)
+        else None
+    )
 
     if not has_role(user.id, community.id, "member"):
         return jsonify({
@@ -24037,11 +24240,15 @@ def claim_subquest(subquest_id):
                     print(f"⚠️ XP already committed for completion {subquest_completion.id}, skipping")
                     continue
 
+                if subquest.sprint_id and not active_sprint_id:
+                    print(f"⏹️ Sprint {subquest.sprint_id} is not active — XP goes to community only")
+
                 commit_streak_bonus_xp(
                     user=user,
                     subquest=subquest,
                     subquest_completion=subquest_completion,
-                    base_xp_amount=int(xp_amount)
+                    base_xp_amount=int(xp_amount),
+                    sprint_id=active_sprint_id,
                 )
 
             for reward in assigned_rewards:
@@ -24248,6 +24455,7 @@ def claim_subquest(subquest_id):
 
         return jsonify(response_payload)
 
+
 @app.route("/validate_poh", methods=["GET"])
 @login_required
 def validate_poh():
@@ -24412,11 +24620,6 @@ def sprint_view(community_slug, sprint_uuid):
     sprint_has_started = now >= sprint.start_date
     sprint_has_ended = sprint_has_started and now >= sprint.end_date
 
-    if sprint_has_ended and community.is_paid:
-        community.is_paid = False
-        db.session.commit()
-        print(f"✅ Sprint ended. Community '{community.name}' marked unpaid.")
-
     reward_tiers, reward_pool = build_reward_tiers(sprint)
     reward_currency = community.wallet.currency if community.wallet else "ZEC"
 
@@ -24476,6 +24679,7 @@ def sprint_view(community_slug, sprint_uuid):
         reward_pool=reward_pool,
         reward_currency=reward_currency,
     )
+
     
 @app.route('/<community_slug>/pay')
 @login_required
@@ -25062,9 +25266,6 @@ def create_sprint_ajax(community_slug):
         if not community:
             raise ApiError("Community not found.", 404)
 
-        # TODO: confirm current_user is allowed to manage sprints for this community
-        # (same check you use for `can_manage_sprints` in the leaderboard view)
-
         title = (data.get("title") or "").strip()
         start_raw = data.get("start_date")
         end_raw = data.get("end_date")
@@ -25097,15 +25298,14 @@ def create_sprint_ajax(community_slug):
             created_by_id=current_user.id,
             community_id=community.id,
             locked_amount=0,
+            started=False,
         )
         db.session.add(sprint)
-        db.session.flush()   # gives sprint.id / uuid without committing yet
+        db.session.flush()
 
-        # ---- platform distribution: validate tiers, check balance, lock funds ----
         if distribution == "pay_to_creator":
             tiers, total = parse_reward_tiers(data.get("reward_tiers"))
 
-            # lock the wallet row so two simultaneous requests can't spend the same balance
             wallet = (
                 CommunityWallet.query
                 .filter_by(community_id=community.id)
@@ -25128,7 +25328,6 @@ def create_sprint_ajax(community_slug):
                     amount_per_winner=t["amount"],
                 ))
 
-            # available -> locked
             wallet.available_balance = available - total
             wallet.locked_balance = (wallet.locked_balance or 0) + total
             sprint.locked_amount = total
@@ -25140,7 +25339,6 @@ def create_sprint_ajax(community_slug):
                 reference=f"sprint:{sprint.uuid}",
             ))
 
-        # ---- keep your existing is_paid logic ----
         latest_payment = Payment.query.filter_by(
             community_id=community.id,
             status="confirmed"
@@ -25148,7 +25346,10 @@ def create_sprint_ajax(community_slug):
         if latest_payment:
             community.is_paid = True
 
-        db.session.commit()   # one commit: sprint + tiers + balance move + ledger row
+        db.session.commit()
+
+        from backend.jobs.sprint_jobs import schedule_sprint_jobs
+        schedule_sprint_jobs(sprint)
 
         return jsonify({
             "success": True,
@@ -25164,7 +25365,6 @@ def create_sprint_ajax(community_slug):
         db.session.rollback()
         app.logger.exception("Error creating sprint")
         return jsonify({"message": "Something went wrong. Please try again."}), 500
-
     
 @app.route("/api/<community_slug>/export-info", methods=["GET"])
 @login_required
@@ -31598,37 +31798,49 @@ def update_sprint(sprint_uuid):
     if not sprint:
         return jsonify({"success": False}), 404
 
-    # ✅ Permission check — must match the GET /sprint/edit route
     if not has_role(user_id, sprint.community_id, "editor"):
         return jsonify({"success": False}), 403
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
-    sprint.title = data.get("title", sprint.title)
-    sprint.description = data.get("description", sprint.description)
-    sprint.rewards = data.get("rewards", sprint.rewards)
-    sprint.end_zone = data.get("end_zone", sprint.end_zone)
-    sprint.color = data.get("color", sprint.color)
+    new_start = sprint.start_date
+    new_end = sprint.end_date
 
     start_date_str = data.get("start_date")
     end_date_str = data.get("end_date")
 
     if start_date_str:
         try:
-            sprint.start_date = datetime.fromisoformat(start_date_str)
+            new_start = datetime.fromisoformat(start_date_str)
         except ValueError:
-            pass
+            return jsonify({"success": False, "error": "Invalid start date"}), 400
 
     if end_date_str:
         try:
-            sprint.end_date = datetime.fromisoformat(end_date_str)
+            new_end = datetime.fromisoformat(end_date_str)
         except ValueError:
-            pass
+            return jsonify({"success": False, "error": "Invalid end date"}), 400
+
+    if new_end <= new_start:
+        return jsonify({"success": False, "error": "End date must be after the start date"}), 400
+
+    if sprint.started and new_start != sprint.start_date:
+        return jsonify({"success": False, "error": "This sprint has already started, so the start date can't be changed"}), 400
+
+    sprint.title = data.get("title", sprint.title)
+    sprint.description = data.get("description", sprint.description)
+    sprint.rewards = data.get("rewards", sprint.rewards)
+    sprint.end_zone = data.get("end_zone", sprint.end_zone)
+    sprint.color = data.get("color", sprint.color)
+    sprint.start_date = new_start
+    sprint.end_date = new_end
 
     db.session.commit()
 
-    return jsonify({"success": True}), 200
+    from backend.jobs.sprint_jobs import schedule_sprint_jobs
+    schedule_sprint_jobs(sprint)
 
+    return jsonify({"success": True}), 200
 
 @app.route('/edit_module/<uuid_value>', methods=['POST'])
 def edit_module(uuid_value):
@@ -33243,7 +33455,7 @@ class SprintAdmin(BaseAdmin):
         'id', 'uuid', 'title', 'description', 'community_id', 'community_name',
         'created_by_id', 'creator_username',
         'start_date', 'end_date', 'color', 'distribution', 'end_zone',
-        'locked_amount', 'tiers_summary',
+        'locked_amount', 'tiers_summary', 'started'
     )
 
     column_labels = {
@@ -33255,6 +33467,7 @@ class SprintAdmin(BaseAdmin):
         'community_name': 'Community Name',
         'created_by_id': 'Creator User ID',
         'creator_username': 'Creator Username',
+        'started': 'Started',
         'start_date': 'Start Date',
         'end_date': 'End Date',
         'color': 'Theme Color',
@@ -37054,7 +37267,7 @@ class GettingStartedReviewHistoryAdmin(BaseAdmin):
 
 class ConvertOrderAdmin(BaseAdmin):
     can_create = False
-    can_edit = False
+    can_edit = True
     can_delete = False
     can_view_details = True
 
@@ -37346,10 +37559,12 @@ def _boot_background_workers():
     from backend.utils.zec_worker import start_zec_worker
     from backend.auth.convert_bp import start_convert_worker
     from backend.jobs.quiz_jobs import restore_quiz_jobs
+    from backend.jobs.sprint_jobs import restore_sprint_jobs
 
     start_zec_worker(app)
     start_convert_worker(app)
     restore_quiz_jobs()
+    restore_sprint_jobs()
 
     if not scheduler.running:
         scheduler.add_job(

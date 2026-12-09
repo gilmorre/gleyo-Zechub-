@@ -253,7 +253,22 @@ function restoreScrollPosition(mode){
 }
 
 
+function ensureBackHeader(){
+  const container = document.querySelector(".quest-complete");
+  if (!container || container.querySelector(".backto-main-quest-sec")) return;
 
+  let wrap = container.querySelector(".quest-content");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.className = "quest-content";
+    while (container.firstChild) wrap.appendChild(container.firstChild);
+    container.appendChild(wrap);
+  }
+
+  wrap.insertAdjacentHTML("afterbegin", renderBackHeader());
+  renderMobileModuleStrip();
+  syncMobileModuleActive();
+}
 
 function parseQuestRoute(){
   const path = window.location.pathname.replace(/\/+$/, "");

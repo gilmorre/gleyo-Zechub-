@@ -33,6 +33,10 @@ MIN_ZEC_DEPOSIT = Decimal("0.0001")
 ZAT = Decimal(10 ** 8)
 NOZY_SYNC_EVERY_SECONDS = 5
 
+# Auto-confirm poller
+DEPOSIT_POLL_SECONDS = int(os.getenv("DEPOSIT_POLL_SECONDS", "10"))
+DEPOSIT_GRACE_SECONDS = 3600  # keep checking this long after expiry so late confirmations still credit
+
 CHAIN_ALIASES = {
     "polygon": "pol", "polygon mainnet": "pol", "matic": "pol",
     "ethereum": "eth",
@@ -79,6 +83,18 @@ def _wake_poller_safe():
         wake_evm_poller()
     except Exception as e:
         logger.warning("Could not wake poller from user_deposit_service: %s", e)
+
+
+def _notify_deposit(tx_id, user_id, status, new_balance=None, tx_hash=None):
+    """Push a live update to the user's browser. Call AFTER db.session.commit()."""
+    try:
+        from backend.utils.ws_notify import notify_tx_update
+        notify_tx_update(
+            user_id, "deposit", status,
+            tx_id=tx_id, tx_hash=tx_hash, new_balance=new_balance,
+        )
+    except Exception:
+        logger.exception("[deposit] ws notify failed for tx %s", tx_id)
 
 
 def _extract_tx_hash(tx_list):
@@ -361,7 +377,10 @@ def verify_user_zec_deposit(tx):
     logger.info("[deposit] zec deposit %s confirmed: %.8f ZEC, tx %s, memo %s",
                 locked.id, credited, match["txid"], memo)
 
-    return {'status': 'paid', 'new_balance': float(bal.balance)}
+    new_balance = float(bal.balance)
+    _notify_deposit(locked.id, locked.user_id, 'confirmed', new_balance, match["txid"])
+
+    return {'status': 'paid', 'new_balance': new_balance}
 
 
 def verify_user_evm_deposit(tx):
@@ -379,6 +398,7 @@ def verify_user_evm_deposit(tx):
         if tx.swap_status != 'locked':
             tx.swap_status = 'locked'
             db.session.commit()
+            _notify_deposit(tx.id, tx.user_id, 'swapping')
         return {'status': 'pending', 'stage': 'swapping'}
 
     if result.get('status') == 'failed':
@@ -386,6 +406,7 @@ def verify_user_evm_deposit(tx):
         tx.swap_status = (defuse_status or 'failed').lower()
         db.session.commit()
         logger.warning("[deposit] evm deposit %s failed, Defuse status: %s", tx.id, defuse_status)
+        _notify_deposit(tx.id, tx.user_id, 'failed')
         return {'status': 'failed'}
 
     if result.get('status') != 'match':
@@ -416,7 +437,10 @@ def verify_user_evm_deposit(tx):
     db.session.commit()
     logger.info("[deposit] evm deposit %s confirmed, tx %s, ZEC %s", locked.id, result['tx_hash'], zec_amount)
 
-    return {'status': 'paid', 'new_balance': float(bal.balance)}
+    new_balance = float(bal.balance)
+    _notify_deposit(locked.id, locked.user_id, 'confirmed', new_balance, result['tx_hash'])
+
+    return {'status': 'paid', 'new_balance': new_balance}
 
 
 def _check_defuse_status(deposit_address):
@@ -456,3 +480,77 @@ def _check_defuse_status(deposit_address):
 
     except Exception as e:
         return {'status': 'pending', 'error': str(e)}
+
+
+# ---------------------------------------------------------------------------
+# Auto-confirm poller: credits deposits without the user clicking anything.
+# verify_* are row-locked and idempotent, so this is safe next to the manual
+# "I've sent the funds" check and any other poller.
+# ---------------------------------------------------------------------------
+_deposit_poller_started = False
+_deposit_poller_lock = threading.Lock()
+
+
+def _poll_deposits_once():
+    now = datetime.utcnow()
+    rows = db.session.query(UserTransaction.id).filter(
+        UserTransaction.type == 'in',
+        UserTransaction.status.in_(('pending', 'expired')),
+        UserTransaction.expires_at.isnot(None),
+        UserTransaction.expires_at > now - timedelta(seconds=DEPOSIT_GRACE_SECONDS),
+    ).all()
+    ids = [r[0] for r in rows]
+    db.session.rollback()
+
+    for tx_id in ids:
+        try:
+            tx = db.session.get(UserTransaction, tx_id)
+            if not tx or tx.status not in ('pending', 'expired'):
+                db.session.rollback()
+                continue
+
+            if tx.status == 'pending' and tx.expires_at and tx.expires_at < datetime.utcnow():
+                tx.status = 'expired'
+                db.session.commit()
+
+            if tx.token == 'ZEC' and tx.network == 'Zcash':
+                verify_user_zec_deposit(tx)
+            else:
+                verify_user_evm_deposit(tx)
+        except Exception:
+            db.session.rollback()
+            logger.exception("[deposit] poller failed for tx %s", tx_id)
+        finally:
+            db.session.rollback()
+
+
+def _deposit_poll_loop(app):
+    logger.info("[deposit] auto-confirm poller running every %ss", DEPOSIT_POLL_SECONDS)
+    sio = app.extensions.get("socketio")
+    while True:
+        if sio:
+            sio.sleep(DEPOSIT_POLL_SECONDS)
+        else:
+            time.sleep(DEPOSIT_POLL_SECONDS)
+        try:
+            with app.app_context():
+                try:
+                    _poll_deposits_once()
+                finally:
+                    db.session.remove()
+        except Exception:
+            logger.exception("[deposit] poll loop iteration crashed")
+
+
+def start_deposit_poller(app):
+    global _deposit_poller_started
+    with _deposit_poller_lock:
+        if _deposit_poller_started:
+            return
+        sio = app.extensions.get("socketio")
+        if sio:
+            sio.start_background_task(_deposit_poll_loop, app)
+        else:
+            threading.Thread(target=_deposit_poll_loop, args=(app,), daemon=True).start()
+        _deposit_poller_started = True
+        print("🟢 deposit auto-confirm poller started")

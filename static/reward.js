@@ -1026,6 +1026,7 @@ const depNetworkOptions= document.getElementById('depNetworkOptions');
 let selectedDepToken = null, selectedDepNetwork = null, selectedDepNetworkLabel = null;
 let currentDepositId = null, depCheckInterval = null, depPhaseEnd = null, depTimerInterval = null;
 let depChecking = false, depStatusTimer = null;
+let depPaidHandled = false;
 
 const DEP_ACTIVE = 10, DEP_COOLDOWN = 30, DEP_SWAP_RECHECK = 20, DEP_STATUS_CLEAR = 5000;
 
@@ -1180,6 +1181,7 @@ function openDeposit(){
   clearTimeout(depStatusTimer);
   r('depStatus').innerHTML = ''; r('depTimer').textContent = '';
   currentDepositId = null;
+  depPaidHandled = false;
   depChecking = false;
   stopDepCheckCycle();
   clearInterval(depTimerInterval);
@@ -1195,8 +1197,31 @@ function closeDeposit(){
   currentDepositId = null;
 }
 
+// Single place that handles "this deposit is now credited" — used by the
+// manual check AND the live websocket push, so it only ever runs once.
+function depOnPaid(newBalance){
+  if (depPaidHandled) return;
+  depPaidHandled = true;
+
+  stopDepCheckCycle();
+  clearInterval(depTimerInterval);
+  clearTimeout(depStatusTimer);
+  const timerEl = document.getElementById('depTimer');
+  if (timerEl) timerEl.textContent = '';
+
+  setDepStatus(`<span class="pop-status" style="color:var(--green)"><span class="check-circle">✔️</span> Deposit received!</span>`);
+  if (typeof confetti === 'function') confetti({ particleCount: 200, spread: 100, origin: { y: .6 } });
+  if (newBalance != null) setBalanceDisplay(newBalance);
+  setTimeout(() => { closeDeposit(); loadTransactions(); }, 2000);
+}
+
+function depWaitingHtml(text){
+  return `<span class="payment-waiting" style="color:var(--p-light)"><span class="spinner"></span> ${text}</span>`;
+}
+
 function enterDepositView(payload){
   currentDepositId = payload.id;
+  depPaidHandled = false;
 
   const networkLabel =
     DEP_NETWORKS_BY_TOKEN[payload.token]?.find(n => n.value === payload.network)?.label
@@ -1266,6 +1291,7 @@ async function generateDeposit(){
     }
     if (!res.ok) throw data;
     currentDepositId = data.id;
+    depPaidHandled = false;
     showDepositView(data.amount ?? zecAmount, data.address, selectedDepToken, selectedDepNetworkLabel, rawAmount, selectedDepNetwork, data.memo);
 
     const expiresAt  = data.expires_at ?? (Math.floor(Date.now()/1000) + 1800);
@@ -1312,6 +1338,8 @@ function showDepositView(zecAmount, address, originToken, originNetworkLabel, or
   instr.innerHTML = displayToken === 'ZEC'
     ? `Use your <b>ZEC</b> wallet on <b>Zcash</b> and add the memo above to your transaction. Payments without the memo can't be matched. Sending other assets may result in loss of funds.`
     : `Use your <b>${displayToken}</b> on <b>${originNetworkLabel}</b> wallet to deposit funds. This settles as <b>${depFormatZec(zecAmount)} ZEC</b> on Zcash.`;
+
+  setDepStatus(depWaitingHtml('Waiting for your payment — it will be credited automatically'));
 
   renderDepQR(address, zecAmount, displayToken, memo);
 }
@@ -1450,29 +1478,28 @@ function checkDepositPayment(){
   btn.textContent = 'Checking…';
   if (cd) cd.textContent = '';
 
-  setDepStatus(`<span class="payment-waiting" style="color:var(--p-light)"><span class="spinner"></span> Checking payment...</span>`);
+  setDepStatus(depWaitingHtml('Checking payment...'));
 
   fetch(`/api/wallet/zec/deposit/verify/${myDepositId}`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } })
     .then(res => res.json())
     .then(data => {
       depChecking = false;
       if (myDepositId !== currentDepositId) return;
+      if (depPaidHandled) return;
 
       if (data.status === 'paid') {
-        stopDepCheckCycle();
-        clearInterval(depTimerInterval);
-        setDepStatus(`<span class="pop-status" style="color:var(--green)"><span class="check-circle">✔️</span> Deposit received!</span>`);
-        if (typeof confetti === 'function') confetti({ particleCount: 200, spread: 100, origin: { y: .6 } });
-        if (data.new_balance != null) setBalanceDisplay(data.new_balance);
-        setTimeout(() => { closeDeposit(); loadTransactions(); }, 2000);
+        depOnPaid(data.new_balance);
       } else if (data.status === 'expired') {
         stopDepCheckCycle(); clearInterval(depTimerInterval);
         setDepStatus('❌ Deposit expired');
         setTimeout(closeDeposit, 2000);
+      } else if (data.status === 'failed') {
+        stopDepCheckCycle(); clearInterval(depTimerInterval);
+        setDepStatus('❌ Deposit failed — funds will be refunded to your refund address.');
       } else if (data.stage === 'swapping') {
         btn.disabled = true;
         btn.textContent = 'Checking…';
-        setDepStatus(`<span class="payment-waiting" style="color:var(--p-light)"><span class="spinner"></span> Swapping — this will confirm automatically...</span>`);
+        setDepStatus(depWaitingHtml('Swapping — this will confirm automatically...'));
         clearInterval(depCheckInterval);
         depPhaseEnd = Date.now() + DEP_SWAP_RECHECK * 1000;
         depCheckInterval = setInterval(() => {
@@ -1480,10 +1507,10 @@ function checkDepositPayment(){
           if (remaining <= 0) { clearInterval(depCheckInterval); checkDepositPayment(); }
         }, 250);
       } else if (data.stage === 'seen') {
-        setDepStatus(`<span class="payment-waiting" style="color:var(--p-light)"><span class="spinner"></span> Payment detected, waiting for confirmation…</span>`, DEP_STATUS_CLEAR);
+        setDepStatus(depWaitingHtml('Payment detected, waiting for confirmation…'));
         enterDepCooldown();
       } else {
-        setDepStatus('❌ Payment not detected yet. Try again shortly.', DEP_STATUS_CLEAR);
+        setDepStatus(depWaitingHtml('Waiting for your payment — it will be credited automatically'));
         enterDepCooldown();
       }
     })
@@ -2143,6 +2170,34 @@ ensureQrLib().catch(() => {
 onSocketReady((socket) => {
   socket.off('zec_tx_update');
   socket.on('zec_tx_update', d => {
+    // ---- Deposits: pushed by the server-side auto-confirm poller ----
+    if (d.kind === 'deposit') {
+      const isCurrent = currentDepositId != null && String(currentDepositId) === String(d.tx_id);
+
+      if (d.status === 'confirmed' || d.status === 'paid') {
+        if (d.new_balance != null) setBalanceDisplay(d.new_balance);
+        if (isCurrent && !depPaidHandled) {
+          depOnPaid(d.new_balance);
+        } else if (!isCurrent) {
+          showToast('Deposit received ✓', 'success');
+          loadTransactions();
+        }
+      } else if (d.status === 'swapping') {
+        if (isCurrent && !depPaidHandled) {
+          setDepStatus(depWaitingHtml('Swapping — this will confirm automatically...'));
+        }
+      } else if (d.status === 'failed') {
+        if (isCurrent && !depPaidHandled) {
+          stopDepCheckCycle(); clearInterval(depTimerInterval);
+          setDepStatus('❌ Deposit failed — funds will be refunded to your refund address.');
+        } else if (!isCurrent) {
+          showToast('A deposit failed — funds will be refunded', 'error');
+        }
+        loadTransactions();
+      }
+      return;
+    }
+
     if (d.new_balance != null) setBalanceDisplay(d.new_balance);
 
     const tx = findTx(d.kind, d.kind === 'convert' ? d.reference : d.tx_id);

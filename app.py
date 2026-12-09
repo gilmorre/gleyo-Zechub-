@@ -37561,7 +37561,8 @@ def _boot_background_workers():
     from backend.auth.convert_bp import start_convert_worker
     from backend.jobs.quiz_jobs import restore_quiz_jobs
     from backend.jobs.sprint_jobs import restore_sprint_jobs
-
+    from backend.utils.user_deposit_service import start_deposit_poller
+    start_deposit_poller(app)
     start_zec_worker(app)
     start_convert_worker(app)
     restore_quiz_jobs()

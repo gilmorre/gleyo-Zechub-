@@ -467,6 +467,7 @@ ALLOWED_ROUTES = {
     "wallet_guide",
     "links",
     "zec_login_poll",
+    "handle_invite",
     "sitemap",
     "telegram_webhook",
     "about_us",

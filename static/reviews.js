@@ -51,6 +51,8 @@ const IsloadingInit = loadingSpinner(20);
     }
     .img-load-wrap.loading {
       background: rgba(128, 128, 128, 0.12);
+      align-self: stretch;  
+      height: 100%;
     }
     .img-load-wrap.loaded,
     .img-load-wrap.errored {

@@ -455,7 +455,51 @@
                       </svg>   
     `
   };
+ const AVATAR_COLORS = [
+    '#FF6F61','#6B5B95','#88B04B','#F7CAC9',
+    '#92A8D1','#955251','#B565A7','#009B77',
+    '#DD4124','#45B8AC'
+  ];
 
+  function getColor(id) {
+    return AVATAR_COLORS[(Number(id) || 0) % AVATAR_COLORS.length];
+  }
+
+  function adjustColor(hex, amount) {
+    hex = hex.replace('#', '');
+    const clamp = v => Math.max(0, Math.min(255, v));
+    const r = clamp(parseInt(hex.substring(0, 2), 16) + amount);
+    const g = clamp(parseInt(hex.substring(2, 4), 16) + amount);
+    const b = clamp(parseInt(hex.substring(4, 6), 16) + amount);
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getTextColor(bg) {
+    const r = parseInt(bg.substring(1, 3), 16);
+    const g = parseInt(bg.substring(3, 5), 16);
+    const b = parseInt(bg.substring(5, 7), 16);
+    const brightness = r * 0.299 + g * 0.587 + b * 0.114;
+    return brightness > 160 ? adjustColor(bg, -60) : adjustColor(bg, 60);
+  }
+
+  function avatarHtml(id, name, image) {
+    if (image && image.trim() !== "") {
+      return `<img src="${image}" class="reviewer-avatar" alt="${name}">`;
+    }
+
+    const bg = getColor(id);
+    const color = getTextColor(bg);
+    const letter = (name || "U")[0].toUpperCase();
+
+    return `
+      <div class="reviewer-avatar"
+           style="background:${bg}; color:${color}; font-weight:500;
+                  display:flex; align-items:center; justify-content:center;">
+        ${letter}
+      </div>
+    `;
+  }
+  
   function renderAnalyticsChart(type = "users", range = "7d", backend = null) {
 
     let rawData;
@@ -1164,10 +1208,8 @@
     }
 
     container.innerHTML = list.map(user => `
-      
       <div class="reviewer-row">
-        <img src="${user.avatar}" class="reviewer-avatar">
-
+        ${avatarHtml(user.user_id, user.name, user.avatar)}
         <div class="reviewer-info">
           <div class="reviewer-name">${user.name}</div>
           <div class="reviewer-meta">
@@ -1175,10 +1217,8 @@
           </div>
         </div>
       </div>
-
     `).join("");
   }
-
 
   function renderTopQuests(list) {
 
@@ -1440,13 +1480,11 @@
 
     members.forEach(user => {
 
-      const avatar = user.avatar || "https://i.pravatar.cc/40";
-
       const row = document.createElement("div");
       row.className = "reviewer-row";
 
       row.innerHTML = `
-        <img src="${avatar}" class="reviewer-avatar">
+        ${avatarHtml(user.id, user.name, user.avatar)}
         <div class="reviewer-info">
           <div class="reviewer-name">${user.name}</div>
           <div class="reviewer-meta">

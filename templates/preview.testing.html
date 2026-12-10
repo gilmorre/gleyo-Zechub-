@@ -9527,6 +9527,10 @@ a.cp-btn:active { transform: scale(.98); }
   cursor: default;
 }
 
+.emoji-list {
+  padding-top: 9px;
+}
+
 .upload-overlay-btn {
   position: relative;
   width: var(--upload-ring);
@@ -31601,9 +31605,10 @@ emojiSearchInput.addEventListener("input", (e) => {
   filterEmojis(e.target.value);
 });
 
-const MAX_RECENTS = 20;
-
-const recentBox = document.getElementById("recent-emojis");
+/* Most-used emojis now live in emoji-recents.html (desktop + mobile).
+   These no-ops just keep the old calls from breaking. */
+function addRecentEmoji() {}
+function renderRecentEmojis() {}
 
 let activeVariantPopup = null;
 
@@ -31747,7 +31752,7 @@ function handleEmojiPick(emoji) {
     reactToTargetMessage({ emojiChar: emoji });
   } else {
     closeReactionPopup();
-    insertEmojiFromPicker(emoji)
+    insertEmojiFromPicker(emoji);   // this already counts it
   }
 }
 
@@ -31975,38 +31980,6 @@ function insertEmojiFromPicker(emoji, addToRecents = true) {
   if (addToRecents) addRecentEmoji(emoji);
 }
 
-function addRecentEmoji(emoji) {
-  recentEmojis = recentEmojis.filter(e => e !== emoji);
-  recentEmojis.unshift(emoji);
-  if (recentEmojis.length > MAX_RECENTS) recentEmojis.length = MAX_RECENTS;
-  renderRecentEmojis();
-}
-
-function renderRecentEmojis() {
-  if (!recentBox) return;
-  recentBox.innerHTML = "";
-  recentEmojis.forEach(emoji => {
-    const span = document.createElement("span");
-    span.textContent = emoji;
-    span.style.display = "inline-block";
-    span.style.margin = "0 4px";
-    span.style.fontSize = "26px";
-    span.style.lineHeight = "1";
-    span.style.cursor = "pointer";
-    span.onclick = (e) => {
-      e.stopPropagation();
-
-      if (emojiPickerMode === "reaction") {
-        reactToTargetMessage({ emojiChar: emoji });
-      } else {
-        insertEmojiFromPicker(emoji);
-      }
-    };
-
-    recentBox.appendChild(span);
-  });
-}
-
 const emojiPicker = getEmojiPicker();
 
 function renderEmojiPicker() {
@@ -32182,12 +32155,227 @@ const outsideClickListenerBound = function (e) {
   if (activeVariantPopup._target && activeVariantPopup._target.contains(e.target)) return;
   closeVariantPopup();
 };
- 
+
 renderEmojiPicker();
 
 window.addEventListener("resize", () => closeVariantPopup());
 window.addEventListener("scroll", () => closeVariantPopup(), true);
 
+</script>
+
+<!-- MOST USED EMOJIS (top 100): builds its own section at the top of #emoji-picker -->
+<script>
+(function () {
+  if (window.EmojiRecents) return;          // never run twice
+
+  var MAX_EMOJIS   = 100;                   // how many emojis to show
+  var MAX_HEIGHT   = 190;                   // px; the section scrolls if taller
+  var STORAGE_KEY  = "emojiUsage";
+  var SECTION_ID   = "most-used-section";
+
+  // Shown until you've used enough emojis yourself
+  var DEFAULTS = [
+    "😂","❤️","👍","🙏","😭","🔥","😊","🥰","😍","🎉",
+    "💯","🤣","😅","👏","😎","🤔","😢","🙌","✨","💀"
+  ];
+
+  /* ---------- storage ---------- */
+
+  function loadUsage() {
+    try {
+      var data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return (data && typeof data === "object") ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  var usage = loadUsage();
+  var dirty = false;
+
+  function saveUsage() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(usage)); } catch (e) {}
+  }
+
+  function looksLikeEmoji(s) {
+    return typeof s === "string" && s.length > 0 && s.length <= 32 &&
+           /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
+  }
+
+  /* ---------- counting ---------- */
+
+  function add(emoji) {
+    if (!looksLikeEmoji(emoji)) return;
+    var entry = usage[emoji] || { count: 0, last: 0 };
+    entry.count += 1;
+    entry.last = Date.now();
+    usage[emoji] = entry;
+    dirty = true;
+    saveUsage();
+  }
+
+  function top() {
+    var list = Object.keys(usage).sort(function (a, b) {
+      return (usage[b].count - usage[a].count) || (usage[b].last - usage[a].last);
+    });
+    DEFAULTS.forEach(function (e) {
+      if (list.length < MAX_EMOJIS && list.indexOf(e) === -1) list.push(e);
+    });
+    return list.slice(0, MAX_EMOJIS);
+  }
+
+  /* ---------- helpers ---------- */
+
+  function isDesktopPicker() {
+    // only the desktop picker has this search box
+    return !!document.getElementById("unique-emj-ser");
+  }
+
+  function pickEmoji(emoji) {
+    // use whichever picker handler this page has
+    if (isDesktopPicker() && typeof window.handleEmojiPick === "function") {
+      window.handleEmojiPick(emoji);
+    } else if (typeof window.handleEmojiClick === "function") {
+      window.handleEmojiClick(emoji);
+    } else if (typeof window.handleEmojiPick === "function") {
+      window.handleEmojiPick(emoji);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+
+  function buildSection() {
+    var section = document.createElement("div");
+    section.id = SECTION_ID;
+    section.className = "emoji-section";
+
+    var header = document.createElement("div");
+    header.className = "emoji-section-header";
+    header.textContent = "Most Used";
+    section.appendChild(header);
+
+    var list = document.createElement("div");
+    list.className = "emoji-list";
+    list.style.maxHeight = MAX_HEIGHT + "px";
+    list.style.overflowY = "auto";
+    list.style.overscrollBehavior = "contain";
+    list.style.webkitOverflowScrolling = "touch";
+    if (isDesktopPicker()) {
+      list.style.display = "grid";
+      list.style.gridTemplateColumns = "repeat(auto-fill, 32px)";
+      list.style.gap = "10px";
+    }
+    section.appendChild(list);
+    return section;
+  }
+
+  function render() {
+    var picker = document.getElementById("emoji-picker");
+    if (!picker) return;
+
+    var section = document.getElementById(SECTION_ID);
+    if (!section) {
+      section = buildSection();
+      picker.insertBefore(section, picker.firstChild);   // very top
+    }
+
+    var list = section.querySelector(".emoji-list");
+    list.innerHTML = "";
+
+    var desktop = isDesktopPicker();
+
+    top().forEach(function (emoji) {
+      var item = document.createElement("div");
+      item.textContent = emoji;
+      item.dataset.emojiSymbol = emoji;     // counted by the click listener below
+      item.dataset.emojiName = "";          // so searching hides this section
+      item.dataset.emojiAlias = "";
+      item.style.cursor = "pointer";
+
+      if (desktop) {
+        item.style.width = "32px";
+        item.style.height = "32px";
+        item.style.display = "flex";
+        item.style.alignItems = "center";
+        item.style.justifyContent = "center";
+        item.style.fontSize = "26px";
+        item.style.lineHeight = "1";
+        item.style.userSelect = "none";
+      }
+
+      item.addEventListener("click", function (e) {
+        if (desktop) e.stopPropagation();
+        pickEmoji(emoji);
+      });
+
+      list.appendChild(item);
+    });
+
+    dirty = false;
+  }
+
+  /* ---------- count every pick (capture phase, so nothing can block it) ---------- */
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var el, symbol = null;
+
+    if ((el = t.closest("#emoji-picker [data-emoji-symbol]"))) {
+      // desktop emojis that open the skin-tone popup have a small badge inside;
+      // those get counted when you choose the tone (unless you are searching)
+      var searchBox = document.getElementById("unique-emj-ser");
+      var searching = !!(searchBox && searchBox.value.trim());
+      if (el.children.length === 0 || searching) symbol = el.dataset.emojiSymbol;
+
+    } else if ((el = t.closest(".variant-popup > div"))) {
+      symbol = el.textContent;
+
+    } else if ((el = t.closest("#reaction-popup .reaction-option"))) {
+      if (!el.classList.contains("gif-btn")) symbol = (el.textContent || "").trim();
+    }
+
+    if (symbol) add(symbol);
+  }, true);
+
+  /* ---------- keep the section fresh and present ---------- */
+
+  function isOpen(box) {
+    return box.style.display !== "none" && !box.classList.contains("hide-scroll-emj");
+  }
+
+  function init() {
+    var picker = document.getElementById("emoji-picker");
+    if (!picker) return;
+    render();
+
+    // if something wipes the picker (re-render / reload), put the section back
+    new MutationObserver(function () {
+      if (!document.getElementById(SECTION_ID)) setTimeout(render, 0);
+    }).observe(picker, { childList: true });
+
+    // when the picker opens, refresh the order if you've used emojis since
+    var box = document.getElementById("scroll-emj-con");
+    if (box) {
+      new MutationObserver(function () {
+        if (dirty && isOpen(box)) render();
+      }).observe(box, { attributes: true, attributeFilter: ["style", "class"] });
+    }
+
+    // the clock button in the bottom bar jumps to Most Used
+    var clock = document.getElementById("recent-svg");
+    if (clock) clock.addEventListener("click", function () {
+      picker.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  window.EmojiRecents = { add: add, top: top, render: render };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 0); });
+  } else {
+    setTimeout(init, 0);
+  }
+})();
 </script>
 {% endif %}
 
@@ -32675,23 +32863,17 @@ const isoFlags = ["AC","AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","A
 }
 
 
-
+// (duplicate chatInput listeners removed - keep only one set)
 chatInput.addEventListener("keyup", saveCaret);
 chatInput.addEventListener("mouseup", saveCaret);
 chatInput.addEventListener("focus", saveCaret);
 
- 
-
-chatInput.addEventListener("keyup", saveCaret);
-chatInput.addEventListener("mouseup", saveCaret);
-chatInput.addEventListener("focus", saveCaret);
- 
 
 function loadEmojiPicker() {
   const picker = document.getElementById("emoji-picker");
 
-  // 🔥 IMPORTANT: Prevent double appending on mobile
-  picker.innerHTML = "";   // <--- THIS FIXES EVERYTHING
+  // Prevent double appending on mobile.
+  picker.innerHTML = "";
 
   for (const category in categoryMap) {
 
@@ -32755,6 +32937,221 @@ function loadEmojiPicker() {
 }
 
 loadEmojiPicker();
+</script>
+
+<!-- MOST USED EMOJIS (top 100): builds its own section at the top of #emoji-picker -->
+<script>
+(function () {
+  if (window.EmojiRecents) return;          // never run twice
+
+  var MAX_EMOJIS   = 100;                   // how many emojis to show
+  var MAX_HEIGHT   = 190;                   // px; the section scrolls if taller
+  var STORAGE_KEY  = "emojiUsage";
+  var SECTION_ID   = "most-used-section";
+
+  // Shown until you've used enough emojis yourself
+  var DEFAULTS = [
+    "😂","❤️","👍","🙏","😭","🔥","😊","🥰","😍","🎉",
+    "💯","🤣","😅","👏","😎","🤔","😢","🙌","✨","💀"
+  ];
+
+  /* ---------- storage ---------- */
+
+  function loadUsage() {
+    try {
+      var data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return (data && typeof data === "object") ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  var usage = loadUsage();
+  var dirty = false;
+
+  function saveUsage() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(usage)); } catch (e) {}
+  }
+
+  function looksLikeEmoji(s) {
+    return typeof s === "string" && s.length > 0 && s.length <= 32 &&
+           /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
+  }
+
+  /* ---------- counting ---------- */
+
+  function add(emoji) {
+    if (!looksLikeEmoji(emoji)) return;
+    var entry = usage[emoji] || { count: 0, last: 0 };
+    entry.count += 1;
+    entry.last = Date.now();
+    usage[emoji] = entry;
+    dirty = true;
+    saveUsage();
+  }
+
+  function top() {
+    var list = Object.keys(usage).sort(function (a, b) {
+      return (usage[b].count - usage[a].count) || (usage[b].last - usage[a].last);
+    });
+    DEFAULTS.forEach(function (e) {
+      if (list.length < MAX_EMOJIS && list.indexOf(e) === -1) list.push(e);
+    });
+    return list.slice(0, MAX_EMOJIS);
+  }
+
+  /* ---------- helpers ---------- */
+
+  function isDesktopPicker() {
+    // only the desktop picker has this search box
+    return !!document.getElementById("unique-emj-ser");
+  }
+
+  function pickEmoji(emoji) {
+    // use whichever picker handler this page has
+    if (isDesktopPicker() && typeof window.handleEmojiPick === "function") {
+      window.handleEmojiPick(emoji);
+    } else if (typeof window.handleEmojiClick === "function") {
+      window.handleEmojiClick(emoji);
+    } else if (typeof window.handleEmojiPick === "function") {
+      window.handleEmojiPick(emoji);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+
+  function buildSection() {
+    var section = document.createElement("div");
+    section.id = SECTION_ID;
+    section.className = "emoji-section";
+
+    var header = document.createElement("div");
+    header.className = "emoji-section-header";
+    header.textContent = "Most Used";
+    section.appendChild(header);
+
+    var list = document.createElement("div");
+    list.className = "emoji-list";
+    list.style.maxHeight = MAX_HEIGHT + "px";
+    list.style.overflowY = "auto";
+    list.style.overscrollBehavior = "contain";
+    list.style.webkitOverflowScrolling = "touch";
+    if (isDesktopPicker()) {
+      list.style.display = "grid";
+      list.style.gridTemplateColumns = "repeat(auto-fill, 32px)";
+      list.style.gap = "10px";
+    }
+    section.appendChild(list);
+    return section;
+  }
+
+  function render() {
+    var picker = document.getElementById("emoji-picker");
+    if (!picker) return;
+
+    var section = document.getElementById(SECTION_ID);
+    if (!section) {
+      section = buildSection();
+      picker.insertBefore(section, picker.firstChild);   // very top
+    }
+
+    var list = section.querySelector(".emoji-list");
+    list.innerHTML = "";
+
+    var desktop = isDesktopPicker();
+
+    top().forEach(function (emoji) {
+      var item = document.createElement("div");
+      item.textContent = emoji;
+      item.dataset.emojiSymbol = emoji;     // counted by the click listener below
+      item.dataset.emojiName = "";          // so searching hides this section
+      item.dataset.emojiAlias = "";
+      item.style.cursor = "pointer";
+
+      if (desktop) {
+        item.style.width = "32px";
+        item.style.height = "32px";
+        item.style.display = "flex";
+        item.style.alignItems = "center";
+        item.style.justifyContent = "center";
+        item.style.fontSize = "26px";
+        item.style.lineHeight = "1";
+        item.style.userSelect = "none";
+      }
+
+      item.addEventListener("click", function (e) {
+        if (desktop) e.stopPropagation();
+        pickEmoji(emoji);
+      });
+
+      list.appendChild(item);
+    });
+
+    dirty = false;
+  }
+
+  /* ---------- count every pick (capture phase, so nothing can block it) ---------- */
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var el, symbol = null;
+
+    if ((el = t.closest("#emoji-picker [data-emoji-symbol]"))) {
+      // desktop emojis that open the skin-tone popup have a small badge inside;
+      // those get counted when you choose the tone (unless you are searching)
+      var searchBox = document.getElementById("unique-emj-ser");
+      var searching = !!(searchBox && searchBox.value.trim());
+      if (el.children.length === 0 || searching) symbol = el.dataset.emojiSymbol;
+
+    } else if ((el = t.closest(".variant-popup > div"))) {
+      symbol = el.textContent;
+
+    } else if ((el = t.closest("#reaction-popup .reaction-option"))) {
+      if (!el.classList.contains("gif-btn")) symbol = (el.textContent || "").trim();
+    }
+
+    if (symbol) add(symbol);
+  }, true);
+
+  /* ---------- keep the section fresh and present ---------- */
+
+  function isOpen(box) {
+    return box.style.display !== "none" && !box.classList.contains("hide-scroll-emj");
+  }
+
+  function init() {
+    var picker = document.getElementById("emoji-picker");
+    if (!picker) return;
+    render();
+
+    // if something wipes the picker (re-render / reload), put the section back
+    new MutationObserver(function () {
+      if (!document.getElementById(SECTION_ID)) setTimeout(render, 0);
+    }).observe(picker, { childList: true });
+
+    // when the picker opens, refresh the order if you've used emojis since
+    var box = document.getElementById("scroll-emj-con");
+    if (box) {
+      new MutationObserver(function () {
+        if (dirty && isOpen(box)) render();
+      }).observe(box, { attributes: true, attributeFilter: ["style", "class"] });
+    }
+
+    // the clock button in the bottom bar jumps to Most Used
+    var clock = document.getElementById("recent-svg");
+    if (clock) clock.addEventListener("click", function () {
+      picker.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  window.EmojiRecents = { add: add, top: top, render: render };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 0); });
+  } else {
+    setTimeout(init, 0);
+  }
+})();
 </script>
 {% endif %}
 
@@ -34472,6 +34869,17 @@ async function buildMessageElement(messages = [], pins = [], insertBefore = fals
 
 let scrollBtnTimer = null;
 
+// NEW: put this near the top, above the other functions
+const DESKTOP_QUERY = window.matchMedia("(min-width: 768px)"); // match your CSS breakpoint
+
+function isChatOpen() {
+  const panel = document.querySelector(".chat-panel");
+  if (!panel) return false;
+  if (panel.classList.contains("active")) return true;   // mobile: slid in
+  // desktop: panel is always shown and has no "active" class
+  return DESKTOP_QUERY.matches && panel.getClientRects().length > 0;
+}
+
 function hideScrollDownButton() {
   clearTimeout(scrollBtnTimer);
   scrollBtnTimer = null;
@@ -34486,19 +34894,17 @@ function initScrollDownButton() {
   btn.id = "scroll-down-btn";
   btn.innerHTML = `
     <svg version="1.1" width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122.88 120.64" xml:space="preserve">
-      <g><path d="M108.91,54.03c1.63-1.55,3.74-2.31,5.85-2.28c2.11,0.03,4.2,0.84,5.79,2.44l0.12,0.12c1.5,1.58,2.23,3.6,2.2,5.61 c-0.03,2.01-0.82,4.02-2.37,5.55c-17.66,17.66-35.61,35.13-53.4,52.68c-0.05,0.07-0.1,0.13-0.16,0.19 c-1.63,1.55-3.76,2.31-5.87,2.28c-2.11-0.03-4.21-0.85-5.8-2.45l-0.26-0.27C37.47,100.43,19.87,82.98,2.36,65.46 C0.82,63.93,0.03,61.93,0,59.92c-0.03-2.01,0.7-4.03,2.21-5.61l0.15-0.15c1.58-1.57,3.66-2.38,5.76-2.41 c2.1-0.03,4.22,0.73,5.85,2.28l47.27,47.22L108.91,54.03L108.91,54.03z M106.91,2.26c1.62-1.54,3.73-2.29,5.83-2.26 c2.11,0.03,4.2,0.84,5.79,2.44l0.12,0.12c1.5,1.57,2.23,3.6,2.21,5.61c-0.03,2.01-0.82,4.02-2.37,5.55 C101.2,31.01,84.2,48.87,67.12,66.39c-0.05,0.07-0.11,0.14-0.17,0.21c-1.63,1.55-3.76,2.31-5.87,2.28 c-2.11-0.03-4.21-0.85-5.8-2.45C38.33,48.94,21.44,31.36,4.51,13.83l-0.13-0.12c-1.54-1.53-2.32-3.53-2.35-5.54 C2,6.16,2.73,4.14,4.23,2.56l0.15-0.15C5.96,0.84,8.05,0.03,10.14,0c2.1-0.03,4.22,0.73,5.85,2.28l45.24,47.18L106.91,2.26 L106.91,2.26z"/></g>
+      <g><path d="M108.91,54.03c1.63-1.55,3.74-2.31,5.85-2.28c2.11,0.03,4.2,0.84,5.79,2.44l0.12,0.12c1.5,1.58,2.23,3.6,2.2,5.61 c-0.03,2.01-0.82,4.02-2.37,5.550c-17.66,17.66-35.61,35.13-53.4,52.68c-0.05,0.07-0.1,0.13-0.16,0.19 c-1.63,1.55-3.76,2.31-5.87,2.28c-2.11-0.03-4.21-0.85-5.8-2.45l-0.26-0.27C37.47,100.43,19.87,82.98,2.36,65.46 C0.82,63.93,0.03,61.93,0,59.92c-0.03-2.01,0.7-4.03,2.21-5.61l0.15-0.15c1.58-1.57,3.66-2.38,5.76-2.41 c2.1-0.03,4.22,0.73,5.85,2.28l47.27,47.22L108.91,54.03L108.91,54.03z M106.91,2.26c1.62-1.54,3.73-2.290,5.83-2.26 c2.11,0.03,4.2,0.84,5.79,2.44l0.12,0.12c1.5,1.57,2.23,3.6,2.21,5.61c-0.03,2.01-0.82,4.02-2.37,5.55 C101.2,31.01,84.2,48.87,67.12,66.39c-0.05,0.07-0.11,0.14-0.17,0.21c-1.63,1.55-3.76,2.31-5.87,2.28 c-2.11-0.03-4.21-0.85-5.8-2.45C38.33,48.94,21.44,31.36,4.51,13.83l-0.13-0.12c-1.54-1.53-2.32-3.53-2.35-5.54 C2,6.16,2.73,4.14,4.23,2.56l0.15-0.15C5.96,0.84,8.05,0.03,10.14,0c2.1-0.03,4.22,0.73,5.85,2.28l45.24,47.18L106.91,2.26 L106.91,2.26z"/></g>
     </svg>
   `;
 
   document.body.appendChild(btn);
 
   btn.addEventListener("click", () => {
-    // in a history window the real bottom is far away -> go back to the live tail
     if (JumpState.windowed && JumpState.hasNewer) {
       returnToPresent();
       return;
     }
-
     const el = document.getElementById("messages");
     el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   });
@@ -34516,8 +34922,8 @@ function handleScrollUI() {
   const el = document.getElementById("messages");
   if (!btn || !el) return;
 
-  // chat panel closed (user pressed back) -> make sure the button is gone
-  if (!document.querySelector(".chat-panel")?.classList.contains("active")) {
+  // CHANGED (place 1): was the .chat-panel "active" check
+  if (!isChatOpen()) {
     hideScrollDownButton();
     return;
   }
@@ -34527,7 +34933,6 @@ function handleScrollUI() {
   const isVisible = btn.classList.contains("btn-visible");
   const isEntering = btn.classList.contains("btn-entering");
 
-  // keep the button up the whole time we're in old history
   const shouldShow =
     distanceFromBottom > SHOW_THRESHOLD ||
     (JumpState.windowed && JumpState.hasNewer);
@@ -34538,8 +34943,8 @@ function handleScrollUI() {
 
       scrollBtnTimer = setTimeout(() => {
         scrollBtnTimer = null;
-        // user may have left the chat during the animation
-        if (!document.querySelector(".chat-panel")?.classList.contains("active")) {
+        // CHANGED (place 2): was the .chat-panel "active" check
+        if (!isChatOpen()) {
           hideScrollDownButton();
           return;
         }

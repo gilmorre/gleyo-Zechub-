@@ -744,6 +744,7 @@ users_by_email   = {}
 users_by_discord = {}
 EXPIRY_SECONDS   = 120
 codes            = {}
+BOT_USERNAMES = ("Gleyo Bot", "gleyo_bot")
 
 # ─────────── Flask setup ───────────
 
@@ -15019,7 +15020,6 @@ def build_quest_activity(community_id):
     return result
 
 
-BOT_USERNAMES = ("Gleyo Bot", "gleyo_bot")
  
 @app.route("/api/analytics/community/<community_slug>", methods=["POST"])
 @login_required
@@ -15033,8 +15033,11 @@ def community_analytics(community_slug):
     start, now = get_range_delta(range_key)
     range_days = (now - start).days or 1
 
-    prev_start = start - (now - start)
+    period = now - start
+    prev_start = start - period
     prev_end = start
+    prev_prev_start = prev_start - period
+    prev_prev_end = prev_start
 
     community = Community.query.filter_by(slug=community_slug).first_or_404()
     community_id = community.id
@@ -15043,15 +15046,13 @@ def community_analytics(community_slug):
 
     current_period_days = (now - start).days or 1
 
-    # previous window exists only if community older than 2 periods
     has_previous_period = community_age_days >= (current_period_days * 2)
+    has_prev_prev_period = community_age_days >= (current_period_days * 3)
 
 
     if not has_role(user.id, community_id, "admin"):
         flash("You are not an admin of this community.", "error")
         return redirect(url_for("dashboard"))
-
-    # ================= TOTAL USERS =================
 
     total_users = db.session.query(func.count(CommunityUserRole.user_id)).filter(
         CommunityUserRole.community_id == community_id,
@@ -15065,8 +15066,6 @@ def community_analytics(community_slug):
     ).scalar() or 0
 
     total_trend = percent_change(total_users, prev_total_users, has_previous_period)
-
-    # ================= NEW USERS KPI =================
 
     new_users = db.session.query(func.count(CommunityUserRole.user_id)).filter(
         CommunityUserRole.community_id == community_id,
@@ -15084,11 +15083,16 @@ def community_analytics(community_slug):
     new_trend = percent_change(new_users, prev_new_users, has_previous_period)
 
 
-    # ================= ACTIVE USERS KPI =================
-
     member_ids = get_member_ids(community_id)
+    bot_ids = get_bot_user_ids()
+    banned_ids = {
+        r[0] for r in db.session.query(CommunityUserRole.user_id).filter(
+            CommunityUserRole.community_id == community_id,
+            CommunityUserRole.banned == True
+        ).all()
+    }
 
-    def get_active(start_time, end_time):
+    def get_active(start_time, end_time, members_only=True):
         msg_users = db.session.query(distinct(CommunityMessage.user_id)) \
             .join(CommunityChannel) \
             .filter(
@@ -15108,7 +15112,11 @@ def community_analytics(community_slug):
             ).all()
 
         ids = {u[0] for u in msg_users} | {u[0] for u in comp_users}
-        return ids & member_ids   # only real, non-banned members
+
+        if members_only:
+            return ids & member_ids  
+        
+        return ids - bot_ids - banned_ids
 
     active_users_ids = get_active(start, now)
     prev_active_ids = get_active(prev_start, prev_end)
@@ -15183,7 +15191,6 @@ def community_analytics(community_slug):
             "status": status
         })
 
-    # ================= SEGMENT PERCENTAGES =================
 
     total_all = sum(seg_counts.values()) or 1
 
@@ -15197,58 +15204,48 @@ def community_analytics(community_slug):
         "banned": pct(seg_counts["banned"])
     }
 
-    # ================= RETENTION =================
+    def retention_rate(base_ids, later_ids):
+        if not base_ids:
+            return None  
+        return round(len(base_ids & later_ids) / len(base_ids) * 100, 2)
 
-    started_users = db.session.query(distinct(CommunityUserRole.user_id)).filter(
-        CommunityUserRole.community_id == community_id,
-        CommunityUserRole.joined_at < start,
-        CommunityUserRole.banned == False
-    ).all()
+    retention = None
+    retention_base = 0
+    retention_trend = None
 
-    started_ids = set([u[0] for u in started_users])
-    returned_ids = started_ids & active_users_ids
+    if has_previous_period:
+        prev_base_ids = get_active(prev_start, prev_end, members_only=False)
+        retention_base = len(prev_base_ids)
+        retention = retention_rate(prev_base_ids, active_users_ids)
 
-    retention = 0
-    if started_ids:
-        retention = round((len(returned_ids) / len(started_ids)) * 100, 2)
+        if has_prev_prev_period and retention is not None:
+            prev_prev_base_ids = get_active(prev_prev_start, prev_prev_end, members_only=False)
+            prev_retention = retention_rate(prev_prev_base_ids, prev_base_ids)
 
-    prev_started = db.session.query(distinct(CommunityUserRole.user_id)).filter(
-        CommunityUserRole.community_id == community_id,
-        CommunityUserRole.joined_at < prev_start,
-        CommunityUserRole.banned == False
-    ).all()
-
-    prev_started_ids = set([u[0] for u in prev_started])
-    prev_returned_ids = prev_started_ids & prev_active_ids
-
-    prev_retention = 0
-    if prev_started_ids:
-        prev_retention = round((len(prev_returned_ids) / len(prev_started_ids)) * 100, 2)
-
-    retention_trend = percent_change(retention, prev_retention, has_previous_period)
-
-    # ================= OTHER DATA =================
+            if prev_retention is not None:
+                retention_trend = round(retention - prev_retention, 2) 
 
     latest_activity = build_latest_activity(community_id)
     locations = build_user_locations(community_id)
     chart = build_user_chart(community_id, start, now, range_key)
-
-    # ================= RESPONSE =================
 
     return jsonify({
         "range": range_key,
         "total": {"value": total_users, "trend": total_trend},
         "active": {"value": active_users, "trend": active_trend},
         "new": {"value": new_users, "trend": new_trend},
-        "retention": {"value": retention, "trend": retention_trend},
+        "retention": {
+            "value": retention,          
+            "trend": retention_trend,   
+            "trend_unit": "pts",
+            "base": retention_base    
+        },
         "segments": segments,
         "latest_activity": latest_activity,
         "locations": locations,
         "chart": chart,
         "users": users_list
-    })
-
-
+    }) 
 
 def build_top_reviewers(community_id, limit=4):
 
@@ -37583,4 +37580,4 @@ _boot_background_workers()
 
 
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=8000)
+    socketio.run(app, host="0.0.0.0", port=8000, debug=True)

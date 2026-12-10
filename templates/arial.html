@@ -3579,83 +3579,137 @@ body .quest-content {
   font-size: 13px;
   color: var(--text-muted);
 }
-
 #highlight-toolbar{
   position: absolute;
   z-index: 99999;
   display: none;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-  background: var(--bg-app);
-  border: 0.99px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.45);
-  backdrop-filter: blur(8px);
+  gap: 2px;
+  height: 40px;
+  padding: 0 8px;
+  color: var(--text-main);
+  background: var(--card-bg-glassy);
+  border: none;
+  border-radius: 20px;
+  box-shadow:
+    0 10px 32px rgba(0,0,0,.5),
+    0 0 18px rgba(255,255,255,.06),
+    inset 0 1px 0 rgba(255,255,255,.14);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   user-select: none;
+  animation: tbPop .14s ease-out;
 }
 
-
-.tb-btn.link-btn{
-  display: none;
-}
-.tb-divider.vertical{
-  display: none;
+@keyframes tbPop{
+  from{ opacity: 0; transform: translateY(4px) scale(.96); }
+  to{ opacity: 1; transform: none; }
 }
 
+/* gradient edge */
+#highlight-toolbar::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 0.8px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255,255,255,.6),
+    rgba(255,255,255,.08) 40%,
+    rgba(255,255,255,.08) 60%,
+    rgba(255,255,255,.45)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
 
+#highlight-toolbar.tb-below::after {
+  top: -6px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(180deg);
+}
 
 #highlight-toolbar::after{
-  content:"";
-  position:absolute;
-  bottom:-6px;
-  left:50%;
-  transform:translateX(-50%);
-  width:12px;
-  background-color: var(--bg-app);
-  height:12px;
-  background:#0e0f13;
-  transform:translateX(-50%) rotate(45deg);
-  border-right:1px solid var(--border);
-  border-bottom:1px solid var(--border);
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--card-bg-glassy);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%); 
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
 }
 
+/* buttons */
 .tb-btn{
-  width:28px;
-  height:28px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:6px;
-  cursor:pointer;
-  transition:.15s;
+  width: 32px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background .15s, transform .1s;
 }
 
 .tb-btn:hover{
-  background: var(--bg-hover-hover);
+  background: var(--bg-surface);
+}
+
+.tb-btn:active{
+  transform: scale(.92);
+}
+
+.tb-btn.active{
+  background: var(--bg-surface);
 }
 
 .tb-btn svg{
-  width:16px;
-  height:16px;
-  fill: var(--text-main);
-  opacity:.9;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  opacity: .9;
+  transition: opacity .15s;
 }
 
+.tb-btn:hover svg,
+.tb-btn.active svg{
+  opacity: 1;
+}
+
+.tb-btn[data-action="bold"] svg{ width: 14px; height: 14px; }
+.tb-btn[data-action="italic"] svg{ width: 18px; height: 18px; }
+.tb-btn[data-action="underline"] svg{ width: 22px; height: 22px; }
+.tb-btn[data-action="strike"] svg{ width: 18px; height: 18px; }
+.tb-btn[data-action="link"] svg{ width: 15px; height: 15px; }
+
+/* dividers */
 .tb-divider{
-  width:1px;
-  height:18px;
-  margin: 8px 0;
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
   background: var(--border);
 }
 
 .tb-divider.vertical{
-  height: 100%;
-  margin:0 4px;
+  display: none;
+  height: 18px;
+  margin: 0 3px;
 }
 
-.link-btn{
-  background: var(--bg-hover-hover);
+/* link button (hidden until your JS shows it) */
+.tb-btn.link-btn{
+  display: none;
 }
 
 

@@ -303,8 +303,7 @@ window.addEventListener("popstate", async () => {
       console.log("[popstate] box:", box, "| fetchLock:", window.__FETCH_LOCK__, "| active:", window.__ACTIVE_SUBQUEST__);
 
       if (!box) return;
-
-      // force through the guards that can silently swallow the call
+ 
       window.__FETCH_LOCK__ = false;
       window.__ACTIVE_SUBQUEST__ = null;
 
@@ -2967,9 +2966,13 @@ function parseQuestDescription(text){
   );
 
   /* =========================
-     5) REMOVE LINE BREAKS
+     5) KEEP LINE BREAKS
+     - newlines next to block tags / <br> are dropped (they'd double the gap)
+     - every other newline becomes <br>
   ========================= */
-  out = out.replace(/\n/g, "");
+  out = out.replace(/\r\n?/g, "\n");
+  out = out.replace(/\n*(<\/?(?:div|p|br)\b[^>]*>)\n*/gi, "$1");
+  out = out.replace(/\n/g, "<br>");
 
   return out;
 }

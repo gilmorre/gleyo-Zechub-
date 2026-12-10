@@ -12106,6 +12106,7 @@ function updateConditionColumnState() {
   }
 
   const toolbar = document.getElementById("highlight-toolbar");
+  if (toolbar.parentElement !== document.body) document.body.appendChild(toolbar);
 
   
   document.querySelector('[data-action="bold"]').innerHTML = ShrtCutHighlightSVGs.bold;
@@ -12113,12 +12114,46 @@ function updateConditionColumnState() {
   document.querySelector('[data-action="underline"]').innerHTML = ShrtCutHighlightSVGs.underline;
   document.querySelector('[data-action="strike"]').innerHTML = ShrtCutHighlightSVGs.stikethrough;
   document.querySelector('[data-action="link"]').innerHTML = ShrtCutHighlightSVGs.link;
-  function bindToolbar(block){
-    block.addEventListener("mouseup", showToolbar);
-    block.addEventListener("keyup", showToolbar);
-  }
+  const IS_TOUCH = window.matchMedia("(pointer: coarse)").matches;
 
-  document.addEventListener("scroll", () => toolbar.style.display = "none");
+function bindToolbar(block){
+  block.addEventListener("mouseup", showToolbar);
+  block.addEventListener("keyup", showToolbar);
+}
+
+  let selToolbarTimer = null;
+  document.addEventListener("selectionchange", () => {
+    clearTimeout(selToolbarTimer);
+    selToolbarTimer = setTimeout(() => {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) {
+        if (!document.querySelector("#linkNameModal.show")) hideToolbar();
+        return;
+      }
+      const node = sel.anchorNode;
+      const el = node && node.nodeType === 3 ? node.parentNode : node;
+      if (!el || !el.closest || !el.closest(".main-text-area .text-block")) return;
+      showToolbar();
+    }, 200);  
+  });
+
+  ["mousedown", "touchstart", "pointerdown"].forEach(evt => {
+    toolbar.addEventListener(evt, e => {
+      if (e.target.closest(".tb-btn")) e.preventDefault();
+    }, { passive: false });
+  });
+
+  document.addEventListener("scroll", () => {
+    if (toolbar.style.display === "flex") showToolbar();
+  }, true);
+
+  // 👇 ADD HERE
+  window.visualViewport?.addEventListener("resize", () => {
+    if (toolbar.style.display === "flex") showToolbar();
+  });
+  window.visualViewport?.addEventListener("scroll", () => {
+    if (toolbar.style.display === "flex") showToolbar();
+  });
 
   function selectionIsOnlySyntax(range){
     const frag = range.cloneContents();
@@ -12238,9 +12273,38 @@ function updateConditionColumnState() {
 
     const rect = range.getBoundingClientRect();
 
+    toolbar.style.position = "absolute";   
     toolbar.style.display = "flex";
-    toolbar.style.top  = window.scrollY + rect.top - 55 + "px";
-    toolbar.style.left = window.scrollX + rect.left + (rect.width/2) - (toolbar.offsetWidth/2) + "px";
+
+    const GAP = 10;
+    const h = toolbar.offsetHeight;
+    const w = toolbar.offsetWidth;
+
+    const selTop    = rect.top    + window.scrollY;
+    const selBottom = rect.bottom + window.scrollY;
+    const selCenter = rect.left + rect.width / 2 + window.scrollX;
+
+    const vv = window.visualViewport;
+    const visTop    = vv ? vv.pageTop  : window.scrollY;
+    const visLeft   = vv ? vv.pageLeft : window.scrollX;
+    const visHeight = vv ? vv.height   : window.innerHeight;
+    const visWidth  = vv ? vv.width    : window.innerWidth;
+
+    let top = selTop - h - GAP;
+    let below = false;
+    if (top < visTop + 8) {
+      top = selBottom + (IS_TOUCH ? 60 : GAP);
+      below = true;
+    }
+    // never go under the keyboard
+    top = Math.min(top, visTop + visHeight - h - 8);
+
+    let left = selCenter - w / 2;
+    left = Math.max(visLeft + 8, Math.min(left, visLeft + visWidth - w - 8));
+
+    toolbar.style.top  = top + "px";
+    toolbar.style.left = left + "px";
+    toolbar.classList.toggle("tb-below", below);
 
     updateToolbarState(range);
   }

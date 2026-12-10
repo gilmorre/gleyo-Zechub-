@@ -2763,6 +2763,11 @@ body.light .confi-modal {
   box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.15);
 }
 
+.ticket-card.closed,
+.rail-item.closed {
+  display: flex !important;
+}
+
 .sheet-add-btn, .init-sheet-add-btn {
   position: absolute;
   top: 22px;
@@ -5805,13 +5810,26 @@ body.community-locked .all-ticket-container {
 }
 
 .document-name {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--accent);
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  display: block;            
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-name:only-child,
+.document-preview-box > div:not(:first-child) {
+  min-width: 0;
+  flex: 1;
+}
+
+.document-preview-box {
+  max-width: 320px;         
+  overflow: hidden;
 }
 
 .document-size {
@@ -6127,9 +6145,7 @@ audio, .audio-bar {
   color: var(--subtext);
 }
 
-.hidden-tick{
-  display: none;
-}
+ 
 }
 
 @media (max-width: 767px) {
@@ -6937,20 +6953,17 @@ audio, .audio-bar {
 }
 
 /* Chevron */
-/* Chevron base */
 .ticket-filter-trigger .chevron svg {
   width: 15px;
   height: 15px;
   opacity: 0.7;
-  transition: transform 0.2s ease; /* smooth rotate */
+  transition: transform 0.2s ease;
   transform: rotate(0deg);
 }
 
-/* Rotate when open */
 .ticket-filter.open .ticket-filter-trigger .chevron svg {
   transform: rotate(180deg);
 }
-
 
 /* Dropdown menu with gradient edge */
 .ticket-filter-menu {
@@ -6959,7 +6972,6 @@ audio, .audio-bar {
   left: 0;
   width: 100%;
   box-sizing: border-box;
-  position: absolute;
   isolation: isolate;
 
   background: var(--card-bg-glassy);
@@ -6967,7 +6979,7 @@ audio, .audio-bar {
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   border-radius: var(--radius);
- 
+
   --edge-hi: rgba(255, 255, 255, 0.253);
   --edge-lo: rgba(255, 255, 255, 0.05);
 
@@ -6989,7 +7001,6 @@ audio, .audio-bar {
     var(--edge-lo) 72%,
     var(--edge-hi) 100%
   );
-
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -6998,12 +7009,10 @@ audio, .audio-bar {
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-
   pointer-events: none;
   z-index: -1;
 }
 
-/* Open state */
 .ticket-filter.open .ticket-filter-menu {
   display: block;
 }
@@ -7017,27 +7026,27 @@ audio, .audio-bar {
   background: transparent;
 }
 
-/* Hover */
 .ticket-filter-item:hover {
   background: var(--bg-hover);
 }
 
-/* Active (NO ACCENT) */
 .ticket-filter-item.active {
   background: var(--bg-hover-glass);
   font-weight: 500;
 }
 
 
-  .ticket-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 30px;
-  }
+/* ===============================
+   TICKET LIST + CARDS
+   =============================== */
 
+.ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 30px;
+}
 
-/* Ticket card */
 .ticket-card {
   position: relative;
   isolation: isolate;
@@ -7049,7 +7058,7 @@ audio, .audio-bar {
   background: #252a3c;
   border: 1px solid transparent;
   border-radius: 25px;
-  padding: 16px 16px;
+  padding: 16px;
   box-shadow: var(--card-shadow);
   cursor: pointer;
 
@@ -7059,11 +7068,11 @@ audio, .audio-bar {
   transition:
     background 0.2s ease,
     box-shadow 0.2s ease,
+    opacity 0.2s ease,
     --edge-hi 0.2s ease,
     --edge-lo 0.2s ease;
 }
 
-/* Gradient edge */
 .ticket-card::before {
   content: "";
   position: absolute;
@@ -7077,7 +7086,6 @@ audio, .audio-bar {
     var(--edge-lo) 72%,
     var(--edge-hi) 100%
   );
-
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -7086,7 +7094,6 @@ audio, .audio-bar {
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-
   pointer-events: none;
   z-index: -1;
 }
@@ -7095,41 +7102,31 @@ audio, .audio-bar {
   margin-bottom: 8px;
 }
 
-/* Hover */
 .ticket-card:hover {
   background: var(--system-hover);
   --edge-hi: rgba(220, 235, 255, 0.45);
   --edge-lo: rgba(72, 136, 240, 0.12);
 }
 
-/* Active/open ticket: white edge with a subtle blue tint */
-.ticket-card.open {
-  background: color-mix(
-    in srgb,
-    var(--accent) 4%,
-    var(--card-background)
-  );
-
+/* Open ticket: white edge with a subtle blue tint */
+.ticket-card.is-open {
+  background: color-mix(in srgb, var(--accent) 4%, var(--card-background));
   --edge-hi: rgba(190, 215, 255, 0.38);
   --edge-lo: rgba(72, 136, 240, 0.07);
 }
 
-.ticket-card.open:hover {
-  background: color-mix(
-    in srgb,
-    var(--accent) 7%,
-    var(--card-background)
-  );
-
+.ticket-card.is-open:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--card-background));
   --edge-hi: rgba(210, 230, 255, 0.55);
   --edge-lo: rgba(72, 136, 240, 0.16);
 }
 
-.ticket-card.closed {
+/* Closed ticket: faded */
+.ticket-card.is-closed {
   opacity: 0.78;
 }
 
-.ticket-card.closed:hover {
+.ticket-card.is-closed:hover {
   opacity: 1;
 }
 
@@ -7141,24 +7138,23 @@ audio, .audio-bar {
   min-width: 0;
 }
 
-/* Status indicator */
-.ticket-status {
+/* Status dot (member list uses .ticket-status, admin inbox uses .ticket-dot) */
+.ticket-status,
+.ticket-dot {
   width: 9px;
   height: 9px;
   flex: 0 0 9px;
   border-radius: 50%;
 }
 
-.ticket-status.open-dot {
+.ticket-status.open-dot,
+.ticket-dot.dot-open {
   background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(
-    in srgb,
-    var(--accent) 13%,
-    transparent
-  );
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
-.ticket-status.closed-dot {
+.ticket-status.closed-dot,
+.ticket-dot.dot-closed {
   background: #9aa0a6;
 }
 
@@ -7176,8 +7172,11 @@ audio, .audio-bar {
   color: var(--subtext);
 }
 
-/* Action button */
-/* Action button with subtle white-blue gradient edge */
+
+/* ===============================
+   ACTION BUTTON
+   =============================== */
+
 .ticket-action {
   position: relative;
   isolation: isolate;
@@ -7197,9 +7196,9 @@ audio, .audio-bar {
 
   transition:
     background 0.2s ease,
+    color 0.2s ease,
     --edge-hi 0.2s ease,
-    --edge-lo 0.2s ease,
-    color 0.2s ease;
+    --edge-lo 0.2s ease;
 }
 
 .ticket-action::before {
@@ -7215,7 +7214,6 @@ audio, .audio-bar {
     var(--edge-lo) 72%,
     var(--edge-hi) 100%
   );
-
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -7224,10 +7222,39 @@ audio, .audio-bar {
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-
   pointer-events: none;
   z-index: -1;
 }
+
+.ticket-action:hover {
+  background: var(--system-hover);
+  --edge-hi: rgba(210, 230, 255, 0.55);
+  --edge-lo: rgba(72, 136, 240, 0.14);
+}
+
+.ticket-action.readonly {
+  color: var(--subtext);
+  opacity: 0.6;
+}
+
+
+/* ===============================
+   RAIL ITEMS
+   =============================== */
+
+.rail-item.is-closed {
+  opacity: 0.55;
+}
+
+.rail-item.is-closed:hover,
+.rail-item.is-closed.active {
+  opacity: 1;
+}
+
+
+/* ===============================
+   MISC
+   =============================== */
 
 .reaction-filter-emoji {
   font-size: inherit;
@@ -7241,27 +7268,16 @@ img.reaction-filter-emoji {
   display: block;
 }
 
-.ticket-action:hover {
-  background: var(--system-hover);
-  --edge-hi: rgba(210, 230, 255, 0.55);
-  --edge-lo: rgba(72, 136, 240, 0.14);
-}
-
-.ticket-action.readonly {
-  color: var(--subtext);
-}
- 
-.ticket-action.readonly {
-  color: var(--subtext);
-}
-
-/* Keyboard accessibility */
 .ticket-card:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-/* Small screens */
+
+/* ===============================
+   SMALL SCREENS
+   =============================== */
+
 @media (max-width: 480px) {
   .ticket-card {
     padding: 12px;
@@ -7283,12 +7299,7 @@ img.reaction-filter-emoji {
   .ticket-action {
     padding: 7px 10px;
   }
-} 
-
-  .ticket-action.readonly {
-    opacity: 0.6;
-  }
-
+}
 
 .emoji-unique-search {
   color: var(--text)
@@ -7733,7 +7744,6 @@ img.reaction-filter-emoji {
   box-shadow: var(--box-shadow);
 }
 
-/* TEXT */
 .ticket-open-notice-text strong,
 .ticket-closed-notice-text strong {
   font-size: 15px;
@@ -7752,6 +7762,7 @@ img.reaction-filter-emoji {
 .no-open-tickets {
   display: flex;
   flex-direction: column;
+  padding-left: 20px;
   gap: 10px;
   margin-top: 8px;
 }
@@ -16468,6 +16479,7 @@ async function closeTicket(e) {
 
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to close ticket");
+    handleTicketClosed(data); 
 
   } catch (err) {
     alert(err.message);
@@ -18059,49 +18071,46 @@ function replaceTicketNotice(ticketUuid, newNode) {
     document.getElementById("messages")?.appendChild(newNode);
   }
 }
+ 
+function setTicketReadOnly(on) {
+  document.body.classList.toggle("ticket-closed", !!on);
 
+  const input = document.getElementById("chat-input");
+  if (input) input.setAttribute("contenteditable", on ? "false" : "true");
+ 
+  document
+    .querySelectorAll(".message-wrapper, .tnmr-message-input, .tnmr-input-actions, .tnmr-input-actions-image")
+    .forEach(el => {
+      el.style.pointerEvents = "";
+      el.style.userSelect = "";
+      el.classList.remove("ticket-readonly");
+    });
+}
 
+function isTicketClosed(communityId, ticketUuid) {
+  return TicketStore[communityId]?.tickets?.find(t => t.uuid === ticketUuid)?.status === "closed";
+}
+ 
+function lockTicketInteraction()   { setTicketReadOnly(true); }
+function unlockTicketInteraction() { setTicketReadOnly(false); }
+function markActiveTicketClosed()  { setTicketReadOnly(true); }
 
 function handleTicketClosed(payload) {
-  const {
-    community_id,
-    ticket_uuid,
-    closed_by,
-    closed_by_id
-  } = payload;
+  const community_id = Number(payload.community_id);
+  const { ticket_uuid, closed_by, closed_by_id } = payload;
 
-  // ❌ wrong community
   if (CurrentActiveChat.communityId !== community_id) return;
 
-  const store = TicketStore[community_id];
-  if (!store || !store.tickets) return;
+  const isStaff = isStaffRole(getCommunityRole(community_id));
+  const ticket = TicketStore[community_id]?.tickets?.find(t => t.uuid === ticket_uuid);
 
-  // ======================
-  // 🔁 UPDATE CACHE
-  // ======================
-  const ticket = store.tickets.find(t => t.uuid === ticket_uuid);
-  if (!ticket) return;
-
-  ticket.status = "closed";
-  ticket.closed_by = closed_by;
-  ticket.closed_by_id = closed_by_id;
-
-  // ======================
-  // 🧠 ROLE CHECK
-  // ======================
-  const role = getCommunityRole(community_id);
-  const isStaff = isStaffRole(role);
-
-  if (isStaff) {
-    updateAdminTicketCard(ticket_uuid);
-  } else {
-    moveUserTicketToClosed(ticket_uuid);
+  if (ticket && ticket.status !== "closed") {
+    ticket.status = "closed";
+    ticket.closed_by = closed_by;
+    ticket.closed_by_id = closed_by_id;
+    if (isStaff) updateAdminTicketCard(ticket_uuid);
   }
 
-  // ======================
-  // 🎯 ACTIVE TICKET?
-  // ======================
-  const messagesEl = document.getElementById("messages");
   if (CurrentActiveChat.ticketUuid === ticket_uuid) {
     markActiveTicketClosed();
     lockTicketInteraction();
@@ -18114,64 +18123,64 @@ function handleTicketClosed(payload) {
         isStaff
       })
     );
-
-
-  }
-  if (!isStaff) {
-    renderByRole(community_id, false);
+    const box = document.getElementById("messages");
+    if (box) box.scrollTop = box.scrollHeight;
+  } else if (!isStaff) {
+    const root = document.getElementById("ticket-root");
+    if (root && root.style.display !== "none" && root.innerHTML.trim()) {
+      const all = TicketStore[community_id]?.tickets || [];
+      renderTicketList(
+        all.filter(t => t.status === "open"),
+        all.filter(t => t.status === "closed")
+      );
+    }
   }
 
   refreshTicketRail();
-}
-
+} 
 
 function updateAdminTicketCard(ticketUuid) {
   const card = document.querySelector(
-    `.ticket-card[data-ticket-uuid="${ticketUuid}"]`
+    `#ticket-list .ticket-card[data-ticket-uuid="${ticketUuid}"]`
   );
   if (!card) return;
 
-  // remove open visuals
-  card.classList.remove("open");
-  card.classList.add("closed");
+  card.classList.remove("is-open");
+  card.classList.add("is-closed");
   card.dataset.status = "closed";
 
-  // dot
   const dot = card.querySelector(".ticket-dot");
   dot?.classList.remove("dot-open");
   dot?.classList.add("dot-closed");
 
-  // action
   const action = card.querySelector(".ticket-action");
   if (action) {
     action.textContent = "View";
     action.classList.add("readonly");
   }
+
+  filterAdminTickets(document.getElementById("search-ticket-by-ticket")?.value || "");
 }
+
 function moveUserTicketToClosed(ticketUuid) {
   const card = document.querySelector(
-    `.ticket-card[data-ticket-uuid="${ticketUuid}"]`
+    `#ticket-root .ticket-card[data-ticket-uuid="${ticketUuid}"]`
   );
   if (!card) return;
 
-  // update classes
-  card.classList.remove("open");
-  card.classList.add("closed");
+  card.classList.remove("is-open");
+  card.classList.add("is-closed");
 
-  // update dot
   const dot = card.querySelector(".ticket-status");
   dot?.classList.remove("open-dot");
   dot?.classList.add("closed-dot");
 
-  // move DOM
-  const closedSection = document.querySelector(
-    ".ticket-section:last-child"
-  );
+  const closedSection = document.querySelector("#ticket-root .ticket-section:last-child");
   if (!closedSection) return;
 
+  closedSection.querySelector(".ticket-meta:only-of-type")?.remove(); // "No closed tickets"
   closedSection.appendChild(card);
 }
-
 
 
 function markActiveTicketClosed() {
@@ -18279,17 +18288,17 @@ function buildAdminTicketCard(ticket) {
     month: "short"
   });
 
-  const statusClass = ticket.status === "open" ? "open" : "closed";
-  const dotClass = ticket.status === "open" ? "dot-open" : "dot-closed";
-  const actionText = ticket.status === "open" ? "Open" : "View";
-  const actionClass = ticket.status === "open" ? "" : "readonly";
+  const isOpen = ticket.status === "open";
+  const statusClass = isOpen ? "is-open" : "is-closed";
+  const dotClass = isOpen ? "dot-open" : "dot-closed";
+  const actionText = isOpen ? "Open" : "View";
+  const actionClass = isOpen ? "" : "readonly";
 
-  // 🔍 SEARCH KEYS (normalized later)
   const searchBlob = [
     ticket.username,
     ticket.ticket_number,
-    ticket.subject,          // optional
-    ticket.last_message,     // optional
+    ticket.subject,
+    ticket.last_message,
     ticket.status
   ]
     .filter(Boolean)
@@ -18297,11 +18306,11 @@ function buildAdminTicketCard(ticket) {
     .toLowerCase();
 
   return `
-    <div 
+    <div
       class="ticket-card ${statusClass}"
       data-ticket-uuid="${ticket.uuid}"
-      data-search="${searchBlob}"
-      data-user="${ticket.username.toLowerCase()}"
+      data-search="${escapeHTML(searchBlob)}"
+      data-user="${escapeHTML((ticket.username || "").toLowerCase())}"
       data-ticket="${ticket.ticket_number}"
       data-status="${ticket.status}"
     >
@@ -18310,7 +18319,7 @@ function buildAdminTicketCard(ticket) {
         <div>
           <div class="ticket-title">Ticket #${ticket.ticket_number}</div>
           <time class="ticket-meta">
-            From <strong>${ticket.username}</strong> · ${timeText}
+            From <strong>${escapeHTML(ticket.username || "")}</strong> · ${timeText}
           </time>
         </div>
       </div>
@@ -18321,36 +18330,37 @@ function buildAdminTicketCard(ticket) {
   `;
 }
 
+function ticketIcon(size = 20) {
+  return TICKET_SVG.replace('width="24" height="24"', `width="${size}" height="${size}"`);
+}
 
-let activeTicketStatus = "open";
+
+let activeTicketStatus = "all";
 
 function filterAdminTickets(searchQuery = "") {
-  const q = searchQuery.trim().toLowerCase();
-  const cards = document.querySelectorAll(".ticket-card");
+  const list = document.getElementById("ticket-list");
   const empty = document.getElementById("ticket-empty-search");
+  if (!list) return;
 
+  const q = searchQuery.trim().toLowerCase();
   let visibleCount = 0;
 
-  cards.forEach(card => {
+  list.querySelectorAll(".ticket-card").forEach(card => {
     const matchesSearch =
       !q ||
       card.dataset.search?.includes(q) ||
       (q.startsWith("#") && card.dataset.ticket?.startsWith(q.slice(1)));
 
     const matchesStatus =
-      activeTicketStatus === "all" ||
-      card.dataset.status === activeTicketStatus;
+      activeTicketStatus === "all" || card.dataset.status === activeTicketStatus;
 
     const show = matchesSearch && matchesStatus;
-
-    card.style.display = show ? "" : "none";
+    card.style.display = show ? "flex" : "none";
     if (show) visibleCount++;
   });
 
-  empty.style.display = visibleCount === 0 ? "" : "none";
+  if (empty) empty.style.display = visibleCount === 0 ? "block" : "none";
 }
-
-
 
 document.addEventListener("click", e => {
   const filter = document.getElementById("ticket-filter");
@@ -18411,66 +18421,52 @@ function CloseticketOption() {
 }
 
 function buildAdminTicketInbox(tickets) {
+  const LABELS = { all: "All", open: "Open", closed: "Closed" };
+  const item = v => `
+    <div class="ticket-filter-item ${activeTicketStatus === v ? "active" : ""}"
+         data-ticket-value="${v}">${LABELS[v]}</div>`;
+
   return `
     <div class="admin-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <div style="padding: 0 !important; margin: 0 !important; position: relative; top: 2px" class="triggerback left-ticket hidden-tick" onclick="CloseticketOption(event)">
-        
+      <div style="padding: 0 !important; margin: 0 !important; position: relative; top: 2px"
+           class="triggerback left-ticket hidden-tick" onclick="CloseticketOption(event)">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="25" height="25">
-          <path
-            d="M15 6L9 12L15 18"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
+          <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-
       </div>
+
       <div style="margin: 0; padding: 0; font-size: 18px; font-weight: 550; display: flex; align-items: center; gap: 13px">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14 11C14 10.4477 14.4477 10 15 10C15.5523 10 16 10.4477 16 11V13C16 13.5523 15.5523 14 15 14C14.4477 14 14 13.5523 14 13V11Z" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M14.0079 19.0029L13.2579 19.0007V19.0007L14.0079 19.0029ZM14.0137 17L14.7637 17.0022V17H14.0137ZM3.14958 18.8284L2.61991 19.3594H2.61991L3.14958 18.8284ZM3.14958 5.17157L2.61991 4.64058L2.61991 4.64058L3.14958 5.17157ZM2.95308 10.2537L2.58741 10.9085H2.58741L2.95308 10.2537ZM2.01058 8.98947L1.26124 8.95797L2.01058 8.98947ZM2.95308 13.7463L2.58741 13.0915L2.58741 13.0915L2.95308 13.7463ZM2.01058 15.0105L2.75992 14.979L2.01058 15.0105ZM21.0469 10.2537L21.4126 10.9085L21.0469 10.2537ZM21.9894 8.98947L22.7388 8.95797V8.95797L21.9894 8.98947ZM20.8504 5.17157L21.3801 4.64058L21.3801 4.64058L20.8504 5.17157ZM21.0469 13.7463L20.6812 14.4012V14.4012L21.0469 13.7463ZM21.9894 15.0105L22.7388 15.042V15.042L21.9894 15.0105ZM20.8504 18.8284L21.3801 19.3594L21.3801 19.3594L20.8504 18.8284ZM21.9437 14.332L22.5981 13.9656L22.5981 13.9656L21.9437 14.332ZM21.9437 9.66803L22.5981 10.0344L22.5981 10.0344L21.9437 9.66803ZM2.05634 14.332L1.4019 13.9656L1.4019 13.9656L2.05634 14.332ZM2.05634 9.66802L2.71079 9.30168L2.71078 9.30168L2.05634 9.66802ZM14.0137 7H14.7637L14.7637 6.99782L14.0137 7ZM14.0064 4.49855L13.2564 4.50073V4.50073L14.0064 4.49855ZM16.5278 4.0189L16.5471 3.26915L16.5278 4.0189ZM17.0336 19.9642L17.0653 20.7135H17.0653L17.0336 19.9642ZM13.8595 19.8541L13.3299 19.323L13.3299 19.323L13.8595 19.8541ZM14.7579 19.0051L14.7637 17.0022L13.2637 16.9978L13.2579 19.0007L14.7579 19.0051ZM15.0162 16.75C15.1574 16.75 15.2687 16.8637 15.2687 17H16.7687C16.7687 16.0317 15.9823 15.25 15.0162 15.25V16.75ZM15.0162 15.25C14.0501 15.25 13.2637 16.0317 13.2637 17H14.7637C14.7637 16.8637 14.875 16.75 15.0162 16.75V15.25ZM9.99502 4.75H13.5052V3.25H9.99502V4.75ZM13.0079 19.25H9.99502V20.75H13.0079V19.25ZM9.99502 19.25C8.08355 19.25 6.72521 19.2484 5.69469 19.1102C4.68554 18.9749 4.10384 18.721 3.67925 18.2974L2.61991 19.3594C3.3698 20.1074 4.32051 20.4393 5.4953 20.5969C6.64871 20.7516 8.12585 20.75 9.99502 20.75V19.25ZM9.99502 3.25C8.12585 3.25 6.64871 3.24841 5.4953 3.4031C4.32051 3.56066 3.3698 3.89255 2.61991 4.64058L3.67925 5.70256C4.10384 5.27902 4.68554 5.02513 5.69469 4.88979C6.72521 4.75159 8.08355 4.75 9.99502 4.75V3.25ZM2.58741 10.9085C2.97311 11.1239 3.23007 11.533 3.23007 12H4.73007C4.73007 10.9664 4.1586 10.0678 3.31876 9.59884L2.58741 10.9085ZM2.75992 9.02097C2.83795 7.16494 3.09146 6.28889 3.67925 5.70256L2.61991 4.64058C1.59036 5.66758 1.34012 7.08185 1.26124 8.95797L2.75992 9.02097ZM3.23007 12C3.23007 12.467 2.97311 12.8761 2.58741 13.0915L3.31876 14.4012C4.1586 13.9322 4.73007 13.0336 4.73007 12H3.23007ZM1.26124 15.042C1.34012 16.9182 1.59036 18.3324 2.61991 19.3594L3.67925 18.2974C3.09146 17.7111 2.83795 16.8351 2.75992 14.979L1.26124 15.042ZM20.7699 12C20.7699 11.533 21.0269 11.1239 21.4126 10.9085L20.6812 9.59884C19.8414 10.0678 19.2699 10.9664 19.2699 12H20.7699ZM22.7388 8.95797C22.6599 7.08185 22.4096 5.66758 21.3801 4.64058L20.3207 5.70256C20.9085 6.28889 21.1621 7.16494 21.2401 9.02097L22.7388 8.95797ZM21.4126 13.0915C21.0269 12.8761 20.7699 12.467 20.7699 12H19.2699C19.2699 13.0336 19.8414 13.9322 20.6812 14.4012L21.4126 13.0915ZM21.2401 14.979C21.1621 16.8351 20.9085 17.7111 20.3207 18.2974L21.3801 19.3594C22.4096 18.3324 22.6599 16.9182 22.7388 15.042L21.2401 14.979ZM20.6812 14.4012C20.9652 14.5597 21.1507 14.6636 21.2761 14.7427C21.3379 14.7817 21.3653 14.8024 21.3735 14.8093C21.388 14.8213 21.3375 14.7846 21.2892 14.6983L22.5981 13.9656C22.5153 13.8177 22.4043 13.7154 22.3304 13.6542C22.2503 13.5878 22.1613 13.5276 22.0764 13.4741C21.9087 13.3683 21.6804 13.2411 21.4126 13.0915L20.6812 14.4012ZM22.7388 15.042C22.746 14.8706 22.7541 14.6937 22.7476 14.5458C22.741 14.3959 22.7178 14.1795 22.5981 13.9656L21.2892 14.6983C21.2386 14.6079 21.2461 14.5457 21.249 14.6117C21.2503 14.6404 21.2505 14.6822 21.2488 14.7464C21.2472 14.8104 21.244 14.8847 21.2401 14.979L22.7388 15.042ZM21.4126 10.9085C21.6804 10.7589 21.9087 10.6317 22.0764 10.5259C22.1613 10.4724 22.2503 10.4122 22.3304 10.3458C22.4043 10.2846 22.5153 10.1823 22.5981 10.0344L21.2892 9.30168C21.3375 9.21543 21.388 9.17871 21.3735 9.19072C21.3653 9.19756 21.3379 9.21832 21.2761 9.25725C21.1507 9.33637 20.9652 9.44028 20.6812 9.59884L21.4126 10.9085ZM21.2401 9.02097C21.244 9.11528 21.2472 9.18961 21.2488 9.25357C21.2505 9.31779 21.2503 9.35964 21.249 9.38827C21.2461 9.45428 21.2386 9.39206 21.2892 9.30169L22.5981 10.0344C22.7178 9.82054 22.741 9.60408 22.7476 9.45419C22.7541 9.30634 22.746 9.12945 22.7388 8.95797L21.2401 9.02097ZM2.58741 13.0915C2.31959 13.2411 2.0913 13.3683 1.92358 13.4741C1.83872 13.5276 1.74971 13.5878 1.66957 13.6542C1.59566 13.7154 1.48474 13.8177 1.4019 13.9656L2.71078 14.6983C2.6625 14.7846 2.61198 14.8213 2.62648 14.8093C2.63474 14.8024 2.66215 14.7817 2.72387 14.7427C2.84929 14.6636 3.03482 14.5597 3.31876 14.4012L2.58741 13.0915ZM2.75992 14.979C2.75595 14.8847 2.75285 14.8104 2.7512 14.7464C2.74954 14.6822 2.74973 14.6404 2.75099 14.6117C2.75389 14.5457 2.76137 14.6079 2.71078 14.6983L1.4019 13.9656C1.28221 14.1795 1.25903 14.3959 1.25244 14.5458C1.24593 14.6937 1.25403 14.8706 1.26124 15.042L2.75992 14.979ZM3.31876 9.59884C3.03482 9.44028 2.84929 9.33637 2.72386 9.25725C2.66214 9.21832 2.63474 9.19756 2.62648 9.19072C2.61198 9.17871 2.66251 9.21543 2.71079 9.30168L1.4019 10.0344C1.48473 10.1823 1.59565 10.2846 1.66956 10.3458C1.74971 10.4122 1.83872 10.4724 1.92357 10.5259C2.0913 10.6317 2.31959 10.7589 2.58741 10.9085L3.31876 9.59884ZM1.26124 8.95797C1.25403 9.12945 1.24593 9.30634 1.25244 9.45419C1.25903 9.60408 1.28221 9.82054 1.4019 10.0344L2.71078 9.30168C2.76137 9.39206 2.75389 9.45428 2.75099 9.38827C2.74973 9.35964 2.74954 9.31779 2.7512 9.25357C2.75285 9.18961 2.75595 9.11528 2.75992 9.02097L1.26124 8.95797ZM14.7637 6.99782L14.7564 4.49637L13.2564 4.50073L13.2637 7.00218L14.7637 6.99782ZM15.0162 7.25C14.875 7.25 14.7637 7.13631 14.7637 7H13.2637C13.2637 7.96826 14.0501 8.75 15.0162 8.75V7.25ZM15.2687 7C15.2687 7.13631 15.1574 7.25 15.0162 7.25V8.75C15.9823 8.75 16.7687 7.96826 16.7687 7H15.2687ZM15.2687 4.51618V7H16.7687V4.51618H15.2687ZM16.5084 4.76865C18.6966 4.82509 19.6778 5.06124 20.3208 5.70256L21.3801 4.64058C20.2676 3.53084 18.6939 3.32452 16.5471 3.26915L16.5084 4.76865ZM16.7687 4.51618C16.7687 4.656 16.6534 4.77239 16.5084 4.76865L16.5471 3.26915C15.8429 3.25099 15.2687 3.81835 15.2687 4.51618H16.7687ZM13.5052 4.75C13.3698 4.75 13.2568 4.64027 13.2564 4.50073L14.7564 4.49637C14.7544 3.80569 14.1931 3.25 13.5052 3.25V4.75ZM17.0653 20.7135C18.9399 20.6343 20.353 20.384 21.3801 19.3594L20.3208 18.2974C19.7336 18.8831 18.8563 19.1365 17.002 19.2148L17.0653 20.7135ZM15.2687 17V18.9765H16.7687V17H15.2687ZM13.2579 19.0007C13.2575 19.121 13.2572 19.2136 13.255 19.2926C13.2528 19.3721 13.249 19.4192 13.245 19.4481C13.2411 19.4764 13.2396 19.4669 13.2513 19.4387C13.2654 19.4045 13.2911 19.3617 13.3299 19.323L14.389 20.3852C14.6246 20.1502 14.701 19.8709 14.7311 19.6521C14.7582 19.4548 14.7573 19.219 14.7579 19.0051L13.2579 19.0007ZM13.0079 20.75C13.2218 20.75 13.4576 20.7516 13.6549 20.7251C13.8739 20.6957 14.1534 20.6201 14.389 20.3852L13.3299 19.323C13.3687 19.2843 13.4116 19.2587 13.4458 19.2447C13.4741 19.2331 13.4836 19.2346 13.4553 19.2384C13.4264 19.2423 13.3792 19.246 13.2998 19.248C13.2208 19.25 13.1282 19.25 13.0079 19.25V20.75ZM17.002 19.2148C16.8812 19.2199 16.7889 19.2238 16.7101 19.225C16.631 19.2262 16.5849 19.2244 16.5575 19.2217C16.5309 19.2191 16.5426 19.2175 16.5734 19.2292C16.6103 19.2433 16.6536 19.2685 16.6917 19.305L15.6536 20.3878C15.8978 20.6219 16.183 20.6921 16.4108 20.7145C16.6127 20.7344 16.8518 20.7225 17.0653 20.7135L17.002 19.2148ZM15.2687 18.9765C15.2687 19.1953 15.267 19.4374 15.295 19.6397C15.3263 19.8655 15.407 20.1514 15.6536 20.3878L16.6917 19.305C16.7313 19.343 16.7584 19.3863 16.7737 19.4221C16.7863 19.4516 16.7848 19.4622 16.7808 19.4337C16.7768 19.4046 16.7729 19.3566 16.7708 19.2753C16.7687 19.1945 16.7687 19.0997 16.7687 18.9765H15.2687Z" fill="currentColor"/>
-          </svg>
+        ${ticketIcon(20)}
         Ticket Inbox
       </div>
+
       <div class="hidden-tick"></div>
     </div>
 
     <div class="admin-controls">
-
       <div class="ticket-search">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/>
           <path d="M16 16L21 21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
-        <input
-          type="text"
-          placeholder="Search by user, ticket #, keyword…"
-          id="search-ticket-by-ticket"
-        />
+        <input type="text" placeholder="Search by user, ticket #, keyword…" id="search-ticket-by-ticket" />
       </div>
 
-      <!-- 🔽 CUSTOM DROPDOWN -->
       <div class="ticket-filter" id="ticket-filter">
         <div class="ticket-filter-trigger" id="ticket-filter-trigger">
-          <span id="ticket-filter-label" style="font-size:14px">Open</span>
+          <span id="ticket-filter-label" style="font-size:14px">${LABELS[activeTicketStatus]}</span>
           <span class="chevron">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path
-                fill-rule="evenodd"
-                clip-rule="evenodd"
+              <path fill-rule="evenodd" clip-rule="evenodd"
                 d="M4.29289 8.29289C4.68342 7.90237 5.31658 7.90237 5.70711 8.29289L12 14.5858L18.2929 8.29289C18.6834 7.90237 19.3166 7.90237 19.7071 8.29289C20.0976 8.68342 20.0976 9.31658 19.7071 9.70711L12.7071 16.7071C12.3166 17.0976 11.6834 17.0976 11.2929 16.7071L4.29289 9.70711C3.90237 9.31658 3.90237 8.68342 4.29289 8.29289Z"
-                fill="currentColor"
-              />
+                fill="currentColor"/>
             </svg>
-
           </span>
         </div>
 
         <div class="ticket-filter-menu" id="ticket-filter-menu">
-          <div class="ticket-filter-item active" data-ticket-value="open">Open</div>
-          <div class="ticket-filter-item" data-ticket-value="closed">Closed</div>
-          <div class="ticket-filter-item" data-ticket-value="all">All</div>
+          ${item("all")}${item("open")}${item("closed")}
         </div>
       </div>
     </div>
@@ -18478,7 +18474,6 @@ function buildAdminTicketInbox(tickets) {
     <div class="ticket-list" id="ticket-list">
       ${tickets.map(buildAdminTicketCard).join("")}
 
-      <!-- 🔍 EMPTY SEARCH STATE -->
       <div class="ticket-empty-search" id="ticket-empty-search" style="display:none;">
         <p style="font-size: 15px;">No results found</p>
       </div>
@@ -18569,7 +18564,7 @@ function isRailMode() {
 function buildRailItem(t) {
   const active = CurrentActiveChat.ticketUuid === t.uuid ? "active" : "";
   return `
-    <div class="rail-item ${t.status} ${active}"
+    <div class="rail-item is-${t.status} ${active}"
          data-ticket-uuid="${t.uuid}"
          data-ticket="${t.ticket_number}">
       ${TICKET_SVG}
@@ -18703,61 +18698,48 @@ function renderTicketList(openTickets, closedTickets) {
   root.style.display = "flex";
 
   const renderTicket = (t) => {
-    const actionText = t.status === "open" ? "Open" : "View";
-    const actionClass = t.status === "open" ? "" : "readonly";
-
+    const isOpen = t.status === "open";
     return `
-      <div class="ticket-card ${t.status}"
-          data-ticket-uuid="${t.uuid}"
-          data-ticket="${t.ticket_number}">
+      <div class="ticket-card is-${t.status}"
+           data-ticket-uuid="${t.uuid}"
+           data-ticket="${t.ticket_number}"
+           data-status="${t.status}">
 
         <div class="ticket-left">
           <span class="ticket-status ${t.status}-dot"></span>
           <div>
             <div class="ticket-title">Ticket #${t.ticket_number}</div>
             <time class="ticket-meta">
-              ${t.status === "open" ? "Opened" : "Closed"}
+              ${isOpen ? "Opened" : "Closed"}
               ${new Date(t.created_at).toLocaleString()}
             </time>
           </div>
         </div>
 
-        <button class="ticket-action open-ticket-chat ${actionClass}">
-          ${actionText}
+        <button class="ticket-action open-ticket-chat ${isOpen ? "" : "readonly"}">
+          ${isOpen ? "Open" : "View"}
         </button>
       </div>
-
     `;
   };
-
 
   root.innerHTML = `
     <div class="tickets-main">
 
       <div class="tickets-header" style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="padding: 0 !important; margin: 0 !important; position: relative; top: 2px" class="triggerback left-ticket hidden-tick" onclick="CloseticketOption()">
-          
+        <div style="padding: 0 !important; margin: 0 !important; position: relative; top: 2px"
+             class="triggerback left-ticket hidden-tick" onclick="CloseticketOption()">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="25" height="25">
-            <path
-              d="M15 6L9 12L15 18"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
+            <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-
         </div>
-        <div style="margin: 0; padding: 0; font-size: 18px; font-weight: 550; display: flex; align-items: center">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
-             width="20" height="20"
-             style="margin-right: 5px; position: relative; top: -2px">
-          <path fill-rule="evenodd" clip-rule="evenodd"
-            d="M14.0079 19.0029L14.0137 17C14.0137 16.4477 14.4625 16 15.0162 16C15.5698 16 16.0187 16.4477 16.0187 17V18.9765C16.0187 19.458 16.0187 19.6988 16.1731 19.8464C16.3275 19.9941 16.5637 19.984 17.0362 19.964C18.8991 19.8852 20.0437 19.6332 20.8504 18.8284C21.6591 18.0218 21.911 16.8766 21.9894 15.0105C22.005 14.6405 22.0128 14.4554 21.9437 14.332C21.8746 14.2085 21.5987 14.0545 21.0469 13.7463C20.4341 13.4041 20.0199 12.7503 20.0199 12C20.0199 11.2497 20.4341 10.5959 21.0469 10.2537C21.5987 9.94554 21.8746 9.79147 21.9437 9.66803C22.0128 9.54458 22.005 9.35954 21.9894 8.98947C21.911 7.12339 21.6591 5.97823 20.8504 5.17157C19.9727 4.29604 18.6952 4.0748 16.5278 4.0189C16.2482 4.01169 16.0187 4.23718 16.0187 4.51618V7C16.0187 7.55228 15.5698 8 15.0162 8C14.4625 8 14.0137 7.55228 14.0137 7L14.0064 4.49855C14.0056 4.22298 13.7814 4 13.5052 4H9.99502C6.21439 4 4.32407 4 3.14958 5.17157C2.34091 5.97823 2.08903 7.12339 2.01058 8.98947C1.99502 9.35954 1.98724 9.54458 2.05634 9.66802C2.12545 9.79147 2.40133 9.94554 2.95308 10.2537C3.56586 10.5959 3.98007 11.2497 3.98007 12C3.98007 12.7503 3.56586 13.4041 2.95308 13.7463C2.40133 14.0545 2.12545 14.2085 2.05634 14.332C1.98724 14.4554 1.99502 14.6405 2.01058 15.0105C2.08903 16.8766 2.34091 18.0218 3.14958 18.8284C4.32407 20 6.21438 20 9.99502 20H13.0054C13.4767 20 13.7124 20 13.8591 19.8541C14.0058 19.7081 14.0065 19.4731 14.0079 19.0029ZM16.0187 13V11C16.0187 10.4477 15.5698 10 15.0162 10C14.4625 10 14.0137 10.4477 14.0137 11V13C14.0137 13.5523 14.4625 14 15.0162 14C15.5698 14 16.0187 13.5523 16.0187 13Z"
-            fill="currentColor"/>
-        </svg>
+
+        <div style="margin: 0; padding: 0; font-size: 18px; font-weight: 550; display: flex; align-items: center; gap: 5px">
+          ${ticketIcon(20)}
           Support Ticket
-          </div>
+        </div>
+
         <div class="hidden-tick"></div>
       </div>
 
@@ -18767,7 +18749,6 @@ function renderTicketList(openTickets, closedTickets) {
           ? openTickets.map(renderTicket).join("")
           : buildNoOpenTicketsCTA()}
       </div>
-
 
       <div class="ticket-section">
         <h3 class="section-title">Closed Tickets</h3>
@@ -18779,12 +18760,59 @@ function renderTicketList(openTickets, closedTickets) {
   `;
 }
 
+function showTicketPanelState(isStaff, html) {
+  const emptyBox = document.getElementById("inject-ui-ticket");
+  const inboxBox = document.getElementById("admin-main");
+  const adminBox = document.getElementById("admins-456215323");
+  const userRoot = document.getElementById("ticket-root");
+
+  document.querySelector(".all-ticket-container")?.classList.remove("hide");
+
+  if (isStaff) {
+    if (adminBox) adminBox.style.display = "none";
+    if (emptyBox) { emptyBox.innerHTML = ""; emptyBox.style.display = "none"; }
+    if (inboxBox) { inboxBox.innerHTML = html; inboxBox.style.display = "flex"; }
+  } else if (userRoot) {
+    userRoot.innerHTML = html;
+    userRoot.style.display = "flex";
+  }
+}
+
+const TicketFetchInflight = Object.create(null);
+function buildTicketSkeleton(isStaff, rows = 4) {
+  const card = () => `
+    <div class="tk-skel-card">
+      <div class="tk-skel-left">
+        <span class="tk-skel tk-skel-dot"></span>
+        <div class="tk-skel-lines">
+          <span class="tk-skel tk-skel-line" style="width:90px"></span>
+          <span class="tk-skel tk-skel-line" style="width:${140 + Math.floor(Math.random() * 60)}px"></span>
+        </div>
+      </div>
+      <span class="tk-skel tk-skel-btn"></span>
+    </div>`;
+
+  return `
+    <div class="tk-skel-wrap">
+      <div class="tk-skel-header">
+        <span class="tk-skel tk-skel-title"></span>
+      </div>
+      ${isStaff ? `
+        <div class="tk-skel-controls">
+          <span class="tk-skel tk-skel-search"></span>
+          <span class="tk-skel tk-skel-filter"></span>
+        </div>` : `<span class="tk-skel tk-skel-line" style="width:110px;margin-top:24px"></span>`}
+      <div class="tk-skel-list">
+        ${Array.from({ length: rows }, card).join("")}
+      </div>
+    </div>`;
+}
+
 
 async function decideAndRenderTickets(communityId) {
   if (!communityId) return;
 
-  const role = getCommunityRole(communityId);
-  const isStaff = isStaffRole(role);
+  const isStaff = isStaffRole(getCommunityRole(communityId));
 
   // ---------- CACHE ----------
   if (TicketStore[communityId]?.fetched) {
@@ -18792,10 +18820,13 @@ async function decideAndRenderTickets(communityId) {
     return;
   }
 
+  showTicketPanelState(isStaff, buildTicketSkeleton(isStaff));
+
+  if (TicketFetchInflight[communityId]) return;
+  TicketFetchInflight[communityId] = true;
+
   try {
-    const endpoint = isStaff
-      ? "/api/tickets/admin"   // admins see all tickets
-      : "/api/tickets/my";     // users see own tickets
+    const endpoint = isStaff ? "/api/tickets/admin" : "/api/tickets/my";
 
     const res = await fetch(endpoint, {
       method: "POST",
@@ -18807,22 +18838,39 @@ async function decideAndRenderTickets(communityId) {
       body: JSON.stringify({ community_id: communityId })
     });
 
-    if (!res.ok) throw new Error(await res.text());
-
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (handleFeatureLocked(res, data)) return;
+    if (!res.ok) throw new Error(data.error || "Failed to load tickets");
 
     TicketStore[communityId] = {
       tickets: data.tickets || [],
       fetched: true
     };
 
+    if (CurrentActiveChat.communityId !== communityId) return;
+
     renderByRole(communityId, isStaff);
+    refreshTicketRail();
 
   } catch (err) {
     console.error("❌ Ticket fetch failed:", err);
+    if (CurrentActiveChat.communityId !== communityId) return;
+
+    showTicketPanelState(isStaff, `
+      <div class="tk-error">
+        <p>Couldn't load tickets.</p>
+        <button class="tk-retry" type="button">Try again</button>
+      </div>
+    `);
+  } finally {
+    delete TicketFetchInflight[communityId];
   }
 }
 
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".tk-retry")) return;
+  decideAndRenderTickets(CurrentActiveChat.communityId);
+});
 
 function renderAdminTickets(tickets = []) {
   const container = document.getElementById("admins-456215323");
@@ -18833,22 +18881,20 @@ function renderAdminTickets(tickets = []) {
 
   container.style.display = "none";
 
-  // ---------- CLEAR BOTH FIRST ----------
   emptyBox.innerHTML = "";
   inboxBox.innerHTML = "";
   emptyBox.style.display = "none";
   inboxBox.style.display = "none";
 
-  // ---------- EMPTY STATE ----------
   if (!tickets.length) {
     emptyBox.innerHTML = buildAdminEmpty();
     emptyBox.style.display = "block";
     return;
   }
 
-  // ---------- HAS TICKETS ----------
   inboxBox.innerHTML = buildAdminTicketInbox(tickets);
   inboxBox.style.display = "flex";
+  filterAdminTickets("");
 }
 
 
@@ -40124,6 +40170,151 @@ document
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* ===============================
+   TICKET LOADING SKELETON
+   =============================== */
+
+.tk-skel-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tk-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.10) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: tk-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes tk-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.tk-skel-header {
+  display: flex;
+  justify-content: center;
+}
+
+.tk-skel-title {
+  width: 160px;
+  height: 22px;
+}
+
+.tk-skel-controls {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.tk-skel-search {
+  flex: 1;
+  height: 42px;
+  border-radius: 18px;
+}
+
+.tk-skel-filter {
+  width: 120px;
+  height: 42px;
+  border-radius: 18px;
+}
+
+.tk-skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.tk-skel-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 25px;
+  background: #252a3c;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tk-skel-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tk-skel-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 9px;
+}
+
+.tk-skel-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tk-skel-line {
+  height: 12px;
+  max-width: 100%;
+}
+
+.tk-skel-btn {
+  width: 58px;
+  height: 30px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+/* error state */
+.tk-error {
+  width: 100%;
+  text-align: center;
+  padding: 60px 0;
+  color: var(--subtext);
+  font-size: 14px;
+}
+
+.tk-retry {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--bg-surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tk-retry:hover {
+  background: var(--system-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-skel { animation: none; }
+}
+
+body.ticket-closed #messages .message-wrapper,
+body.ticket-closed .tnmr-message-input,
+body.ticket-closed .tnmr-input-actions,
+body.ticket-closed .tnmr-input-actions-image {
+  pointer-events: none;
+  user-select: none;
+}
+
+body.ticket-closed .tnmr-message-input {
+  opacity: 0.5;
 }
 </style>
 

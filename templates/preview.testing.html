@@ -14744,6 +14744,262 @@ async function joinCommunityAndOpen(jc) {
   }
 }
 
+
+const ProfileCache = Object.create(null);
+const ProfileInflight = Object.create(null);
+const ProfileNameIndex = Object.create(null);
+const PROFILE_TTL = 5 * 60 * 1000;
+
+function fmtNum(n) {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+  return String(n);
+}
+
+function profileKey(communityId, ref) {
+  if (ref.userId) return `${communityId}:${ref.userId}`;
+  const lower = String(ref.username || "").toLowerCase();
+  const id = ProfileNameIndex[`${communityId}:${lower}`];
+  return id ? `${communityId}:${id}` : `${communityId}:n:${lower}`;
+}
+
+function readProfileCache(communityId, ref) {
+  const hit = ProfileCache[profileKey(communityId, ref)];
+  return hit && Date.now() - hit.t < PROFILE_TTL ? hit.data : null;
+}
+
+function fetchMemberProfile(communityId, ref) {
+  const cached = readProfileCache(communityId, ref);
+  if (cached) return Promise.resolve(cached);
+
+  const key = profileKey(communityId, ref);
+  if (ProfileInflight[key]) return ProfileInflight[key];
+
+  const url = ref.userId
+    ? `/api/community/${communityId}/member/${ref.userId}/profile`
+    : `/api/community/${communityId}/member/by-username/${encodeURIComponent(ref.username)}/profile`;
+
+  ProfileInflight[key] = fetch(url, { credentials: "include" })
+    .then(async res => {
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (!d.profile) return null;
+      const p = d.profile;
+      ProfileCache[`${communityId}:${p.user_id}`] = { data: p, t: Date.now() };
+      if (p.username) {
+        ProfileNameIndex[`${communityId}:${p.username.toLowerCase()}`] = p.user_id;
+      }
+      return p;
+    })
+    .catch(() => null)
+    .finally(() => { delete ProfileInflight[key]; });
+
+  return ProfileInflight[key];
+}
+
+function closeProfileCard() {
+  document.getElementById("member-profile-layer")?.remove();
+  document.removeEventListener("keydown", profileEscClose);
+}
+function profileEscClose(e) { if (e.key === "Escape") closeProfileCard(); }
+
+function buildProfileSkeleton() {
+  return `
+    <div class="mp-banner skeleton"></div>
+    <div class="mp-body">
+      <div class="mp-avatar-wrap"><div class="mp-avatar skeleton"></div></div>
+      <div class="cp-line" style="width:50%;height:17px;margin-top:8px"></div>
+      <div class="cp-line" style="width:22%;height:20px;margin-top:4px;border-radius:999px"></div>
+      <div class="mp-level-row">
+        <div class="cp-line" style="width:25%;height:13px"></div>
+        <div class="cp-line" style="width:30%;height:13px"></div>
+      </div>
+      <div class="xp-bar"></div>
+    </div>`;
+}
+
+function buildProfileCardHTML(p) {
+  const bg = getColor(getAvatarSeed(p.user_id, p.username));
+  const accent = getTextColor(bg);
+
+  const bannerImg = p.banner
+    ? `<img class="mp-banner-img" src="${escapeHTML(p.banner)}" alt="" onerror="this.closest('.mp-banner').classList.remove('has-banner');this.remove()">`
+    : "";
+
+  const avatar = hasRealAvatar(p.avatar)
+    ? `<img class="mp-avatar" src="${escapeHTML(p.avatar)}" alt="">`
+    : `<div class="mp-avatar mp-avatar-fallback"
+            style="background:${bg};color:${accent}">
+         ${escapeHTML((p.username || "?")[0].toUpperCase())}
+       </div>`;
+
+  const pct = p.next_level_xp
+    ? Math.max(0, Math.min(100, (p.current_xp / p.next_level_xp) * 100))
+    : 0;
+
+  const role = escapeHTML(p.role || "member");
+
+  return `
+    <div class="mp-banner${p.banner ? " has-banner" : ""}" style="--b1:${bg};--b2:${accent};--b3:#4888f0;">
+      <div class="mp-banner-media">
+        <div class="mp-banner-art" aria-hidden="true">
+          <i class="mp-blob mp-b1"></i><i class="mp-blob mp-b2"></i><i class="mp-blob mp-b3"></i>
+          <span class="mp-sheen"></span>
+        </div>
+        ${bannerImg}
+        <div class="mp-shade"></div>
+      </div>
+    </div>
+    <div class="mp-body">
+      <div class="mp-avatar-wrap">${avatar}</div>
+      <div class="mp-name">${escapeHTML(p.username || "Unknown")}</div>
+      <span class="mp-role mp-role-${role.toLowerCase()}">${role}</span>
+
+      <div class="mp-level-row">
+        <span class="level">Level ${p.level ?? 1}</span>
+        <span class="xp-amt">${fmtNum(p.current_xp)} / ${fmtNum(p.next_level_xp)} XP</span>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" style="width:${pct}%"></div></div>
+    </div>`;
+}
+
+function positionProfileCard(card, anchor) {
+  if (window.innerWidth <= 991) return;
+  const r = anchor.getBoundingClientRect();
+  const w = card.offsetWidth, h = card.offsetHeight;
+  let left = r.right + 10;
+  if (left + w > window.innerWidth - 8) left = Math.max(8, r.left - w - 10);
+  let top = Math.min(r.top, window.innerHeight - h - 8);
+  card.style.left = left + "px";
+  card.style.top = Math.max(8, top) + "px";
+}
+
+function enableProfileDrag(layer, card) {
+  if (window.innerWidth > 991) return;
+
+  let dragging = false;
+  let startY = 0;
+  let dy = 0;
+  let startT = 0;
+
+  const dismiss = () => {
+    card.style.transition = "transform .2s ease-out";
+    card.style.transform = "translateY(100%)";
+    layer.style.transition = "background .2s";
+    layer.style.background = "rgba(0,0,0,0)";
+    setTimeout(closeProfileCard, 200);
+  };
+
+  card.addEventListener("pointerdown", e => {
+    dragging = true;
+    startY = e.clientY;
+    dy = 0;
+    startT = performance.now();
+    card.style.transition = "none";
+    layer.style.transition = "none";
+    card.setPointerCapture(e.pointerId);
+  });
+
+  card.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    dy = Math.max(0, e.clientY - startY);
+    card.style.transform = `translateY(${dy}px)`;
+    const fade = 1 - Math.min(1, dy / (card.offsetHeight || 1));
+    layer.style.background = `rgba(0,0,0,${0.5 * fade})`;
+  });
+
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+
+    const velocity = dy / Math.max(1, performance.now() - startT);
+    const far = dy > card.offsetHeight * 0.3;
+    const flick = velocity > 0.6 && dy > 30;
+
+    if (far || flick) {
+      dismiss();
+    } else {
+      card.style.transition = "transform .2s ease-out";
+      card.style.transform = "";
+      layer.style.transition = "background .2s";
+      layer.style.background = "";
+    }
+  };
+
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+}
+
+async function openProfileCard(anchorEl, ref) {
+  closeProfileCard();
+  const communityId = CurrentActiveChat.communityId;
+  if (!communityId || !ref || (!ref.userId && !ref.username)) return;
+
+  const layer = document.createElement("div");
+  layer.id = "member-profile-layer";
+  layer.className = "member-profile-layer";
+
+  const card = document.createElement("div");
+  card.className = "member-profile-card";
+
+  card.innerHTML = `<div class="mp-handle"></div><div class="mp-content"></div>`;
+  const content = card.querySelector(".mp-content");
+
+  const cached = readProfileCache(communityId, ref);
+
+  content.innerHTML = cached ? buildProfileCardHTML(cached) : buildProfileSkeleton();
+  layer.appendChild(card);
+  document.body.appendChild(layer);
+  positionProfileCard(card, anchorEl);
+
+  layer.addEventListener("click", e => { if (e.target === layer) closeProfileCard(); });
+  document.addEventListener("keydown", profileEscClose);
+  enableProfileDrag(layer, card);
+
+  if (cached) return;
+
+  const p = await fetchMemberProfile(communityId, ref);
+  if (!layer.isConnected) return;
+  if (!p) { closeProfileCard(); return; }
+  content.innerHTML = buildProfileCardHTML(p);
+  positionProfileCard(card, anchorEl);
+}
+
+function profileRefFromTarget(target) {
+  const mention = target.closest("#messages .mention-user");
+  if (mention) {
+    const username = mention.dataset.username;
+    return username ? { el: mention, ref: { username } } : null;
+  }
+
+  const av = target.closest(".message .avatar");
+  if (!av || !av.parentElement.classList.contains("message")) return null;
+
+  const wrapper = av.closest(".message-wrapper");
+  if (!wrapper) return null;
+
+  const uuid = wrapper.dataset.msgIds;
+  const msg = getActiveChatCache()?.messages?.find(m => m.uuid === uuid);
+  const userId = msg?.user_id ?? wrapper.dataset.userId;
+  if (!userId || msg?.is_bot) return null;
+
+  return { el: av, ref: { userId } };
+}
+
+document.addEventListener("click", e => {
+  const hit = profileRefFromTarget(e.target);
+  if (!hit) return;
+  e.stopPropagation();
+  openProfileCard(hit.el, hit.ref);
+});
+
+document.addEventListener("mouseover", e => {
+  const hit = profileRefFromTarget(e.target);
+  if (!hit) return;
+  fetchMemberProfile(CurrentActiveChat.communityId, hit.ref);
+});
+
 async function renderMessagesFromServer(messages, pins = []) {
   const messagesEl = document.getElementById("messages");
   if (!messagesEl) return;
@@ -40389,6 +40645,236 @@ body.ticket-closed .tnmr-input-actions-image {
 body.ticket-closed .tnmr-message-input {
   opacity: 0.5;
 }
+.message .avatar { cursor: pointer; }
+
+.member-profile-layer { position: fixed; inset: 0; z-index: 9999; }
+
+.member-profile-card {
+  --edge-hi: rgba(255,255,255,.42);
+  --edge-lo: rgba(255,255,255,.05);
+  --edge-w: 1px;
+  position: fixed;
+  width: 300px;
+  background: var(--card-bg-glassy);
+  color: var(--text, #fff);
+  border-radius: 20px;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  animation: mp-pop .15s ease-out;
+}
+
+@media (min-width: 992px) {
+  .member-profile-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--edge-w);
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      var(--edge-hi) 0%,
+      var(--edge-lo) 28%,
+      var(--edge-lo) 72%,
+      var(--edge-hi) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 6;
+  }
+}
+
+@media (min-resolution: 2dppx) {
+  .member-profile-card { --edge-w: 0.75px; }
+}
+
+@keyframes mp-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes mp-slide { from { transform: translateY(100%); } }
+
+.mp-handle {
+  display: none;
+  position: absolute;
+  top: 8px; left: 50%;
+  transform: translateX(-50%);
+  width: 40px; height: 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.55);
+  z-index: 5;
+}
+
+.mp-banner {
+  position: relative;
+  aspect-ratio: 3 / 1;
+  min-height: 120px;
+  background: #1a1a2a;
+}
+.mp-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255,255,255,.42) 0%,
+    rgba(255,255,255,.05) 28%,
+    rgba(255,255,255,.05) 72%,
+    rgba(255,255,255,.42) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.mp-banner-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  transform: translateZ(0);
+}
+
+.mp-banner-art {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #25253d, #14141f);
+}
+.mp-banner-art .mp-blob {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(38px);
+  opacity: .7;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.mp-banner-art .mp-b1 { background: var(--b1, #6B5B95); left: -10%; top: -45%; animation: mpDrift1 14s ease-in-out infinite alternate; }
+.mp-banner-art .mp-b2 { background: var(--b2, #92A8D1); right: -15%; top: 5%; animation: mpDrift2 18s ease-in-out infinite alternate; }
+.mp-banner-art .mp-b3 { background: var(--b3, #4888f0); left: 28%; bottom: -70%; width: 48%; animation: mpDrift3 16s ease-in-out infinite alternate; }
+
+.mp-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: mpSheen 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.mp-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: mpFade .6s ease both, mpZoom 24s ease-in-out infinite alternate;
+}
+.mp-banner.has-banner .mp-banner-art { display: none; }
+
+.mp-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,.35), transparent 55%);
+  pointer-events: none;
+}
+
+@keyframes mpDrift1 { to { transform: translate(35%, 25%) scale(1.25); } }
+@keyframes mpDrift2 { to { transform: translate(-40%, -15%) scale(.85); } }
+@keyframes mpDrift3 { to { transform: translate(-30%, -20%) scale(1.3); } }
+@keyframes mpSheen { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
+@keyframes mpFade { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+@keyframes mpZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-blob, .mp-sheen, .mp-banner-img { animation: none; }
+}
+
+.mp-body { padding: 0 16px 16px; }
+.mp-avatar-wrap { position: relative; z-index: 4; margin-top: -34px; }
+.mp-avatar {
+  width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
+  border: 4px solid var(--card-bg, #1e1f22);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 600;
+}
+.mp-name { font-size: 17px; font-weight: 600; margin-top: 8px; }
+
+.mp-role {
+  position: relative;
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-transform: capitalize;
+  background: rgba(128,128,128,.2);
+  border: var(--edge-w, 1px) solid transparent;
+}
+.mp-role::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--edge-w, 1px);
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--edge-hi, rgba(255,255,255,.42)) 0%,
+    var(--edge-lo, rgba(255,255,255,.05)) 28%,
+    var(--edge-lo, rgba(255,255,255,.05)) 72%,
+    var(--edge-hi, rgba(255,255,255,.42)) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.mp-role-admin, .mp-role-creator {
+  background: rgba(88,101,242,.25);
+  color: #8b95ff;
+  --edge-hi: rgba(139,149,255,.85);
+  --edge-lo: rgba(139,149,255,.15);
+}
+
+.mp-level-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; font-size: 13px; }
+.mp-level-row .level { font-weight: 600; }
+.mp-level-row .xp-amt { opacity: .7; }
+
+.member-profile-card .xp-bar { height: 8px; border-radius: 999px; background: var(--border); margin-top: 6px; overflow: hidden; margin-bottom: 30px;}
+.member-profile-card .xp-fill { height: 100%; background: #22c55e; border-radius: 999px; transition: width .4s; }
+
+.mp-banner.skeleton, .mp-avatar.skeleton { background: var(--border); }
+
+@media (max-width: 991px) {
+  .member-profile-layer { background: rgba(0,0,0,.5); }
+
+  .member-profile-card {
+    left: 0 !important; right: 0; top: auto !important; bottom: 0;
+    width: 100%;
+    border-radius: 28px 28px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    touch-action: none;
+    animation: mp-slide .25s ease-out;
+    will-change: transform;
+  }
+
+  .mp-banner {
+    aspect-ratio: 2 / 1;
+    min-height: 170px;
+  }
+
+  .mp-handle { display: block; }
+}
+
+.member-profile-card .cp-line { background: var(--border); border-radius: 6px; }
 </style>
 
 </body>

@@ -30181,6 +30181,89 @@ def get_comm_messages():
         "my_answers": my_answers,
     }), 200
 
+def _lv(obj, key):
+    return obj.get(key) if isinstance(obj, dict) else getattr(obj, key, None)
+
+
+def _profile_payload(community, target):
+    if community.created_by_id == target.id:
+        role = "creator"
+    else:
+        row = CommunityUserRole.query.filter_by(
+            user_id=target.id, community_id=community.id
+        ).first()
+        role = (getattr(row, "role", None) or "member") if row else "member"
+
+    ld = get_level(get_total_xp(target.id, community.id))
+
+    return {
+        "user_id": target.id,
+        "username": target.username,
+        "avatar": target.profile_pic,
+        "banner": target.banner_pic,
+        "role": role,
+        "level": _lv(ld, "level"),
+        "current_xp": _lv(ld, "current_xp") or 0,
+        "next_level_xp": _lv(ld, "next_level_xp") or 0,
+    }
+
+
+def _profile_json(payload):
+    resp = jsonify({"ok": True, "profile": payload})
+    resp.headers["Cache-Control"] = "private, max-age=60"
+    return resp
+
+
+@app.route("/api/community/<int:community_id>/member/<int:user_id>/profile")
+@login_required
+def member_profile_card(community_id, user_id):
+    community = db.session.get(Community, community_id)
+    if not community:
+        return jsonify({"error": "Community not found"}), 404
+
+    if not has_role(current_user.id, community_id, "member"):
+        return jsonify({"error": "forbidden"}), 403
+
+    target = db.session.get(Users, user_id)
+    if not target or not has_role(user_id, community_id, "member"):
+        return jsonify({"error": "Member not found"}), 404
+
+    return _profile_json(_profile_payload(community, target))
+
+
+@app.route("/api/community/<int:community_id>/member/by-username/<username>/profile")
+@login_required
+def member_profile_by_username(community_id, username):
+    community = db.session.get(Community, community_id)
+    if not community:
+        print("[profile] community missing", community_id)
+        return jsonify({"error": "Community not found"}), 404
+
+    if not has_role(current_user.id, community_id, "member"):
+        print("[profile] viewer not member", current_user.id)
+        return jsonify({"error": "forbidden"}), 403
+
+    name = (username or "").strip().lower()
+    candidates = (
+        Users.query.filter(func.lower(Users.username) == name)
+        .limit(20)
+        .all()
+    )
+    print("[profile] candidates for", name, [(u.id, u.username) for u in candidates])
+
+    target = None
+    for u in candidates:
+        ok = has_role(u.id, community_id, "member")
+        print("[profile] has_role", u.id, ok)
+        if ok:
+            target = u
+            break
+
+    if not target:
+        return jsonify({"error": "Member not found"}), 404
+
+    return _profile_json(_profile_payload(community, target))
+
 @app.route("/api/messages/deleted", methods=["POST"])
 @login_required
 @csrf.exempt

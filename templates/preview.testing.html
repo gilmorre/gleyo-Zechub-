@@ -2363,7 +2363,7 @@ input:checked + .slider::before {
 .confi-role-card {
   background: var(--card-bg);
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 29px;
   border: 1px solid var(--border);
   margin-top: 12px;
   display: flex;
@@ -2529,12 +2529,14 @@ body.light .confi-modal {
 .sheet, .init-sheet {
   width: 100%;
   max-width: 520px;
-  border-radius: 18px;
+  border-radius: 30px;
   box-shadow: 0 20px 50px rgba(0,0,0,0.45);
   background: var(--card-bg);
   padding: 22px;
   min-height: 50%;
-  height: 50%;
+  height: 50%;  
+  backdrop-filter: blur(12px);
+  background: var(--card-bg-glassy);
   position: relative;
   transform: none !important;
   border-top: 0.9px solid var(--border);
@@ -2599,7 +2601,8 @@ body.light .confi-modal {
   right: 0;
   bottom: -100%;
   border-radius: 22px 22px 0 0;
-  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  background: var(--card-bg-glassy);
   border-top: 0.9px solid var(--border);
   color: var(--text);
   box-shadow: 0 -4px 25px rgba(0,0,0,0.2);
@@ -2647,8 +2650,8 @@ body.light .confi-modal {
   width: 100%;
   padding: 14px;
   background: var(--card-bg);
-  border: 0.8px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 25px;
   color: var(--text);
   margin-bottom: 25px;
   font-size: 15px;
@@ -3132,6 +3135,17 @@ body.light .channel-modal {
   border: none;
 }
 
+.init-section-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.settings-content-mmgge .card {
+  border-radius: 28px !important;
+}
+
 .channel-modal-delete:hover {
   filter: brightness(0.92);
 }
@@ -3140,8 +3154,8 @@ body.light .channel-modal {
 .init-textarea-field {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  padding: 14px;
-  border-radius: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
   margin-top: 3px;
   font-size: 15px;
   width: 100%;
@@ -3426,7 +3440,7 @@ body.light .channel-modal {
 .init-confi-card-btn {
   background: var(--card-bg);
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 23px;
   border: 1px solid var(--border);
   margin-top: 20px;
   cursor: pointer;
@@ -3437,6 +3451,7 @@ body.light .channel-modal {
   align-items: center;
   transition: .2s;
 }
+
 .init-confi-card-btn:hover {
   background: var(--card-bg-hover);
 }
@@ -3466,8 +3481,8 @@ body.light .channel-modal {
 
 .init-confi-role-card {
   background: var(--card-bg);
-  padding: 14px;
-  border-radius: 12px;
+  padding: 14px 20px;
+  border-radius: 29px;
   border: 1px solid var(--border);
   margin-top: 12px;
   display: flex;
@@ -3490,22 +3505,13 @@ body.light .channel-modal {
 .init-confi-remove-btn:hover {
   opacity: 1;
 }
-
-
-
-/* =======================
-   CUSTOM CHECKBOX WITH ✔
-======================= */
-
-
-
-
+ 
 .init-category-card {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  padding: 16px;
+  padding: 16px 19px;
   margin-top: 14px;
-  border-radius: 14px;
+  border-radius: 26px;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -9040,17 +9046,22 @@ a.cp-btn:active { transform: scale(.98); }
     --edge-lo: rgba(255, 255, 255, 0.05);
     --edge-w: 1px;
 
+    position: sticky;        
+    top: 0;
+    z-index: 5;              
     width: 40px; height: 40px;
+    margin: 8px 0 6px;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    background: transparent;
-    border: none;             
     flex-shrink: 0;
-    color: inherit; cursor: pointer;
-    margin-bottom: 6px;
-    position: relative;                 /* needed for the ::before ring */
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: inherit;
+    backdrop-filter: blur(13px);
+    cursor: pointer;
     transition: background .15s;
   }
+  
 
   .rail-close::before {
     content: "";
@@ -12742,7 +12753,7 @@ reactionPopupMessage
           <input type="text" class="confi-input" value="announcement"/>
         </div>
 
-        <div class="confi-margin-contain">
+        <div class="confi-margin-contain" style="display: none">
           <div class="confi-label" id="pracy-test">Privacy</div>
           <div class="confi-card-btn" onclick="openPermissionsCAT(event)" style="margin: 0;">
             <span>Category Permissions</span>
@@ -20376,10 +20387,9 @@ function unlockBodyScroll() {
 
 </script>
 
-
 <script>
 const slider = document.getElementById("slowSlider");
-const fill = slider.querySelector(".init-slider-fill");
+const fill = slider.querySelector(".init-slider-fill");   // <-- fixed
 const thumb = slider.querySelector(".init-slider-thumb");
 const display = document.getElementById("slowValue");
 const scrollContainerInit = document.querySelector(".init-settings-content");
@@ -20388,11 +20398,14 @@ const intervals = [
   0, 1, 60, 300, 600, 1800, 3600, 14400, 21600, 43200
 ];
 
-let isDraggingInit = false;
+const INTENT_THRESHOLD = 8;
 
-/* ============================
-   HELPERS
-============================ */
+let isDraggingInit = false;
+let isPending = false;
+let startX = 0;
+let startY = 0;   // <-- put back
+let lastX = 0;
+
 function formatTime(sec) {
   if (sec === 0) return "Slowmode is off.";
   if (sec < 60) return sec + " second(s)";
@@ -20400,60 +20413,127 @@ function formatTime(sec) {
   return Math.round(sec / 3600) + " hour(s)";
 }
 
-function setSliderByClientX(clientX) {
+function getPercent(clientX) {
   const rect = slider.getBoundingClientRect();
-  let percent = (clientX - rect.left) / rect.width;
-  percent = Math.max(0, Math.min(1, percent));
+  const percent = (clientX - rect.left) / rect.width;
+  return Math.max(0, Math.min(1, percent));
+}
 
-  const index = Math.round(percent * (intervals.length - 1));
-  const value = intervals[index];
-
+function render(percent) {
   fill.style.width = percent * 100 + "%";
   thumb.style.left = percent * 100 + "%";
-  display.textContent = formatTime(value);
 }
 
-
-if (!is_mobile) {
-  slider.addEventListener("pointerdown", (e) => {
-    setSliderByClientX(e.clientX);
-  });
+function updateSmooth(clientX) {
+  const percent = getPercent(clientX);
+  const index = Math.round(percent * (intervals.length - 1));
+  render(percent);
+  display.textContent = formatTime(intervals[index]);
 }
 
-
-if (is_mobile) {
-  // ❗ Only thumb can start dragging
-  thumb.addEventListener("pointerdown", (e) => {
-    e.stopPropagation(); // prevent track touch
-
-    isDraggingInit = true;
-
-    // lock scroll while dragging thumb
-    scrollContainerInit.style.overflowY = "hidden";
-
-    thumb.setPointerCapture(e.pointerId);
-  });
-
-  slider.addEventListener("pointermove", (e) => {
-    if (!isDraggingInit) return;
-    setSliderByClientX(e.clientX);
-  });
-
-  slider.addEventListener("pointerup", () => {
-    if (!isDraggingInit) return;
-    isDraggingInit = false;
-    scrollContainerInit.style.overflowY = "auto";
-  });
-
-  slider.addEventListener("pointercancel", () => {
-    isDraggingInit = false;
-    scrollContainerInit.style.overflowY = "auto";
-  });
+function snapToStep(clientX) {
+  const percent = getPercent(clientX);
+  const index = Math.round(percent * (intervals.length - 1));
+  render(index / (intervals.length - 1));
+  display.textContent = formatTime(intervals[index]);
 }
 
+function setAnimated(on) {
+  const t = on ? "left 0.15s ease, width 0.15s ease" : "none";
+  thumb.style.transition = t;
+  fill.style.transition = t;
+}
+
+function lockScroll(lock) {
+  if (scrollContainerInit) {
+    scrollContainerInit.style.overflowY = lock ? "hidden" : "auto";
+  }
+}
+
+function beginDrag(e) {
+  isDraggingInit = true;
+  isPending = false;
+  lockScroll(true);               // lock only once drag is confirmed
+  setAnimated(false);
+  slider.setPointerCapture(e.pointerId);
+  updateSmooth(e.clientX);
+}
+
+function reset() {
+  isDraggingInit = false;
+  isPending = false;
+  lockScroll(false);
+}
+
+function onPointerDown(e) {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+
+  startX = e.clientX;
+  startY = e.clientY;
+  lastX = e.clientX;
+
+  const onThumb = e.target.closest(".init-slider-thumb");
+
+  if (e.pointerType === "mouse" || onThumb) {
+    beginDrag(e);
+  } else {
+    isPending = true;
+  }
+}
+
+function onPointerMove(e) {
+  lastX = e.clientX;
+
+  if (isPending) {
+    const dx = Math.abs(e.clientX - startX);
+    const dy = Math.abs(e.clientY - startY);
+    if (Math.max(dx, dy) < INTENT_THRESHOLD) return;
+
+    if (dx > dy) {
+      beginDrag(e);       // horizontal = slider
+    } else {
+      isPending = false;  // vertical = browser scrolls
+    }
+    return;
+  }
+
+  if (isDraggingInit) updateSmooth(e.clientX);
+}
+
+function onPointerUp(e) {
+  if (isPending) {
+    // quick tap on the track
+    setAnimated(true);
+    snapToStep(e.clientX);
+    reset();
+    return;
+  }
+
+  if (!isDraggingInit) return;
+
+  setAnimated(true);
+  snapToStep(e.clientX);
+
+  if (slider.hasPointerCapture(e.pointerId)) {
+    slider.releasePointerCapture(e.pointerId);
+  }
+  reset();
+}
+
+function onPointerCancel() {
+  if (isDraggingInit) {
+    setAnimated(true);
+    snapToStep(lastX);
+  }
+  reset();
+}
+
+slider.addEventListener("pointerdown", onPointerDown);
+slider.addEventListener("pointermove", onPointerMove);
+slider.addEventListener("pointerup", onPointerUp);
+slider.addEventListener("pointercancel", onPointerCancel);
+slider.addEventListener("lostpointercapture", reset);
 </script>
-
-
 <script>
   function resetSlowMode() {
   // reset visuals
@@ -20939,9 +21019,9 @@ function selectCategory(cat) {
   }
 
   right.innerHTML = `
-    <div style="display:flex; align-items:center; gap:6px;">
-      ${cat.name}
-      ${rightArrowSVG}
+    <div style="display:flex; align-items:center; gap:6px; justify-content: center; align-items: center">
+      <div>${name}</div>
+      <div>${rightArrowSVG}</div>
     </div>
   `;
 
@@ -22160,8 +22240,6 @@ document.addEventListener("DOMContentLoaded", function (e) {
         !editCategoryBtn.contains(e.target)
       ) {
         closeDeleteModal(e);
-        closeRoleSheet();
-        closePermissionsCAT(e);
         closeEditCategory(e);
       }
     });
@@ -22264,7 +22342,19 @@ function CallOffHide() {
   showEditCategory?.classList.remove("show");
 }
 
+function openPermissionsCAT(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
 
+  document.getElementById('categoryPage')
+    .classList.add('confi-hidden');
+
+  document.getElementById('permissionsPage')
+    .classList.remove('confi-hidden');
+  injectCategoryPermissionRoles()
+}
 </script>
 
 
@@ -22324,25 +22414,9 @@ function closeRoleSheet() {
   addRoleSheet.style.display = "none";
   addRoleSheet.classList.add("confi-hidden");
   sheetMenu.classList.remove("dragging");
-}
+} 
 
-
-
-
-
-function openPermissionsCAT(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  document.getElementById('categoryPage')
-    .classList.add('confi-hidden');
-
-  document.getElementById('permissionsPage')
-    .classList.remove('confi-hidden');
-  injectCategoryPermissionRoles()
-}
+window.closeRoleSheet = closeRoleSheet;
 
 function closePermissionsCAT(e) {
   if (e) {
@@ -22361,7 +22435,6 @@ function closePermissionsCAT(e) {
 
 
 const DEFAULT_ROLES_USED = ["admin", "editor", "reviewer", "member"];
-
 function injectCategoryPermissionRoles() {
   const ctx = CategoryContext.data;
 
@@ -23312,9 +23385,9 @@ function hydrateChannelCategory(categoryUuid) {
   right.dataset.categoryUuid = uuid ?? "";
 
   right.innerHTML = `
-    <div style="display:flex; align-items:center; gap:6px;">
-      ${name}
-      ${rightArrowSVG}
+    <div style="display:flex; align-items:center; gap:6px; justify-content: center; align-items: center">
+      <div>${name}</div>
+      <div>${rightArrowSVG}</div>
     </div>
   `;
 }

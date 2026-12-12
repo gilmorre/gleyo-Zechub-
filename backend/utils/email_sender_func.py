@@ -1,26 +1,75 @@
 import html as _html
-from datetime import datetime
-from email.message import EmailMessage
-from .utils import send_email
 import os
+import re
 import ssl
 import sys
 import time
 import urllib.request
+from datetime import datetime
+from email.message import EmailMessage
+from functools import lru_cache
 
 import certifi
 from disposable_email_domains import blocklist
+
+try:
+    from .utils import send_email
+except ImportError: 
+    send_email = None
 
 try:
     from MailChecker import MailChecker
 except ImportError:
     MailChecker = None
 
+try:
+    import dns.resolver   
+except ImportError:
+    dns = None
+
 LIST_URL = "https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt"
 CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "disposable_domains_cache.txt")
 CACHE_MAX_AGE = 24 * 60 * 60  # refresh once a day
 
-EXTRA_BLOCKED = set()
+# Add domains you spot yourself (e.g. new tempmailo domains) here.
+EXTRA_BLOCKED = {
+    "fastmailo.xyz",
+    "qmailo.org",
+}
+
+# Mail servers (MX hosts) that belong to disposable services. Run `dig MX <domain>`
+# on a domain that slipped through and add the MX host's parent domain here.
+MX_BLOCKED = set()
+
+# Big, real providers: never blocked, no extra checks.
+TRUSTED_DOMAINS = {
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "ymail.com",
+    "outlook.com", "hotmail.com", "live.com", "msn.com",
+    "icloud.com", "me.com", "mac.com",
+    "proton.me", "protonmail.com", "pm.me",
+    "zoho.com", "aol.com", "gmx.com", "gmx.net", "mail.com", "fastmail.com",
+    "tutanota.com", "tuta.io", "hey.com",
+    "mailo.com",  # real French provider; tempmailo's domains (qmailo, fastmailo...) are not this
+}
+
+# Cheap TLDs that bots love. Blocked for signup unless the domain is trusted.
+# Set BLOCK_SUSPICIOUS_TLDS=0 in your env to turn this off.
+BLOCK_SUSPICIOUS_TLDS = os.environ.get("BLOCK_SUSPICIOUS_TLDS", "1") != "0"
+SUSPICIOUS_TLDS = {
+    "xyz", "top", "click", "icu", "buzz", "cfd", "sbs", "cyou", "rest",
+    "fun", "lol", "monster", "quest", "work", "support", "bid", "loan",
+    "tk", "ml", "ga", "cf", "gq",
+}
+
+# Name patterns used by disposable services. Tempmailo rotates names (fastmailo,
+# qmailo, ...) so we block anything containing "mailo". The real mailo.com is
+# in TRUSTED_DOMAINS, which is checked first.
+DISPOSABLE_NAME_RE = re.compile(
+    r"mailo"
+    r"|temp-?mail|tmp-?mail|trash-?mail|throw-?away|disposable|burner|"
+    r"10-?min(ute)?-?mail|guerr?illa-?mail|mailinator|yopmail|fake-?(mail|inbox)|"
+    r"get-?nada|spam-?(gourmet|box)|junk-?mail|mohmal|emailondeck|minuteinbox"
+)
 
 
 def _load_big_list() -> set:
@@ -44,28 +93,79 @@ def _load_big_list() -> set:
 BIG_LIST = _load_big_list()
 
 
-def is_disposable_email(email: str) -> bool:
-    domain = email.rsplit("@", 1)[-1].lower().strip()
+def _domain_candidates(domain: str) -> list:
+    """The domain plus its parent domains: a.b.example.com -> a.b.example.com, b.example.com, example.com"""
     parts = domain.split(".")
-    candidates = [".".join(parts[i:]) for i in range(len(parts) - 1)]  # domain + parent domains
-    if any(c in EXTRA_BLOCKED or c in blocklist or c in BIG_LIST for c in candidates):
-        return True
+    return [".".join(parts[i:]) for i in range(len(parts) - 1)]
+
+
+def _in_blocklists(domain: str) -> bool:
+    return any(
+        c in EXTRA_BLOCKED or c in blocklist or c in BIG_LIST
+        for c in _domain_candidates(domain)
+    )
+
+
+@lru_cache(maxsize=4096)
+def _mx_hosts(domain: str):
+    """
+    List of MX hosts for the domain.
+    [] means the domain has no mail server (or doesn't exist).
+    None means we couldn't tell (DNS down / timeout / dnspython missing) -> don't block.
+    """
+    if dns is None:
+        return None
+    try:
+        answers = dns.resolver.resolve(domain, "MX", lifetime=3)
+        return tuple(str(r.exchange).rstrip(".").lower() for r in answers)
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return ()
+    except Exception:
+        return None
+
+
+def disposable_reason(email: str):
+    """Return why the email is considered disposable, or None if it looks fine."""
+    domain = email.rsplit("@", 1)[-1].lower().strip().rstrip(".")
+    if not domain or "." not in domain:
+        return "invalid domain"
+
+    # 1. Big real providers skip everything else
+    if any(c in TRUSTED_DOMAINS for c in _domain_candidates(domain)):
+        return None
+
+    # 2. Known lists (library + daily GitHub list + our own)
+    if _in_blocklists(domain):
+        return "listed domain"
+
+    # 3. Name patterns (catches new rotating domains like fastmailo.xyz)
+    if DISPOSABLE_NAME_RE.search(domain):
+        return "disposable-looking name"
+
+    # 4. Cheap TLDs bots love
+    if BLOCK_SUSPICIOUS_TLDS and domain.rsplit(".", 1)[-1] in SUSPICIOUS_TLDS:
+        return "suspicious TLD"
+
+    # 5. Mail server check
+    mx = _mx_hosts(domain)
+    if mx is not None:
+        if len(mx) == 0:
+            return "no mail server"
+        for host in mx:
+            if any(c in MX_BLOCKED for c in _domain_candidates(host)):
+                return "disposable mail server"
+            if _in_blocklists(host) or DISPOSABLE_NAME_RE.search(host):
+                return "disposable mail server"
+
+    # 6. MailChecker (if installed)
     if MailChecker is not None and not MailChecker.is_valid(email):
-        return True
-    return False
+        return "MailChecker"
+
+    return None
 
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python check_email.py email1 [email2 ...]")
-        sys.exit(1)
-
-    for email in sys.argv[1:]:
-        email = email.strip().lower()
-        if "@" not in email:
-            print(f"{email} -> INVALID (no @)")
-            continue
-        print(f"{email} -> {'DISPOSABLE email' if is_disposable_email(email) else 'normal email'}")
+def is_disposable_email(email: str) -> bool:
+    return disposable_reason(email) is not None
 
 
 GLEYO_LOGO_URL = "https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png"
@@ -381,3 +481,17 @@ def build_mention_email(to_email, username, community_name, tagger_username, mes
     msg.set_content(text_content)
     msg.add_alternative(html_content, subtype="html")
     return msg
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python check_email.py email1 [email2 ...]")
+        sys.exit(1)
+
+    for email in sys.argv[1:]:
+        email = email.strip().lower()
+        if "@" not in email:
+            print(f"{email} -> INVALID (no @)")
+            continue
+        reason = disposable_reason(email)
+        print(f"{email} -> {'DISPOSABLE (' + reason + ')' if reason else 'normal email'}")

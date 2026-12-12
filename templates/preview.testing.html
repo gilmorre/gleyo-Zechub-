@@ -14008,9 +14008,59 @@ function buildReplyFallback(msg) {
   };
 }
 
+const UnreadStore = Object.create(null);   
 
-// ---------- UNREAD / MENTION BADGES ----------
-const UnreadStore = Object.create(null);   // channelUuid -> { unread, mentions }
+const TicketUnread = Object.create(null);  
+
+function ticketTotal(communityId) {
+  return Object.values(TicketUnread)
+    .filter(t => t.communityId === communityId)
+    .reduce((sum, t) => sum + t.count, 0);
+}
+
+// badge styles live here so no CSS file needs editing
+document.head.insertAdjacentHTML("beforeend", `<style>
+  .ticket-entry[data-ticket-unread]::after,
+  .ticket-title[data-ticket-unread]::after,
+  .rail-item[data-ticket-unread]::after {
+    content: attr(data-ticket-unread);
+    display: inline-block; min-width: 18px; height: 18px; padding: 0 5px;
+    box-sizing: border-box; border-radius: 9px; background: #ef4444; color: #fff;
+    font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+  }
+  .ticket-entry[data-ticket-unread]::after { margin-left: auto; }
+  .ticket-title[data-ticket-unread]::after { margin-left: 8px; vertical-align: middle; }
+  .rail-item { position: relative; }
+  .rail-item[data-ticket-unread]::after { position: absolute; top: 2px; right: 2px; }
+</style>`);
+
+function setTicketBadge(el, n) {
+  if (!el) return;
+  if (n > 0) el.dataset.ticketUnread = n > 99 ? "99+" : String(n);
+  else delete el.dataset.ticketUnread;
+}
+
+function paintTicketBadges() {
+  setTicketBadge(document.querySelector(".ticket-entry"),
+                 ticketTotal(CurrentActiveChat.communityId));
+
+  document.querySelectorAll(".ticket-card[data-ticket-uuid], .rail-item[data-ticket-uuid]")
+    .forEach(el => {
+      const target = el.querySelector(".ticket-title") || el;
+      setTicketBadge(target, TicketUnread[el.dataset.ticketUuid]?.count || 0);
+    });
+}
+
+function markTicketRead(ticketUuid) {
+  delete TicketUnread[ticketUuid];
+  queueBadges();
+  fetch("/api/tickets/read", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ ticket_uuid: ticketUuid })
+  }).catch(() => {});
+}
 
 function notifOf(communityId, categoryUuid, channelUuid) {
   return NotificationStore.channel[channelUuid]
@@ -14073,8 +14123,9 @@ function renderBadges() {
 
     // community logo in the left bar (the one you're inside shows badges on its channels)
     const item = document.getElementById(`logo-up-data-set-${c.id}`)?.closest(".logo-item");
-    setBadge(item, isActive ? 0 : cu, isActive ? 0 : cm);
+    setBadge(item, isActive ? 0 : cu, isActive ? 0 : cm + ticketTotal(c.id));
   }
+  paintTicketBadges();
 }
 
 let badgesQueued = false;
@@ -14108,6 +14159,8 @@ function scheduleMarkRead() {
 }
 
 function markActiveChannelRead() {
+  if (CurrentActiveChat.ticketUuid) return markTicketRead(CurrentActiveChat.ticketUuid);
+
   const { communityId, channelUuid } = CurrentActiveChat;
   if (!communityId || !channelUuid) return;
 
@@ -14122,9 +14175,6 @@ function markActiveChannelRead() {
   }).catch(() => {});
 }
 
-// FIX: only mark read when the chat is really on screen.
-// On mobile the back button hides the chat panel but CurrentActiveChat still
-// points at that channel, so this used to mark a channel you weren't viewing as read.
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && isChatVisible()) markActiveChannelRead();
 });
@@ -15423,15 +15473,32 @@ onSocketReady((socket) => {
       }
     }
 
+    if (normalized.ticket_uuid && !normalized.is_sender) {
+      const viewing =
+        CurrentActiveChat.communityId === communityId &&
+        CurrentActiveChat.ticketUuid === normalized.ticket_uuid &&
+        isChatVisible();
+
+      if (viewing) {
+        scheduleMarkRead();
+      } else {
+        cache.firstUnreadUuid ??= normalized.uuid;
+        const t = (TicketUnread[normalized.ticket_uuid] ??=
+          { communityId, count: 0, first: normalized.uuid });
+        t.count++;
+        queueBadges();
+      }
+    }
+
     if (
       CurrentActiveChat.communityId === communityId &&
       getActiveChatKey() === chatKey
     ) {
       appendNewMessages([normalized], []);
+      if (normalized.ticket_uuid) syncNewMarker();
     }
   });
 });
-
 
 
 function isTicketChatActive() {
@@ -15531,34 +15598,69 @@ function setActiveCommunityMedia(community) {
 }
 
 
-
+// ---------------------------------------------------------------
+// URL builder.
+//   channels:       /chat/<slug>/<category>/<channel>/<message>
+//   ticket list:    /chat/<slug>?tickets=1
+//   one ticket:     /chat/<slug>?tickets=1&ticket=<uuid>&n=<number>
+// The ticket URL is what makes a refresh land back inside the ticket.
+// ---------------------------------------------------------------
 function updateBrowserURL({
   communitySlug,
   categoryUuid = null,
   channelUuid = null,
   messageUuid = null,
+  ticketList = false,
+  ticketUuid = null,
+  ticketNumber = null,
   replace = false
 }) {
   let path = "/chat";
 
-  if (communitySlug) {
-    path += `/${communitySlug}`;
-  }
+  if (communitySlug) path += `/${communitySlug}`;
 
   if (channelUuid) {
-    if (categoryUuid) {
-      path += `/${categoryUuid}/${channelUuid}`;
-    } else {
-      path += `/${channelUuid}`;
-    }
+    path += categoryUuid
+      ? `/${categoryUuid}/${channelUuid}`
+      : `/${channelUuid}`;
   }
 
-  if (messageUuid) {
-    path += `/${messageUuid}`;
+  if (messageUuid) path += `/${messageUuid}`;
+
+  let query = "";
+  if (ticketUuid) {
+    query =
+      `?tickets=1&ticket=${encodeURIComponent(ticketUuid)}` +
+      (ticketNumber != null && ticketNumber !== ""
+        ? `&n=${encodeURIComponent(ticketNumber)}`
+        : "");
+  } else if (ticketList) {
+    query = "?tickets=1";
   }
 
   const method = replace ? "replaceState" : "pushState";
-  history[method]({}, "", path);
+  history[method]({}, "", path + query);
+}
+
+// ---- backup: remember the open ticket so refresh works even if the URL is reset ----
+const TICKET_VIEW_KEY = "ticketview";
+
+function saveTicketView(communityId, ticketUuid, number) {
+  try {
+    sessionStorage.setItem(
+      TICKET_VIEW_KEY,
+      JSON.stringify({ communityId, ticketUuid, number })
+    );
+  } catch {}
+}
+
+function clearTicketView() {
+  try { sessionStorage.removeItem(TICKET_VIEW_KEY); } catch {}
+}
+
+function loadTicketView() {
+  try { return JSON.parse(sessionStorage.getItem(TICKET_VIEW_KEY) || "null"); }
+  catch { return null; }
 }
 
 const CommunityRoleMap = Object.create(null);
@@ -15864,7 +15966,7 @@ function TicketHeader(TicketName) {
            width="20" height="20"
            style="margin-right: 9px; position: relative; top: -2px; vertical-align: middle; flex-shrink: 0;">
         <path fill-rule="evenodd" clip-rule="evenodd"
-          d="M14.0079 19.0029L14.0137 17C14.0137 16.4477 14.4625 16 15.0162 16C15.5698 16 16.0187 16.4477 16.0187 17V18.9765C16.0187 19.458 16.0187 19.6988 16.1731 19.8464C16.3275 19.9941 16.5637 19.984 17.0362 19.964C18.8991 19.8852 20.0437 19.6332 20.8504 18.8284C21.6591 18.0218 21.911 16.8766 21.9894 15.0105C22.005 14.6405 22.0128 14.4554 21.9437 14.332C21.8746 14.2085 21.5987 14.0545 21.0469 13.7463C20.4341 13.4041 20.0199 12.7503 20.0199 12C20.0199 11.2497 20.4341 10.5959 21.0469 10.2537C21.5987 9.94554 21.8746 9.79147 21.9437 9.66803C22.0128 9.54458 22.005 9.35954 21.9894 8.98947C21.911 7.12339 21.6591 5.97823 20.8504 5.17157C19.9727 4.29604 18.6952 4.0748 16.5278 4.0189C16.2482 4.01169 16.0187 4.23718 16.0187 4.51618V7C16.0187 7.55228 15.5698 8 15.0162 8C14.4625 8 14.0137 7.55228 14.0137 7L14.0064 4.49855C14.0056 4.22298 13.7814 4 13.5052 4H9.99502C6.21439 4 4.32407 4 3.14958 5.17157C2.34091 5.97823 2.08903 7.12339 2.01058 8.98947C1.99502 9.35954 1.98724 9.54458 2.05634 9.66802C2.12545 9.79147 2.40133 9.94554 2.95308 10.2537C3.56586 10.5959 3.98007 11.2497 3.98007 12C3.98007 12.7503 3.56586 13.4041 2.95308 13.7463C2.40133 13.94554 2.12545 14.2085 2.05634 14.332C1.98724 14.4554 1.99502 14.6405 2.01058 15.0105C2.08903 16.8766 2.34091 18.0218 3.14958 18.8284C4.32407 20 6.21438 20 9.99502 20H13.0054C13.4767 20 13.7124 20 13.8591 19.8541C14.0058 19.7081 14.0065 19.4731 14.0079 19.0029ZM16.0187 13V11C16.0187 10.4477 15.5698 10 15.0162 10C14.4625 10 14.0137 10.4477 14.0137 11V13C14.0137 13.5523 14.4625 14 15.0162 14C15.5698 14 16.0187 13.5523 16.0187 13Z"
+          d="M14.0079 19.0029L14.0137 17C14.0137 16.4477 14.4625 16 15.0162 16C15.5698 16 16.0187 16.4477 16.0187 17V18.9765C16.0187 19.458 16.0187 19.6988 16.1731 19.8464C16.3275 19.9941 16.5637 19.984 17.0362 19.964C18.8991 19.8852 20.0437 19.6332 20.8504 18.8284C21.6591 18.0218 21.911 16.8766 21.9894 15.0105C22.005 14.6405 22.0128 14.4554 21.9437 14.332C21.8746 14.2085 21.5987 14.0545 21.0469 13.7463C20.4341 13.4041 20.0199 12.7503 20.0199 12C20.0199 11.2497 20.4341 10.5959 21.0469 10.2537C21.5987 9.94554 21.8746 9.79147 21.9437 9.66803C22.0128 9.54458 22.005 9.35954 21.9894 8.98947C21.911 7.12339 21.6591 5.97823 20.8504 5.17157C19.9727 4.29604 18.6952 4.0748 16.5278 4.0189C16.2482 4.01169 16.0187 4.23718 16.0187 4.51618V7C16.0187 7.55228 15.5698 8 15.0162 8C14.4625 8 14.0137 7.55228 14.0137 7L14.0064 4.49855C14.0056 4.22298 13.7814 4 13.5052 4H9.99502C6.21439 4 4.32407 4 3.14958 5.17157C2.34091 5.97823 2.08903 7.12339 2.01058 8.98947C1.99502 9.35954 1.98724 9.54458 2.05634 9.66802C2.12545 9.79147 2.40133 9.94554 2.95308 10.2537C3.56586 10.5959 3.98007 11.2497 3.98007 12C3.98007 12.7503 3.56586 13.4041 2.95308 13.7463C2.40133 14.0545 2.12545 14.2085 2.05634 14.332C1.98724 14.4554 1.99502 14.6405 2.01058 15.0105C2.08903 16.8766 2.34091 18.0218 3.14958 18.8284C4.32407 20 6.21438 20 9.99502 20H13.0054C13.4767 20 13.7124 20 13.8591 19.8541C14.0058 19.7081 14.0065 19.4731 14.0079 19.0029ZM16.0187 13V11C16.0187 10.4477 15.5698 10 15.0162 10C14.4625 10 14.0137 10.4477 14.0137 11V13C14.0137 13.5523 14.4625 14 15.0162 14C15.5698 14 16.0187 13.5523 16.0187 13Z"
           fill="currentColor"/>
       </svg>
       <span>${TicketName}</span>
@@ -16956,13 +17058,21 @@ async function fetchActiveChatMessages() {
 }
 
 
+// mobile "back" from a ticket chat to the ticket list
 function GoBacktocurrent(e) {
   e.preventDefault();
   e.stopPropagation();
+  clearTicketView();
   document.querySelector(".all-ticket-container")?.classList.remove("hide");
   document.querySelector(".chat-panel")?.classList.remove("active");
   unlockTicketInteraction();
 
+  // back on the list -> a refresh should land on the list
+  updateBrowserURL({
+    communitySlug: CurrentActiveChat.communitySlug,
+    ticketList: true,
+    replace: true
+  });
 }
 
 
@@ -17005,19 +17115,68 @@ function unlockTicketInteraction() {
 
 
 
+function pinTicketURL(ticketUuid, number) {
+  const url =
+    `${location.pathname}?tickets=1&ticket=${encodeURIComponent(ticketUuid)}` +
+    `&n=${encodeURIComponent(number ?? "")}`;
 
+  history.replaceState({}, "", url);
+  saveTicketView(CurrentActiveChat.communityId, ticketUuid, number);
+  console.log("[ticket url]", location.href);
+}
 
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".open-ticket-chat, .ticket-action");
-  if (!btn) return;
-
-  const card = btn.closest(".ticket-card");
+  const railItem = e.target.closest(".rail-item");
+  const card = railItem || btn?.closest(".ticket-card");
   if (!card) return;
 
-  openTicketChat(card.dataset.ticketUuid, card.dataset.ticket);
+  const { ticketUuid, ticket: number } = card.dataset;
+
+  if (!railItem) openTicketChat(ticketUuid, number);
+
+  setTimeout(() => pinTicketURL(ticketUuid, number), 0);
 });
 
-async function openTicketChat(ticketUuid, displayId) {
+// open one ticket from anywhere (in-app notification, ?ticket= link, page refresh)
+async function openTicketFromNotification(communityId, ticketUuid, { replace = false, number = null } = {}) {
+  communityId = Number(communityId);
+
+  const sameCommunity = CurrentActiveChat.communityId === communityId;
+  if (!sameCommunity) {
+    const logo = document.getElementById(`logo-up-data-set-${communityId}`)?.closest(".logo-item");
+    if (!logo) {
+      // that community isn't loaded in the left bar yet: load the page for it
+      location.href = `/chat?community=${communityId}&ticket=${encodeURIComponent(ticketUuid)}`;
+      return;
+    }
+    logo.click();
+  }
+  if (isCommunityLocked(communityId)) return;
+
+  // open the ticket panel WITHOUT touching the URL (it already holds ?ticket=...)
+  // and wait until the ticket list has finished loading
+  if (!(sameCommunity && isRailMode())) {
+    await openTicketList({ replace, updateUrl: false });
+  }
+
+  // user switched community while we were waiting
+  if (CurrentActiveChat.communityId !== communityId) return;
+
+  const find = () => TicketStore[communityId]?.tickets?.find(t => t.uuid === ticketUuid);
+
+  // brand new ticket not in the cached list: refetch once
+  if (TicketStore[communityId]?.fetched && !find()) {
+    TicketStore[communityId].fetched = false;
+    await decideAndRenderTickets(communityId);
+  }
+
+  // open the chat even if the list doesn't contain it, messages load by uuid
+  openTicketChat(ticketUuid, find()?.ticket_number ?? number ?? "", { replace });
+}
+
+
+async function openTicketChat(ticketUuid, displayId, { replace = false } = {}) {
   if (!ticketUuid) return;
 
   if (window.innerWidth <= 991) {
@@ -17031,6 +17190,8 @@ async function openTicketChat(ticketUuid, displayId) {
   const messagesEl = document.getElementById("messages");
   const inputEl = document.getElementById("chat-input");
   if (!messagesEl || !inputEl) return;
+
+  if (ticketUuid !== CurrentActiveChat.ticketUuid) dismissNewMarker();
 
   const communityId = CurrentActiveChat.communityId;
   ChannelStore[communityId] ??= {};
@@ -17049,6 +17210,15 @@ async function openTicketChat(ticketUuid, displayId) {
   CurrentActiveChat.ticketDisplayNumber = displayId;
   CurrentActiveChat.channelName = "Ticket";
 
+  // put the ticket in the URL (and storage) so a refresh brings you back to it
+  updateBrowserURL({
+    communitySlug: CurrentActiveChat.communitySlug,
+    ticketUuid,
+    ticketNumber: displayId,
+    replace
+  });
+  saveTicketView(communityId, ticketUuid, displayId);
+
   const ticketEntry = TicketStore[communityId]?.tickets?.find(t => t.uuid === ticketUuid);
   ticketEntry?.status === "closed" ? lockTicketInteraction() : unlockTicketInteraction();
 
@@ -17059,9 +17229,13 @@ async function openTicketChat(ticketUuid, displayId) {
   inputEl.innerHTML = "";
 
   const cache = ChannelStore[communityId][ticketUuid];
+  // grab this BEFORE marking as read
+  const firstUnread = TicketUnread[ticketUuid]?.first || cache?.firstUnreadUuid || null;
+
   if (cache?.fetched) {
-    markActiveChannelRead();
-    renderMessagesFromServer(cache.messages, cache.pins || []);
+    cache.firstUnreadUuid = firstUnread;
+    await renderMessagesFromServer(cache.messages, cache.pins || []);
+    if (CurrentActiveChat.ticketUuid === ticketUuid && isChatVisible()) markTicketRead(ticketUuid);
     return;
   }
 
@@ -17069,7 +17243,7 @@ async function openTicketChat(ticketUuid, displayId) {
 
   try {
     const data = await fetchActiveChatMessages();
-    if (!data) return;
+    if (!data || CurrentActiveChat.ticketUuid !== ticketUuid) return;
 
     ChannelStore[communityId][ticketUuid] = {
       messages: data.messages,
@@ -17077,12 +17251,14 @@ async function openTicketChat(ticketUuid, displayId) {
       fetched: true,
       scrollTop: 0,
       inputText: "",
-      hasMore: data.has_more !== false,  
+      hasMore: data.has_more !== false,
       replyState: null,
-      editState: null
+      editState: null,
+      firstUnreadUuid: firstUnread
     };
 
-    renderMessagesFromServer(data.messages, data.pins || []);
+    await renderMessagesFromServer(data.messages, data.pins || []);
+    if (CurrentActiveChat.ticketUuid === ticketUuid && isChatVisible()) markTicketRead(ticketUuid);
   } catch (err) {
     console.error("❌ Ticket message fetch failed:", err);
   }
@@ -17481,6 +17657,7 @@ function updateCurrentCommunityLabel(name) {
 
 
 function renderTicketEntry(wrapper) {
+  queueBadges();
   const ticketWrap = document.createElement("div");
   ticketWrap.className = "sidebar-ticket-section";
 
@@ -17942,6 +18119,11 @@ function applyCommunitiesPage(data) {
 
   Object.assign(UnreadStore, data.unread_map || {});     // 👈 NEW
 
+  for (const [uuid, t] of Object.entries(data.ticket_unread || {})) {
+    TicketUnread[uuid] = { communityId: t.community_id, count: t.count, first: t.first };
+  }
+  queueBadges();
+
   return fresh;
 }
 
@@ -18237,8 +18419,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   const container = communityListEl();
 
   try {
-    const { communityId, categoryUuid, channelUuid, joinCommunity } =
+    let { communityId, categoryUuid, channelUuid, joinCommunity } =
       window.__INITIAL_STATE__ || {};
+
+    const query = new URLSearchParams(location.search);
+    const wantsTicketList = query.get("tickets") === "1";
+
+    let linkedTicket = query.get("ticket");
+    let linkedNumber = query.get("n");
+
+    // URL lost the ticket (still says ?tickets=1)? use the saved one
+    if (!linkedTicket && wantsTicketList) {
+      const saved = loadTicketView();
+      if (saved && (!communityId || saved.communityId === communityId)) {
+        linkedTicket = saved.ticketUuid;
+        linkedNumber = saved.number;
+        communityId = saved.communityId;
+      }
+    }
+
+    // old-style links that still carry ?community=
+    if (linkedTicket && query.get("community")) {
+      communityId = Number(query.get("community")) || communityId;
+    }
 
     const data = await fetchCommunitiesPage(0, communityId);
 
@@ -18276,13 +18479,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       setActiveCommunityMedia(activeCommunity);
       applyAdminOnlyUI(CurrentActiveChat.communityId);
       applyCommunityTicketUI(CurrentActiveChat.communityId);
-      applyCommunityLockUI(CurrentActiveChat.communityId)
+      applyCommunityLockUI(CurrentActiveChat.communityId);
       updateCurrentCommunityLabel(activeCommunity.name);
       updateActiveCommunitySidebar(activeCommunity);
       renderCommunitySidebar(activeCommunity);
     }
 
-    if (activeCommunity && channelUuid && !joinCommunity) {
+    // don't auto-open a channel when we are restoring tickets
+    if (activeCommunity && channelUuid && !joinCommunity && !linkedTicket && !wantsTicketList) {
       ClassMobOpenChat();
 
       requestAnimationFrame(() => {
@@ -18294,6 +18498,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     COMMUNITIES.forEach(renderCommunityItem);
+
+    if (linkedTicket && activeCommunity) {
+      openTicketFromNotification(activeCommunity.id, linkedTicket, {
+        replace: true,
+        number: linkedNumber
+      });
+    } else if (wantsTicketList && activeCommunity && !joinCommunity) {
+      openTicketList({ replace: true });
+    }
 
     container.addEventListener("scroll", maybeLoadMoreCommunities, {
       passive: true
@@ -18311,10 +18524,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 </script>
-
-
-
-
 
 <script>
 const TicketStore = {};
@@ -18676,12 +18885,20 @@ document.addEventListener("input", (e) => {
   filterAdminTickets(e.target.value);
 });
 
+// leaving the ticket panel completely -> URL goes back to the plain community
 function CloseticketOption() { 
+  clearTicketView();
   toggleMobileTicketView({ openTicket: false });
   if (window.innerWidth > 991){
     closeLaptopTickert();
     Ppqqrrss.classList.remove("hide")
   } 
+
+  updateBrowserURL({
+    communitySlug: CurrentActiveChat.communitySlug,
+    replace: true
+  });
+
   const root = document.getElementById("ticket-root");
   if (!root) return;
   root.style.display = "none";
@@ -18840,6 +19057,7 @@ function buildRailItem(t) {
 }
 
 function renderTicketRail() {
+  queueBadges();
   const rail = document.getElementById("ticket-rail");
   if (!rail) return;
 
@@ -18872,6 +19090,7 @@ function enterRailMode() {
 }
 
 function leaveRailMode() {
+  clearTicketView();
   document.querySelector(".all-ticket-container")?.classList.remove("rail-mode");
   document.body.classList.remove("rail-active");     // NEW
 
@@ -18890,6 +19109,12 @@ function refreshTicketRail() {
 document.addEventListener("click", (e) => {
   if (e.target.closest("#rail-close")) {
     leaveRailMode();
+    // back on the ticket list -> a refresh should land on the list
+    updateBrowserURL({
+      communitySlug: CurrentActiveChat.communitySlug,
+      ticketList: true,
+      replace: true
+    });
     return;
   }
 
@@ -18960,6 +19185,7 @@ function formatTimeFromISO(isoString) {
 }
 
 function renderTicketList(openTickets, closedTickets) {
+  queueBadges();
   const root = document.getElementById("ticket-root");
   if (!root) return;
   root.style.display = "flex";
@@ -19083,55 +19309,62 @@ async function decideAndRenderTickets(communityId) {
 
   // ---------- CACHE ----------
   if (TicketStore[communityId]?.fetched) {
-    renderByRole(communityId, isStaff);
+    // don't paint the list over an open ticket chat
+    if (!CurrentActiveChat.ticketUuid) renderByRole(communityId, isStaff);
     return;
   }
 
   showTicketPanelState(isStaff, buildTicketSkeleton(isStaff));
 
-  if (TicketFetchInflight[communityId]) return;
-  TicketFetchInflight[communityId] = true;
+  // someone is already fetching: wait for that same request
+  if (TicketFetchInflight[communityId]) return TicketFetchInflight[communityId];
 
-  try {
-    const endpoint = isStaff ? "/api/tickets/admin" : "/api/tickets/my";
+  const run = (async () => {
+    try {
+      const endpoint = isStaff ? "/api/tickets/admin" : "/api/tickets/my";
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken
-      },
-      body: JSON.stringify({ community_id: communityId })
-    });
+      const res = await fetch(endpoint, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({ community_id: communityId })
+      });
 
-    const data = await res.json().catch(() => ({}));
-    if (handleFeatureLocked(res, data)) return;
-    if (!res.ok) throw new Error(data.error || "Failed to load tickets");
+      const data = await res.json().catch(() => ({}));
+      if (handleFeatureLocked(res, data)) return;
+      if (!res.ok) throw new Error(data.error || "Failed to load tickets");
 
-    TicketStore[communityId] = {
-      tickets: data.tickets || [],
-      fetched: true
-    };
+      TicketStore[communityId] = {
+        tickets: data.tickets || [],
+        fetched: true
+      };
 
-    if (CurrentActiveChat.communityId !== communityId) return;
+      if (CurrentActiveChat.communityId !== communityId) return;
 
-    renderByRole(communityId, isStaff);
-    refreshTicketRail();
+      // refresh case: a ticket chat is already open, don't paint the list over it
+      if (!CurrentActiveChat.ticketUuid) renderByRole(communityId, isStaff);
+      refreshTicketRail();
 
-  } catch (err) {
-    console.error("❌ Ticket fetch failed:", err);
-    if (CurrentActiveChat.communityId !== communityId) return;
+    } catch (err) {
+      console.error("❌ Ticket fetch failed:", err);
+      if (CurrentActiveChat.communityId !== communityId) return;
 
-    showTicketPanelState(isStaff, `
-      <div class="tk-error">
-        <p>Couldn't load tickets.</p>
-        <button class="tk-retry" type="button">Try again</button>
-      </div>
-    `);
-  } finally {
-    delete TicketFetchInflight[communityId];
-  }
+      showTicketPanelState(isStaff, `
+        <div class="tk-error">
+          <p>Couldn't load tickets.</p>
+          <button class="tk-retry" type="button">Try again</button>
+        </div>
+      `);
+    } finally {
+      delete TicketFetchInflight[communityId];
+    }
+  })();
+
+  TicketFetchInflight[communityId] = run;
+  return run;
 }
 
 document.addEventListener("click", (e) => {
@@ -19166,6 +19399,7 @@ function renderAdminTickets(tickets = []) {
 
 
 function renderByRole(communityId, isStaff) {
+  queueBadges();
   const entry = TicketStore[communityId];
   const tickets = entry?.tickets || [];
   document.querySelector(".all-ticket-container")?.classList.remove("hide");
@@ -19236,22 +19470,36 @@ function toggleMobileTicketView({ openTicket = false } = {}) {
 }
 
 
+// Opens the ticket panel (list / "open your first ticket" / admin inbox).
+// Used by the sidebar Ticket button, the in-app notification, and page refresh.
+// Returns a promise so callers can wait for the list to finish loading.
+function openTicketList({ replace = false, updateUrl = true } = {}) {
+  if (isCommunityLocked(CurrentActiveChat.communityId)) return Promise.resolve();
 
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest("#open-ticket-btn");
-  if (!btn) return;
   resetActiveChannelUI();
   YouDontAllow();
   closeReplyMode();
   closeEditMode();
   ShowAllconatiner();
   toggleMobileTicketView({ openTicket: true });
-  updateBrowserURL({
-    communitySlug: CurrentActiveChat.communitySlug,
-    replace: false
-  });
-  const communityId = CurrentActiveChat.communityId;
-  decideAndRenderTickets(communityId);
+
+  // ?tickets=1 -> after a refresh we come straight back here.
+  // Skipped when restoring ?ticket=... so that param isn't wiped.
+  if (updateUrl) {
+    updateBrowserURL({
+      communitySlug: CurrentActiveChat.communitySlug,
+      ticketList: true,
+      replace
+    });
+  }
+
+  return decideAndRenderTickets(CurrentActiveChat.communityId);
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("#open-ticket-btn");
+  if (!btn) return;
+  openTicketList();
 });
 
 function addTicketToStore(communityId, rawTicket) {
@@ -19317,7 +19565,6 @@ function handleTicketCreated(payload) {
   refreshTicketRail();
 }
 </script>
-
 
 <script>
 
@@ -40875,7 +41122,154 @@ body.ticket-closed .tnmr-message-input {
 }
 
 .member-profile-card .cp-line { background: var(--border); border-radius: 6px; }
+
+.ticket-entry[data-ticket-unread]::after,
+.ticket-title[data-ticket-unread]::after,
+.rail-item[data-ticket-unread]::after {
+  content: attr(data-ticket-unread);
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font: 700 11px/18px sans-serif;
+  text-align: center;
+}
+.ticket-entry[data-ticket-unread]::after { margin-left: auto; }
+.rail-item { position: relative; }
+.rail-item[data-ticket-unread]::after { position: absolute; top: 0; right: 0; }
 </style>
+
+
+<style>
+.ticket-entry[data-ticket-unread]::after,
+.ticket-title[data-ticket-unread]::after,
+.rail-item[data-ticket-unread]::after {
+  content: attr(data-ticket-unread);
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font: 700 11px/18px sans-serif;
+  text-align: center;
+}
+.ticket-entry[data-ticket-unread]::after { margin-left: auto; }
+.rail-item { position: relative; }
+.rail-item[data-ticket-unread]::after { position: absolute; top: 0; right: 0; }
+</style>
+
+<script>
+(() => {
+  // 1. Load counts from the server
+  const oldApply = applyCommunitiesPage;
+  applyCommunitiesPage = function (data) {
+    for (const [uuid, t] of Object.entries(data.ticket_unread || {})) {
+      TicketUnread[uuid] = { communityId: t.community_id, count: t.count, first: t.first };
+    }
+    return oldApply(data);
+  };
+
+  // 2. Draw the red badges
+  const oldBadges = renderBadges;
+  renderBadges = function () {
+    oldBadges();
+    for (const c of COMMUNITIES) {
+      const total = ticketTotal(c.id);
+      if (!total || c.id === CurrentActiveChat.communityId) continue;
+      const item = document.getElementById(`logo-up-data-set-${c.id}`)?.closest(".logo-item");
+      if (!item) continue;
+      const sum = (parseInt(item.dataset.mentions) || 0) + total;
+      item.dataset.mentions = sum > 99 ? "99+" : String(sum);
+    }
+    paintTicketBadges();
+  };
+
+  const thenBadge = fn => (...args) => { const r = fn(...args); queueBadges(); return r; };
+  renderTicketEntry  = thenBadge(renderTicketEntry);
+  renderTicketList   = thenBadge(renderTicketList);
+  renderAdminTickets = thenBadge(renderAdminTickets);
+  renderTicketRail   = thenBadge(renderTicketRail);
+
+  // 3. Mark tickets as read
+  const oldMarkRead = markActiveChannelRead;
+  markActiveChannelRead = function () {
+    if (CurrentActiveChat.ticketUuid) markTicketRead(CurrentActiveChat.ticketUuid);
+    else oldMarkRead();
+  };
+
+  const seen = new Set();
+
+  openTicketChat = async function (ticketUuid, displayId) {
+    if (!ticketUuid) return;
+
+    if (window.innerWidth <= 991) {
+      document.querySelector(".all-ticket-container")?.classList.add("hide");
+      document.querySelector(".chat-panel")?.classList.add("active");
+    } else {
+      HideAllconatinerPartial();
+      enterRailMode();
+    }
+
+    const messagesEl = document.getElementById("messages");
+    const inputEl = document.getElementById("chat-input");
+    if (!messagesEl || !inputEl) return;
+
+    const communityId = CurrentActiveChat.communityId;
+    ChannelStore[communityId] ??= {};
+
+    const prevKey = getActiveChatKey();
+    if (prevKey) {
+      saveActiveScroll();
+      getActiveChatCache().inputText = inputEl.innerHTML;
+    }
+    if (prevKey !== ticketUuid) dismissNewMarker();
+
+    CurrentActiveChat.channelUuid = null;
+    CurrentActiveChat.ticketUuid = ticketUuid;
+    CurrentActiveChat.ticketDisplayNumber = displayId;
+    CurrentActiveChat.channelName = "Ticket";
+
+    const entry = TicketStore[communityId]?.tickets?.find(t => t.uuid === ticketUuid);
+    entry?.status === "closed" ? lockTicketInteraction() : unlockTicketInteraction();
+
+    TicketHeader(`Ticket #${displayId}`);
+    refreshTicketRail();
+    messagesEl.innerHTML = "";
+    inputEl.innerHTML = "";
+
+    let cache = ChannelStore[communityId][ticketUuid];
+    const first = TicketUnread[ticketUuid]?.first || cache?.firstUnreadUuid || null;
+
+    try {
+      if (!cache?.fetched) {
+        messagesEl.appendChild(createMessageSkeleton(12));
+        const data = await fetchActiveChatMessages();
+        if (!data || CurrentActiveChat.ticketUuid !== ticketUuid) return;
+
+        cache = ChannelStore[communityId][ticketUuid] = {
+          messages: data.messages,
+          pins: data.pins || [],
+          fetched: true,
+          hasMore: data.has_more !== false
+        };
+      }
+
+      cache.firstUnreadUuid = first;
+      await renderMessagesFromServer(cache.messages, cache.pins || []);
+      if (CurrentActiveChat.ticketUuid === ticketUuid && isChatVisible()) {
+        markTicketRead(ticketUuid);
+      }
+    } catch (err) {
+      console.error("Ticket open failed:", err);
+    }
+  };
+})();
+</script>
 
 </body>
 </html>

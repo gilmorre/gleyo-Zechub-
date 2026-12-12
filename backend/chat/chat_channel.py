@@ -135,3 +135,15 @@ class MessageMention(db.Model):
         db.UniqueConstraint("message_id", "user_id", name="uq_mention_msg_user"),
         db.Index("ix_mention_user_channel_msg", "user_id", "channel_id", "message_id"),
     )
+
+
+class TicketReadState(db.Model):
+    __tablename__ = "ticket_read_states"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    ticket_id = db.Column(db.Integer, db.ForeignKey("community_tickets.id", ondelete="CASCADE"), nullable=False)
+    last_read_message_id = db.Column(db.Integer, nullable=False, default=0)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (db.UniqueConstraint("user_id", "ticket_id", name="uq_read_user_ticket"),)

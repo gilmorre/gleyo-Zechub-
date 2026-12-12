@@ -279,6 +279,11 @@
     const { community_id, community_slug, channel_uuid } = data;
     const current = window.CurrentActiveChat || {};
 
+    if (data.ticket_uuid) {
+      window.openTicketFromNotification?.(community_id, data.ticket_uuid);
+      return;
+    }
+
     if (current.communityId !== community_id) {
       const communityEl = document.querySelector(
         `.logo-communities[data-community-id="${community_id}"]`
@@ -326,6 +331,13 @@
 
     if (isPreview) {
       openFromNotification(data);
+      return;
+    }
+
+    if (data.ticket_uuid) {
+      const base = data.community_slug ? `/chat/${data.community_slug}` : "/chat";
+      window.location.href =
+        `${base}?community=${data.community_id}&ticket=${encodeURIComponent(data.ticket_uuid)}`;
       return;
     }
 
@@ -587,7 +599,7 @@
 
     let didMove = false;
 
-    if (data.link) {
+    if (data.link || data.ticket_uuid) {
       modal.style.cursor = "pointer";
 
       modal.addEventListener("click", () => {

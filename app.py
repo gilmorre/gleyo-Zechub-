@@ -299,7 +299,7 @@ from backend.communities.communitynotification import (
     CommunityNotificationSettings, PushSubscription,
     CategoryNotificationSettings, ChannelNotificationSettings,
 )
-from backend.chat.chat_channel import CommunityChannel, ChannelAllowedRole, ChannelReadState, MessageMention
+from backend.chat.chat_channel import CommunityChannel, ChannelAllowedRole, ChannelReadState, MessageMention, TicketReadState
 from backend.chat.chat_category import CommunityCategory, CategoryAllowedRole
 from backend.chat.comm_message import CommunityMessage, ChannelSlowmodeState, PinnedMessage, MessageAudio
 from backend.chat.comm_attachment import MessageAttachment
@@ -10038,7 +10038,6 @@ def nav_badges(slug):
     community = Community.query.filter_by(slug=slug).first_or_404()
     user_id = current_user.id
 
-    # Inbox (per user)
     inbox = InboxNotification.query.filter_by(
         user_id=user_id,
         community_id=community.id
@@ -10077,12 +10076,14 @@ def nav_badges(slug):
     )
 
     chat_count = sum(min(n, 100) for _, n in rows)
+    chat_count += sum(t["count"] for t in ticket_unread_for(user_id, [community.id]).values())
 
     return jsonify({
         "inbox": inbox_count,
         "reviews": reviews_count,
         "chat": chat_count
     })
+
 
 @app.route('/task-review-details/<int:task_review_id>', methods=['GET'])
 def get_task_review_details(task_review_id):
@@ -14661,26 +14662,86 @@ def percent_change(current, previous, has_previous_period: bool):
 
 
 def build_latest_activity(community_id, limit=4):
-
+    bot_ids = get_bot_user_ids()
     activities = []
-    bot_ids = get_bot_user_ids()   
 
-    # ================= QUEST COMPLETIONS =================
-    quest_rows = (
-        db.session.query(SubquestCompletion)
-        .join(Subquest)
-        .join(Quest)
+    def add(kind, user, label, time):
+        activities.append({
+            "type": kind,
+            "user": str(html_escape(user)),
+            "label": label,
+            "time": time
+        })
+
+    quests = (
+        db.session.query(
+            Users.username, Subquest.name, SubquestCompletion.completed_at
+        )
+        .select_from(SubquestCompletion)
+        .join(Users, Users.id == SubquestCompletion.user_id)
+        .join(Subquest, Subquest.id == SubquestCompletion.subquest_id)
+        .join(Quest, Quest.id == Subquest.quest_id)
         .filter(
             Quest.community_id == community_id,
             SubquestCompletion.status == "success",
             SubquestCompletion.completed_at != None,
-            ~SubquestCompletion.user_id.in_(bot_ids)  
+            ~SubquestCompletion.user_id.in_(bot_ids)
         )
         .order_by(SubquestCompletion.completed_at.desc())
-        .limit(20)
-        .all()
+        .limit(20).all()
     )
-    
+    for username, name, time in quests:
+        add("quest", username,
+            f'completed <span class="activity-highlight">{html_escape(name)}</span>',
+            time)
+
+    # chat messages
+    messages = (
+        db.session.query(Users.username, CommunityMessage.created_at)
+        .select_from(CommunityMessage)
+        .join(Users, Users.id == CommunityMessage.user_id)
+        .join(CommunityChannel, CommunityChannel.id == CommunityMessage.channel_id)
+        .filter(
+            CommunityChannel.community_id == community_id,
+            ~CommunityMessage.user_id.in_(bot_ids)
+        )
+        .order_by(CommunityMessage.created_at.desc())
+        .limit(20).all()
+    )
+    for username, time in messages:
+        add("message", username, "sent a message in Community Chat", time)
+
+    # new members
+    joins = (
+        db.session.query(Users.username, CommunityUserRole.joined_at)
+        .select_from(CommunityUserRole)
+        .join(Users, Users.id == CommunityUserRole.user_id)
+        .filter(
+            CommunityUserRole.community_id == community_id,
+            CommunityUserRole.banned == False,
+            CommunityUserRole.joined_at != None,
+            ~CommunityUserRole.user_id.in_(bot_ids)
+        )
+        .order_by(CommunityUserRole.joined_at.desc())
+        .limit(20).all()
+    )
+    for username, time in joins:
+        add("joinedplatform", username, "joined the community", time)
+
+    activities.sort(key=lambda a: a["time"], reverse=True)
+
+    result, seen = [], set()
+    for a in activities:
+        key = (a["type"], a["user"])
+        if key in seen:
+            continue
+        seen.add(key)
+        a["time"] = a["time"].isoformat()
+        result.append(a)
+        if len(result) == limit:
+            break
+
+    return result
 
 
 def build_user_locations(community_id, limit=4):
@@ -27241,392 +27302,6 @@ def handle_message_attachments(
 
 SLOWMODE_EXEMPT_ROLES = set()
 
-@app.route("/api/comm_message/audio", methods=["POST"])
-@login_required
-@csrf.exempt
-def comm_message_audio():
-
-    data = request.form
-    audio_file = request.files.get("audio")
-
-    community_id = data.get("community_id")
-    channel_uuid = normalize_uuid(data.get("channel_uuid"))
-    ticket_uuid = normalize_uuid(data.get("ticket_uuid"))
-
-    reply_to_uuid = data.get("reply_to_uuid")
-    wave_height = data.get("wave_height")
-    duration_str = data.get("duration", "0:00")
-    client_id = data.get("client_id")
-
-    # user already pressed X before we even started
-    if is_cancelled(client_id):
-        return jsonify({"status": "cancelled"}), 409
-
-    if not community_id:
-        return jsonify({"error": "Missing community"}), 400
-
-    locked = chat_locked(community_id)
-    if locked:
-        return locked
-
-    if not channel_uuid and not ticket_uuid:
-        return jsonify({"error": "Missing channel_uuid or ticket_uuid"}), 400
-
-    if channel_uuid and ticket_uuid:
-        return jsonify({"error": "Provide only one target"}), 400
-
-    if not audio_file:
-        return jsonify({"error": "Missing audio"}), 400
-
-    community = Community.query.get(community_id)
-    if not community:
-        return jsonify({"error": "Community not found"}), 404
-
-    channel = None
-    ticket = None
-
-    if channel_uuid:
-        channel = CommunityChannel.query.filter_by(
-            uuid=channel_uuid,
-            community_id=community_id
-        ).first()
-
-        if not channel:
-            return jsonify({"error": "Channel not found"}), 404
-
-        blocked = ensure_channel_active(channel)
-        if blocked:
-            return blocked
-
-    elif ticket_uuid:
-        ticket = CommunityTicket.query.filter_by(
-            uuid=ticket_uuid,
-            community_id=community_id
-        ).first()
-
-        if not ticket:
-            return jsonify({"error": "Ticket not found"}), 404
-
-        blocked = ensure_ticket_is_open(ticket)
-        if blocked:
-            return blocked
-
-    if ticket:
-        blocked = ensure_ticket_actions_allowed(ticket)
-        if blocked:
-            return blocked
-
-    if channel:
-        if not ensure_channel_chat_permission(current_user.id, community_id, channel):
-            return jsonify({"error": "permission_denied"}), 403
-
-    now = datetime.utcnow()
-
-    user_role = CommunityUserRole.query.filter_by(
-        user_id=current_user.id,
-        community_id=community_id,
-        banned=False
-    ).first()
-
-    sender_role = user_role.role if user_role else "member"
-    is_creator = community.created_by_id == current_user.id
-
-    if channel:
-        blocked = ensure_channel_interactions_allowed(
-            user_id=current_user.id,
-            community_id=community_id,
-            channel=channel,
-            action="send_audio"
-        )
-        if blocked:
-            return blocked
-
-    slowmode_applies = slowmode_applies_to(channel, sender_role, is_creator)
-
-    state = None
-    if slowmode_applies:
-        state = ChannelSlowmodeState.query.filter_by(
-            user_id=current_user.id,
-            channel_id=channel.id
-        ).first()
-
-        if state and now < state.cooldown_ends_at:
-            remaining = int((state.cooldown_ends_at - now).total_seconds())
-            return jsonify({"error": "slowmode", "remaining": remaining}), 429
-
-    reply_to = None
-    if reply_to_uuid:
-        q = CommunityMessage.query.filter_by(uuid=reply_to_uuid)
-
-        if channel:
-            q = q.filter_by(channel_id=channel.id)
-        else:
-            q = q.filter_by(ticket_id=ticket.id)
-
-        reply_to = q.first()
-
-    # ---------- 1) UPLOAD FIRST: no database write is open during this ----------
-    try:
-        m, s = duration_str.split(":")
-        duration_sec = int(m) * 60 + int(s)
-    except Exception:
-        duration_sec = 0
-
-    ext = audio_file.filename.rsplit(".", 1)[-1].lower()
-    storage_name = f"audio/{community_id}/{uuid.uuid4()}.{ext}"   # no message.id
-
-    audio_bytes = audio_file.read()
-    audio_size = len(audio_bytes)
-    audio_file.seek(0)
-
-    future = upload_to_supabase(audio_bytes, storage_name, audio_file.mimetype)
-    audio_url = future.result()
-
-    # user pressed X during the upload: nothing was saved, just clean up
-    if is_cancelled(client_id):
-        delete_from_storage([audio_url])
-        return jsonify({"status": "cancelled"}), 409
-
-    # ---------- 2) NOW touch the database, quickly ----------
-    message = CommunityMessage(
-        channel_id=channel.id if channel else None,
-        ticket_id=ticket.id if ticket else None,
-        user_id=current_user.id,
-        content=None,
-        is_mention=False,
-        reply_to_id=reply_to.id if reply_to else None,
-        created_at=now
-    )
-    db.session.add(message)
-
-    if slowmode_applies:
-        cooldown_end = now + timedelta(seconds=channel.slowmode_seconds)
-
-        if not state:
-            state = ChannelSlowmodeState(
-                user_id=current_user.id,
-                channel_id=channel.id,
-                cooldown_started_at=now,
-                cooldown_ends_at=cooldown_end
-            )
-            db.session.add(state)
-        else:
-            state.cooldown_started_at = now
-            state.cooldown_ends_at = cooldown_end
-
-    db.session.flush()   # get message.id
-
-    audio = MessageAudio(
-        message_id=message.id,
-        audio_url=audio_url,
-        duration_sec=duration_sec,
-        audio_size=audio_size,
-        wave_height=wave_height
-    )
-    db.session.add(audio)
-
-    # the one and only save (also records the "sent" claim)
-    if not commit_unless_cancelled(client_id, message):
-        delete_from_storage([audio_url])
-        return jsonify({"status": "cancelled"}), 409
-
-    # ---------- everything below is unchanged ----------
-    notified_user_ids = set()
-    cooldown_ends_at = None
-    if slowmode_applies:
-        cooldown_ends_at = state.cooldown_ends_at.isoformat()
-
-    members = (
-        db.session.query(CommunityUserRole)
-        .filter_by(community_id=community_id, banned=False)
-        .all()
-    )
-
-    user_ids = [m.user_id for m in members]
-
-    subs = PushSubscription.query.filter(
-        PushSubscription.user_id.in_(user_ids)
-    ).all()
-
-    subs_map = {}
-    for sub in subs:
-        subs_map.setdefault(sub.user_id, []).append(sub)
-
-    if channel and reply_to:
-        replied_user_id = reply_to.user_id
-
-        if replied_user_id != current_user.id:
-            level = resolve_notification_level(
-                replied_user_id,
-                community_id,
-                channel.category_id,
-                channel.id
-            )
-
-            if level == "all":
-                notified_user_ids.add(replied_user_id)
-
-                base_url = "https://gleyo.app"
-
-                if channel.category:
-                    target_url = (
-                        f"{base_url}/chat/{community.slug}/"
-                        f"{channel.category.uuid}/{channel.uuid}/{message.uuid}"
-                    )
-                else:
-                    target_url = (
-                        f"{base_url}/chat/{community.slug}/"
-                        f"{channel.uuid}/{message.uuid}"
-                    )
-
-                user_subs = subs_map.get(replied_user_id, [])
-
-                if user_subs:
-                    send_push_notification_async(
-                        subs=user_subs,
-                        title=f"{community.name} • Reply in #{channel.name}",
-                        body="🎙️ Replied with a voice message",
-                        data={
-                            "url": target_url,
-                            "community_slug": community.slug,
-                            "channel_uuid": channel.uuid,
-                            "category_uuid": channel.category.uuid if channel.category else None,
-                            "type": "reply",
-                            "message_uuid": message.uuid,
-                            "message_kind": "audio"
-                        }
-                    )
-
-    if channel:
-        for member in members:
-            user_id = member.user_id
-
-            if user_id == current_user.id:
-                continue
-            if user_id in notified_user_ids:
-                continue
-
-            level = resolve_notification_level(
-                user_id,
-                community_id,
-                channel.category_id,
-                channel.id
-            )
-
-            if level != "all":
-                continue
-
-            user_subs = subs_map.get(user_id, [])
-            if not user_subs:
-                continue
-
-            base_url = "https://gleyo.app"
-
-            if channel.category:
-                target_url = (
-                    f"{base_url}/chat/{community.slug}/"
-                    f"{channel.category.uuid}/{channel.uuid}/{message.uuid}"
-                )
-            else:
-                target_url = (
-                    f"{base_url}/chat/{community.slug}/"
-                    f"{channel.uuid}/{message.uuid}"
-                )
-
-            send_push_notification_async(
-                subs=user_subs,
-                title=f"{community.name} • New message in #{channel.name}",
-                body="🎙️ Sent a voice message",
-                data={
-                    "url": target_url,
-                    "community_slug": community.slug,
-                    "channel_uuid": channel.uuid,
-                    "category_uuid": channel.category.uuid if channel.category else None,
-                    "type": "message",
-                    "message_uuid": message.uuid,
-                    "message_kind": "audio"
-                }
-            )
-
-            notified_user_ids.add(user_id)
-
-    author = build_author_payload(
-        user=current_user,
-        community_id=community_id,
-        sender_role=sender_role,
-        is_creator=is_creator
-    )
-
-    reply_preview = None
-    if reply_to:
-        reply_preview = build_reply_previews([reply_to.id], community).get(reply_to.id)
-
-    audio_payload = {
-        "type": "audio",
-        "url": audio_url,
-        "duration_sec": duration_sec,
-        "audio_size": audio_size,
-        "wave_height": wave_height,
-    }
-
-    target_link = build_message_link(
-        community=community, channel=channel, ticket=ticket, message=message
-    )
-
-    payload = {
-        "uuid": message.uuid,
-        "channel_uuid": channel.uuid if channel else None,
-        "ticket_uuid": ticket.uuid if ticket else None,
-        "community_id": community_id,
-        "community_name": community.name,
-        "community_logo": community.logo_path,
-        "content": None,
-        "sender_name": current_user.username,
-        "link": target_link,
-        "message_kind": "voice",
-        "created_at": message.created_at.isoformat(),
-
-        "reply_to": reply_to.uuid if reply_to else None,
-        "reply_preview": reply_preview,
-        "is_mention": False,
-
-        **flatten_author(author),
-        "client_id": client_id,
-
-        "reactions": [],
-        "files": [],
-        "audio": audio_payload,
-
-        "mentions": [],
-
-        "is_sender": True
-    }
-
-    if channel:
-        socketio.emit("community_notification", payload, room=f"community_{community_id}")
-
-    elif ticket:
-        socketio.emit("community_notification", payload, room=f"community_staff_{community_id}")
-        socketio.emit("community_notification", payload, room=f"user_{ticket.user_id}")
-
-    return jsonify({
-        "ok": True,
-        "message": {
-            "uuid": message.uuid,
-            "channel_uuid": channel.uuid if channel else None,
-            "ticket_uuid": ticket.uuid if ticket else None,
-            "community_id": community_id,
-            "audio_url": audio_url,
-            "duration_sec": duration_sec,
-            "audio_size": audio_size,
-            "user_id": current_user.id,
-            "created_at": message.created_at.isoformat(),
-            "sender_role": sender_role,
-            "is_creator": is_creator
-        },
-        "cooldown_ends_at": cooldown_ends_at
-    }), 201
-
 
 def socket_community_member_required(f):
     @wraps(f)
@@ -28257,6 +27932,85 @@ def cancel_send():
         claim = SendClaim.query.filter_by(user_id=current_user.id, client_id=client_id).first()
         return jsonify({"status": claim.status, "message_uuid": claim.message_uuid})
 
+def notify_ticket(ticket, message, community, payload, members):
+    """Everything a new ticket message (text or voice) has to send."""
+    recipient_ids = {
+        m.user_id for m in members if m.role in TICKET_STAFF_ROLES
+    } | {ticket.user_id}
+    recipient_ids.discard(current_user.id)
+
+    # must happen before the emit, so a quick "mark read" finds the row
+    ensure_ticket_read_states(ticket.id, message.id, recipient_ids)
+
+    for uid in recipient_ids:
+        socketio.emit(
+            "chat_badge_increment",
+            {"community_slug": community.slug, "amount": 1},
+            room=f"user_{uid}"
+        )
+
+    # one emit to both rooms: someone in both gets it only once
+    socketio.emit(
+        "community_notification",
+        payload,
+        to=[f"community_staff_{community.id}", f"user_{ticket.user_id}"]
+    )
+
+
+def ticket_unread_for(user_id, community_ids):
+    """{ticket_uuid: {community_id, count, first}} for this user."""
+    if not community_ids:
+        return {}
+
+    rows = (
+        db.session.query(
+            CommunityTicket.uuid,
+            CommunityTicket.community_id,
+            func.count(func.distinct(CommunityMessage.id)),
+            func.min(CommunityMessage.id)
+        )
+        .join(CommunityMessage, CommunityMessage.ticket_id == CommunityTicket.id)
+        .join(TicketReadState, db.and_(
+            TicketReadState.ticket_id == CommunityTicket.id,
+            TicketReadState.user_id == user_id
+        ))
+        .join(CommunityUserRole, db.and_(
+            CommunityUserRole.community_id == CommunityTicket.community_id,
+            CommunityUserRole.user_id == user_id,
+            CommunityUserRole.banned.is_(False)
+        ))
+        .filter(
+            CommunityTicket.community_id.in_(community_ids),
+            db.or_(
+                CommunityTicket.user_id == user_id,
+                CommunityUserRole.role.in_(TICKET_STAFF_ROLES)
+            ),
+            CommunityMessage.user_id != user_id,
+            CommunityMessage.is_deleted.is_(False),
+            CommunityMessage.id > TicketReadState.last_read_message_id
+        )
+        .group_by(CommunityTicket.id, CommunityTicket.uuid, CommunityTicket.community_id)
+        .all()
+    )
+    if not rows:
+        return {}
+
+    first_uuids = dict(
+        db.session.query(CommunityMessage.id, CommunityMessage.uuid)
+        .filter(CommunityMessage.id.in_([r[3] for r in rows]))
+        .all()
+    )
+
+    return {
+        uuid: {
+            "community_id": community_id,
+            "count": min(count, 100),
+            "first": first_uuids.get(first_id)
+        }
+        for uuid, community_id, count, first_id in rows
+    }
+
+
 @app.route("/api/comm_message", methods=["POST"])
 @login_required
 @csrf.exempt
@@ -28771,8 +28525,7 @@ def comm_message():
             )
 
     elif ticket:
-        socketio.emit("community_notification", payload, room=f"community_staff_{community_id}")
-        socketio.emit("community_notification", payload, room=f"user_{ticket.user_id}")
+        notify_ticket(ticket, message, community, payload, members)
 
     return jsonify({
         "ok": True,
@@ -28785,6 +28538,392 @@ def comm_message():
             "content": message.content,
             "created_at": message.created_at.isoformat(),
             "link_previews": link_previews,
+            "sender_role": sender_role,
+            "is_creator": is_creator
+        },
+        "cooldown_ends_at": cooldown_ends_at
+    }), 201
+
+
+@app.route("/api/comm_message/audio", methods=["POST"])
+@login_required
+@csrf.exempt
+def comm_message_audio():
+
+    data = request.form
+    audio_file = request.files.get("audio")
+
+    community_id = data.get("community_id")
+    channel_uuid = normalize_uuid(data.get("channel_uuid"))
+    ticket_uuid = normalize_uuid(data.get("ticket_uuid"))
+
+    reply_to_uuid = data.get("reply_to_uuid")
+    wave_height = data.get("wave_height")
+    duration_str = data.get("duration", "0:00")
+    client_id = data.get("client_id")
+
+    # user already pressed X before we even started
+    if is_cancelled(client_id):
+        return jsonify({"status": "cancelled"}), 409
+
+    if not community_id:
+        return jsonify({"error": "Missing community"}), 400
+
+    locked = chat_locked(community_id)
+    if locked:
+        return locked
+
+    if not channel_uuid and not ticket_uuid:
+        return jsonify({"error": "Missing channel_uuid or ticket_uuid"}), 400
+
+    if channel_uuid and ticket_uuid:
+        return jsonify({"error": "Provide only one target"}), 400
+
+    if not audio_file:
+        return jsonify({"error": "Missing audio"}), 400
+
+    community = Community.query.get(community_id)
+    if not community:
+        return jsonify({"error": "Community not found"}), 404
+
+    channel = None
+    ticket = None
+
+    if channel_uuid:
+        channel = CommunityChannel.query.filter_by(
+            uuid=channel_uuid,
+            community_id=community_id
+        ).first()
+
+        if not channel:
+            return jsonify({"error": "Channel not found"}), 404
+
+        blocked = ensure_channel_active(channel)
+        if blocked:
+            return blocked
+
+    elif ticket_uuid:
+        ticket = CommunityTicket.query.filter_by(
+            uuid=ticket_uuid,
+            community_id=community_id
+        ).first()
+
+        if not ticket:
+            return jsonify({"error": "Ticket not found"}), 404
+
+        blocked = ensure_ticket_is_open(ticket)
+        if blocked:
+            return blocked
+
+    if ticket:
+        blocked = ensure_ticket_actions_allowed(ticket)
+        if blocked:
+            return blocked
+
+    if channel:
+        if not ensure_channel_chat_permission(current_user.id, community_id, channel):
+            return jsonify({"error": "permission_denied"}), 403
+
+    now = datetime.utcnow()
+
+    user_role = CommunityUserRole.query.filter_by(
+        user_id=current_user.id,
+        community_id=community_id,
+        banned=False
+    ).first()
+
+    sender_role = user_role.role if user_role else "member"
+    is_creator = community.created_by_id == current_user.id
+
+    if channel:
+        blocked = ensure_channel_interactions_allowed(
+            user_id=current_user.id,
+            community_id=community_id,
+            channel=channel,
+            action="send_audio"
+        )
+        if blocked:
+            return blocked
+
+    slowmode_applies = slowmode_applies_to(channel, sender_role, is_creator)
+
+    state = None
+    if slowmode_applies:
+        state = ChannelSlowmodeState.query.filter_by(
+            user_id=current_user.id,
+            channel_id=channel.id
+        ).first()
+
+        if state and now < state.cooldown_ends_at:
+            remaining = int((state.cooldown_ends_at - now).total_seconds())
+            return jsonify({"error": "slowmode", "remaining": remaining}), 429
+
+    reply_to = None
+    if reply_to_uuid:
+        q = CommunityMessage.query.filter_by(uuid=reply_to_uuid)
+
+        if channel:
+            q = q.filter_by(channel_id=channel.id)
+        else:
+            q = q.filter_by(ticket_id=ticket.id)
+
+        reply_to = q.first()
+
+    # ---------- 1) UPLOAD FIRST: no database write is open during this ----------
+    try:
+        m, s = duration_str.split(":")
+        duration_sec = int(m) * 60 + int(s)
+    except Exception:
+        duration_sec = 0
+
+    ext = audio_file.filename.rsplit(".", 1)[-1].lower()
+    storage_name = f"audio/{community_id}/{uuid.uuid4()}.{ext}"   # no message.id
+
+    audio_bytes = audio_file.read()
+    audio_size = len(audio_bytes)
+    audio_file.seek(0)
+
+    future = upload_to_supabase(audio_bytes, storage_name, audio_file.mimetype)
+    audio_url = future.result()
+
+    # user pressed X during the upload: nothing was saved, just clean up
+    if is_cancelled(client_id):
+        delete_from_storage([audio_url])
+        return jsonify({"status": "cancelled"}), 409
+
+    # ---------- 2) NOW touch the database, quickly ----------
+    message = CommunityMessage(
+        channel_id=channel.id if channel else None,
+        ticket_id=ticket.id if ticket else None,
+        user_id=current_user.id,
+        content=None,
+        is_mention=False,
+        reply_to_id=reply_to.id if reply_to else None,
+        created_at=now
+    )
+    db.session.add(message)
+
+    if slowmode_applies:
+        cooldown_end = now + timedelta(seconds=channel.slowmode_seconds)
+
+        if not state:
+            state = ChannelSlowmodeState(
+                user_id=current_user.id,
+                channel_id=channel.id,
+                cooldown_started_at=now,
+                cooldown_ends_at=cooldown_end
+            )
+            db.session.add(state)
+        else:
+            state.cooldown_started_at = now
+            state.cooldown_ends_at = cooldown_end
+
+    db.session.flush()   # get message.id
+
+    audio = MessageAudio(
+        message_id=message.id,
+        audio_url=audio_url,
+        duration_sec=duration_sec,
+        audio_size=audio_size,
+        wave_height=wave_height
+    )
+    db.session.add(audio)
+
+    # the one and only save (also records the "sent" claim)
+    if not commit_unless_cancelled(client_id, message):
+        delete_from_storage([audio_url])
+        return jsonify({"status": "cancelled"}), 409
+
+    # ---------- everything below is unchanged ----------
+    notified_user_ids = set()
+    cooldown_ends_at = None
+    if slowmode_applies:
+        cooldown_ends_at = state.cooldown_ends_at.isoformat()
+
+    members = (
+        db.session.query(CommunityUserRole)
+        .filter_by(community_id=community_id, banned=False)
+        .all()
+    )
+
+    user_ids = [m.user_id for m in members]
+
+    subs = PushSubscription.query.filter(
+        PushSubscription.user_id.in_(user_ids)
+    ).all()
+
+    subs_map = {}
+    for sub in subs:
+        subs_map.setdefault(sub.user_id, []).append(sub)
+
+    if channel and reply_to:
+        replied_user_id = reply_to.user_id
+
+        if replied_user_id != current_user.id:
+            level = resolve_notification_level(
+                replied_user_id,
+                community_id,
+                channel.category_id,
+                channel.id
+            )
+
+            if level == "all":
+                notified_user_ids.add(replied_user_id)
+
+                base_url = "https://gleyo.app"
+
+                if channel.category:
+                    target_url = (
+                        f"{base_url}/chat/{community.slug}/"
+                        f"{channel.category.uuid}/{channel.uuid}/{message.uuid}"
+                    )
+                else:
+                    target_url = (
+                        f"{base_url}/chat/{community.slug}/"
+                        f"{channel.uuid}/{message.uuid}"
+                    )
+
+                user_subs = subs_map.get(replied_user_id, [])
+
+                if user_subs:
+                    send_push_notification_async(
+                        subs=user_subs,
+                        title=f"{community.name} • Reply in #{channel.name}",
+                        body="🎙️ Replied with a voice message",
+                        data={
+                            "url": target_url,
+                            "community_slug": community.slug,
+                            "channel_uuid": channel.uuid,
+                            "category_uuid": channel.category.uuid if channel.category else None,
+                            "type": "reply",
+                            "message_uuid": message.uuid,
+                            "message_kind": "audio"
+                        }
+                    )
+
+    if channel:
+        for member in members:
+            user_id = member.user_id
+
+            if user_id == current_user.id:
+                continue
+            if user_id in notified_user_ids:
+                continue
+
+            level = resolve_notification_level(
+                user_id,
+                community_id,
+                channel.category_id,
+                channel.id
+            )
+
+            if level != "all":
+                continue
+
+            user_subs = subs_map.get(user_id, [])
+            if not user_subs:
+                continue
+
+            base_url = "https://gleyo.app"
+
+            if channel.category:
+                target_url = (
+                    f"{base_url}/chat/{community.slug}/"
+                    f"{channel.category.uuid}/{channel.uuid}/{message.uuid}"
+                )
+            else:
+                target_url = (
+                    f"{base_url}/chat/{community.slug}/"
+                    f"{channel.uuid}/{message.uuid}"
+                )
+
+            send_push_notification_async(
+                subs=user_subs,
+                title=f"{community.name} • New message in #{channel.name}",
+                body="🎙️ Sent a voice message",
+                data={
+                    "url": target_url,
+                    "community_slug": community.slug,
+                    "channel_uuid": channel.uuid,
+                    "category_uuid": channel.category.uuid if channel.category else None,
+                    "type": "message",
+                    "message_uuid": message.uuid,
+                    "message_kind": "audio"
+                }
+            )
+
+            notified_user_ids.add(user_id)
+
+    author = build_author_payload(
+        user=current_user,
+        community_id=community_id,
+        sender_role=sender_role,
+        is_creator=is_creator
+    )
+
+    reply_preview = None
+    if reply_to:
+        reply_preview = build_reply_previews([reply_to.id], community).get(reply_to.id)
+
+    audio_payload = {
+        "type": "audio",
+        "url": audio_url,
+        "duration_sec": duration_sec,
+        "audio_size": audio_size,
+        "wave_height": wave_height,
+    }
+
+    target_link = build_message_link(
+        community=community, channel=channel, ticket=ticket, message=message
+    )
+
+    payload = {
+        "uuid": message.uuid,
+        "channel_uuid": channel.uuid if channel else None,
+        "ticket_uuid": ticket.uuid if ticket else None,
+        "community_id": community_id,
+        "community_name": community.name,
+        "community_logo": community.logo_path,
+        "content": None,
+        "sender_name": current_user.username,
+        "link": target_link,
+        "message_kind": "voice",
+        "created_at": message.created_at.isoformat(),
+
+        "reply_to": reply_to.uuid if reply_to else None,
+        "reply_preview": reply_preview,
+        "is_mention": False,
+
+        **flatten_author(author),
+        "client_id": client_id,
+
+        "reactions": [],
+        "files": [],
+        "audio": audio_payload,
+
+        "mentions": [],
+
+        "is_sender": True
+    }
+
+    if channel:
+        socketio.emit("community_notification", payload, room=f"community_{community_id}")
+
+    elif ticket:
+        notify_ticket(ticket, message, community, payload, members)
+
+    return jsonify({
+        "ok": True,
+        "message": {
+            "uuid": message.uuid,
+            "channel_uuid": channel.uuid if channel else None,
+            "ticket_uuid": ticket.uuid if ticket else None,
+            "community_id": community_id,
+            "audio_url": audio_url,
+            "duration_sec": duration_sec,
+            "audio_size": audio_size,
+            "user_id": current_user.id,
+            "created_at": message.created_at.isoformat(),
             "sender_role": sender_role,
             "is_creator": is_creator
         },
@@ -29417,7 +29556,6 @@ def get_admin_tickets():
     return jsonify({
         "tickets": [serialize(t) for t in tickets]
     })
-
 
 def normalize_category_name(name: str) -> str:
     return name.strip().lower()
@@ -31089,6 +31227,90 @@ def get_user_color_for_community(user_id, community_id, role_key):
 COMMUNITY_PAGE_SIZE = 15
 
 
+TICKET_STAFF_ROLES = ("admin", "editor")
+
+
+def ensure_ticket_read_states(ticket_id, message_id, user_ids):
+    """
+    Give each recipient a read marker just before this message.
+    Older history stays "read"; this message and later ones stay unread.
+    """
+    if not user_ids:
+        return
+
+    have = {
+        uid for (uid,) in db.session.query(TicketReadState.user_id).filter(
+            TicketReadState.ticket_id == ticket_id,
+            TicketReadState.user_id.in_(user_ids)
+        ).all()
+    }
+    missing = [uid for uid in user_ids if uid not in have]
+    if not missing:
+        return
+
+    try:
+        db.session.add_all([
+            TicketReadState(
+                user_id=uid,
+                ticket_id=ticket_id,
+                last_read_message_id=message_id - 1
+            )
+            for uid in missing
+        ])
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+
+
+
+@app.route("/api/tickets/read", methods=["POST"])
+@login_required
+def mark_ticket_read():
+    data = request.get_json(silent=True) or {}
+    ticket = CommunityTicket.query.filter_by(
+        uuid=normalize_uuid(data.get("ticket_uuid"))
+    ).first()
+    if not ticket:
+        return jsonify({"error": "Ticket not found"}), 404
+
+    member = CommunityUserRole.query.filter_by(
+        user_id=current_user.id,
+        community_id=ticket.community_id,
+        banned=False
+    ).first()
+    if not member or (
+        ticket.user_id != current_user.id and member.role not in TICKET_STAFF_ROLES
+    ):
+        return jsonify({"error": "permission_denied"}), 403
+
+    latest = db.session.query(func.max(CommunityMessage.id)).filter(
+        CommunityMessage.ticket_id == ticket.id
+    ).scalar() or 0
+
+    state = TicketReadState.query.filter_by(
+        user_id=current_user.id, ticket_id=ticket.id
+    ).first()
+    if state:
+        state.last_read_message_id = latest
+    else:
+        db.session.add(TicketReadState(
+            user_id=current_user.id,
+            ticket_id=ticket.id,
+            last_read_message_id=latest
+        ))
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+
+    return jsonify({"ok": True})
+
+
+
+# ============================================================
+# 2. REPLACE your get_my_communities with this
+# ============================================================
 @app.route("/api/my-communities", methods=["GET"])
 @login_required
 @csrf.exempt
@@ -31150,6 +31372,7 @@ def get_my_communities():
             "role_map": {},
             "notification_map": {"community": {}, "category": {}, "channel": {}},
             "unread_map": {},
+            "ticket_unread": {},
             "has_more": False,
             "next_offset": next_offset
         })
@@ -31475,9 +31698,12 @@ def get_my_communities():
             "channel": channel_notifs
         },
         "unread_map": unread_map,
+        "ticket_unread": ticket_unread_for(current_user.id, ids),
         "has_more": has_more,
         "next_offset": next_offset
     })
+
+
 
 def update_community_notifications(user_id, data):
     community_id = data["community_id"]
@@ -37433,6 +37659,35 @@ class ConvertOrderAdmin(BaseAdmin):
         "updated_at": "Updated At",
     }
 
+class TicketReadStateAdmin(BaseAdmin):
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+
+    column_list = (
+        "id",
+        "user_id",
+        "ticket_id",
+        "last_read_message_id",
+        "updated_at",
+    )
+
+    column_filters = (
+        "user_id",
+        "ticket_id",
+        "updated_at",
+    )
+
+    column_default_sort = ("updated_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "user_id": "User ID",
+        "ticket_id": "Ticket ID",
+        "last_read_message_id": "Last Read Message ID",
+        "updated_at": "Updated At",
+    }
 
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
@@ -37561,6 +37816,7 @@ admin.add_view(ZecWalletAdmin(ZecWallet, db.session))
 admin.add_view(ZecAuthSessionAdmin(ZecAuthSession, db.session))
 admin.add_view(CommunityPaymentAdmin(CommunityPayment, db.session))
 admin.add_view(ChannelReadStateAdmin(ChannelReadState, db.session))
+admin.add_view(TicketReadStateAdmin(TicketReadState, db.session, name="Ticket Read States"))
 admin.add_view(MessageMentionAdmin(MessageMention, db.session))
 admin.add_view(CryptoCheckoutAdmin(CryptoCheckout, db.session))
 admin.add_view(EnterpriseRequestAdmin(EnterpriseRequest, db.session))

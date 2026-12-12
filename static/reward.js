@@ -592,13 +592,13 @@ function renderRecentTx() {
     return;
   }
 
-  container.innerHTML = recent.map(tx => {
+  container.innerHTML = recent.map((tx, i) => {
     const isZec  = (tx.token || '').toUpperCase() === 'ZEC';
     const amtStr = isZec ? fmtRewardZec(tx.amount) : truncDecimals(tx.amount, 2);
     return `
       <div class="tx-row">
         ${txDot(tx)}
-        <div class="tx-info">
+        <div class="tx-info" onclick="openTxFromAPI(${i})">
           <div class="tx-desc">${tx.remark || 'Transaction'}</div>
           <div class="tx-time">${fmtLocalDate(tx.date)}</div>
         </div>

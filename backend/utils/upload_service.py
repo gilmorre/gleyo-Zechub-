@@ -1,3 +1,4 @@
+import io
 import requests
 import os, json, time
 from backend.communities.communitynotification import CommunityNotificationSettings, PushSubscription, CategoryNotificationSettings, ChannelNotificationSettings
@@ -13,6 +14,11 @@ import resend
 from email.message import EmailMessage
 import smtplib
 
+try:
+    from PIL import Image
+except ImportError:   
+    Image = None
+
 
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -25,12 +31,30 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 resend.api_key = RESEND_API_KEY
 
-# Separate pools so a slow push-notification batch (which loops through
-# every subscriber synchronously inside one worker) can't starve or queue
-# behind avatar/file uploads, and vice versa.
+
+EMAIL_LOGO_URL = "https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png"
+
 upload_executor = ThreadPoolExecutor(max_workers=5)
 push_executor = ThreadPoolExecutor(max_workers=5)
 email_executor = ThreadPoolExecutor(max_workers=5)
+
+
+def _email_logo_header_html() -> str:
+    return f"""
+        <div class="header">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td style="vertical-align: middle; padding-right: 10px;">
+                        <img src="{EMAIL_LOGO_URL}" width="34" alt="Gleyo"
+                             style="display:block; border:0; width:34px; height:auto;">
+                    </td>
+                    <td style="vertical-align: middle;">
+                        <span class="logo-name">Gleyo</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    """
 
 
 def _upload_single(file_bytes, storage_name, content_type, max_retries=5):
@@ -85,31 +109,38 @@ def _upload_single(file_bytes, storage_name, content_type, max_retries=5):
     raise last_error
 
 
-def _prepare_upload(file_bytes, storage_name, content_type, max_dimension=800):
-    """
-    If this is an image upload, resize/compress it before sending — cuts
-    upload time significantly (large originals can shrink 10x+ with no
-    visible quality loss) with zero changes needed in the calling route.
-    Non-image uploads (or anything that fails to parse as an image) pass
-    through unchanged.
+_ANIMATION_CAPABLE_TYPES = {"image/gif", "image/webp", "image/apng"}
 
-    max_dimension defaults to 800 here as a general-purpose size suitable
-    for most in-app images (avatars, thumbnails, banners). Callers with
-    stricter size needs (e.g. a tiny avatar) can still pre-resize before
-    calling upload_async if they want a smaller default.
-    """
+
+def _is_animated_image(file_bytes, content_type):
+    if content_type not in _ANIMATION_CAPABLE_TYPES and content_type != "image/png":
+        return False
+
+    if Image is None:
+        return content_type in _ANIMATION_CAPABLE_TYPES
+
+    try:
+        with Image.open(io.BytesIO(file_bytes)) as img:
+            if getattr(img, "is_animated", False):
+                return True
+            return getattr(img, "n_frames", 1) > 1
+    except Exception:
+        return content_type in _ANIMATION_CAPABLE_TYPES
+
+
+def _prepare_upload(file_bytes, storage_name, content_type, max_dimension=800):
     if not content_type or not content_type.startswith("image/"):
+        return file_bytes, storage_name, content_type
+
+    if _is_animated_image(file_bytes, content_type):
+        print("🎞️ Animated image detected, skipping compression:", storage_name)
         return file_bytes, storage_name, content_type
 
     compressed_bytes, new_content_type = compress_image(file_bytes, max_dimension=max_dimension, quality=85)
 
     if new_content_type is None:
-        # compression failed — use original bytes/name/type unchanged
         return file_bytes, storage_name, content_type
 
-    # compress_image always returns JPEG on success — swap the extension
-    # on storage_name to match, so the stored file and its content_type
-    # stay consistent (avoids a .png filename holding jpeg bytes).
     base_name = storage_name.rsplit(".", 1)[0]
     new_storage_name = f"{base_name}.jpg"
 
@@ -154,7 +185,6 @@ def send_mass_email(msg):
         print("EMAIL SENT SUCCESSFULLY (SMTP fallback)")
     except Exception as e:
         print("SMTP FALLBACK FAILED:", e)
-
 
 
 def _prepare_and_upload(file_bytes, storage_name, content_type):
@@ -205,7 +235,6 @@ def _send_discord_message(channel_id, content):
     except Exception as e:
         print("❌ Discord error:", e)
         return False
-
 
 
 def _send_push_notification(subs, title, body, data):
@@ -265,15 +294,12 @@ def _send_push_notification(subs, title, body, data):
                     except Exception as inner_err:
                         print("⚠️ Could not read error response:", inner_err)
                 else:
-                    # No response at all — network/timeout issue, don't delete
                     print("⚠️ No response object — likely a network error, skipping delete")
 
             except Exception as e:
                 print("💥 Unexpected error:", repr(e))
 
         print("\n🏁 PUSH TASK FINISHED\n")
-
-
 
 
 def send_discord_message_async(channel_id, content):
@@ -287,17 +313,7 @@ def send_discord_message_async(channel_id, content):
     return push_executor.submit(task)
 
 
-
-
 def get_community_member_emails(community_id, exclude_roles=("admin",)):
-    """
-    Returns [(email, username), ...] for every member of the community
-    who does NOT hold one of exclude_roles.
-
-    ⚠️ ADJUST THIS: if plain members live in a separate membership table
-    (e.g. CommunityMember) rather than always having a CommunityUserRole
-    row, swap the join below to that table instead.
-    """
     rows = (
         db.session.query(Users.email, Users.username)
         .join(CommunityUserRole, CommunityUserRole.user_id == Users.id)
@@ -362,27 +378,13 @@ def build_quest_email(to_email, username, community_name, quest_name, quest_url)
 
         .header {{
             background-color: #0b0b12;
-            padding: 32px 44px 28px;
+            padding: 28px 44px 24px;
             border-bottom: 1px solid #2f2f4a;
-        }}
-
-        .logo {{
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-        }}
-
-        .logo-mark {{
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, #6366f1, #4338ca);
-            border-radius: 9px;
-            display: inline-block;
         }}
 
         .logo-name {{
             font-family: 'Bricolage Grotesque', Arial, sans-serif;
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 600;
             color: #e5e7eb;
             letter-spacing: 0.3px;
@@ -491,7 +493,7 @@ def build_quest_email(to_email, username, community_name, quest_name, quest_url)
 
         @media only screen and (max-width: 540px) {{
             .body-content {{ padding: 32px 26px 28px !important; }}
-            .header {{ padding: 26px 26px 22px !important; }}
+            .header {{ padding: 24px 26px 20px !important; }}
             .footer {{ padding: 20px 26px !important; }}
             h1 {{ font-size: 22px !important; }}
         }}
@@ -501,12 +503,7 @@ def build_quest_email(to_email, username, community_name, quest_name, quest_url)
     <div class="email-wrapper">
     <div class="email-card">
 
-        <div class="header">
-            <div class="logo">
-                <div class="logo-mark"></div>
-                <span class="logo-name">Gleyo</span>
-            </div>
-        </div>
+        {_email_logo_header_html()}
 
         <div class="body-content">
             <p class="eyebrow">New Quest Live</p>
@@ -567,9 +564,6 @@ def _send_quest_emails(community, quest, subquest):
                 failed += 1
                 print(f"❌ Failed to email {email}: {e}")
 
-            # Basic pacing — check your Resend plan's rate limit and tune
-            # this. Resend's default is roughly 10 req/sec on most plans;
-            # this keeps you well under that without needing a full queue.
             if i % 8 == 0:
                 time.sleep(1)
 
@@ -577,19 +571,13 @@ def _send_quest_emails(community, quest, subquest):
 
 
 def send_quest_emails_async(community, quest, subquest):
-    pass
-    # app = current_app._get_current_object()
+    app = current_app._get_current_object()
 
-    # def task():
-    #     with app.app_context():
-    #         _send_quest_emails(community, quest, subquest)
+    def task():
+        with app.app_context():
+            _send_quest_emails(community, quest, subquest)
 
-    # return email_executor.submit(task)
-
-
-
-
-
+    return email_executor.submit(task)
 
 
 def _send_mention_email(to_email, username, community_name, tagger_username, message_content, target_url):
@@ -613,15 +601,7 @@ def send_mention_email_async(to_email, username, community_name, tagger_username
     return email_executor.submit(task)
 
 
-
-
-
 def build_reward_email(to_email, username, community_name, tagger_username, headline, box_label, box_content, cta_text, target_url):
-    """
-    Shared template for tip / xp-grant / xp-removal emails — same visual
-    shell as build_mention_email, just swapping the headline, the boxed
-    content, and the button text/label.
-    """
     tagger_display = tagger_username[:1].upper() + tagger_username[1:] if tagger_username else "Someone"
 
     msg = EmailMessage()
@@ -676,27 +656,13 @@ def build_reward_email(to_email, username, community_name, tagger_username, head
 
         .header {{
             background-color: #0b0b12;
-            padding: 32px 44px 28px;
+            padding: 28px 44px 24px;
             border-bottom: 1px solid #2f2f4a;
-        }}
-
-        .logo {{
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-        }}
-
-        .logo-mark {{
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, #6366f1, #4338ca);
-            border-radius: 9px;
-            display: inline-block;
         }}
 
         .logo-name {{
             font-family: 'Bricolage Grotesque', Arial, sans-serif;
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 600;
             color: #e5e7eb;
             letter-spacing: 0.3px;
@@ -805,7 +771,7 @@ def build_reward_email(to_email, username, community_name, tagger_username, head
 
         @media only screen and (max-width: 540px) {{
             .body-content {{ padding: 32px 26px 28px !important; }}
-            .header {{ padding: 26px 26px 22px !important; }}
+            .header {{ padding: 24px 26px 20px !important; }}
             .footer {{ padding: 20px 26px !important; }}
             h1 {{ font-size: 22px !important; }}
         }}
@@ -815,12 +781,7 @@ def build_reward_email(to_email, username, community_name, tagger_username, head
     <div class="email-wrapper">
     <div class="email-card">
 
-        <div class="header">
-            <div class="logo">
-                <div class="logo-mark"></div>
-                <span class="logo-name">Gleyo</span>
-            </div>
-        </div>
+        {_email_logo_header_html()}
 
         <div class="body-content">
             <p class="eyebrow">{headline}</p>

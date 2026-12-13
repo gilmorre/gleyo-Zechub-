@@ -24,7 +24,7 @@ class Community(db.Model):
     logo_path = db.Column(db.String(255))
     banner_pic = db.Column(db.String(500)) 
     slug = db.Column(db.String(120), unique=True, nullable=False)
-
+    last_quest_email_date = db.Column(db.Date, nullable=True)
     is_paid = db.Column(db.Boolean, default=False)
     claims_locked = db.Column(db.Boolean, nullable=False, default=False)
 

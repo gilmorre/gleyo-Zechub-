@@ -17961,6 +17961,20 @@ def view_quiz_report(community_slug, report_slug):
         quiz_rows=quiz_rows, players=players, stats=stats,
     )
 
+def claim_daily_quest_email(community_id):
+    """True only for the first quest email of the day. Safe if two publishes happen together."""
+    today = datetime.utcnow().date()
+    claimed = Community.query.filter(
+        Community.id == community_id,
+        db.or_(
+            Community.last_quest_email_date.is_(None),
+            Community.last_quest_email_date < today
+        )
+    ).update({"last_quest_email_date": today}, synchronize_session=False)
+    db.session.commit()
+    return claimed == 1
+
+
 @app.route('/<community_slug>/publish_subquest', methods=['POST'])
 @login_required
 def publish_subquest(community_slug):
@@ -18487,7 +18501,8 @@ def publish_subquest(community_slug):
                     room=f"community_{community.id}"
                 )
 
-            send_quest_emails_async(community, quest, subquest)
+            if claim_daily_quest_email(community.id):
+                send_quest_emails_async(community, quest, subquest)
 
             if community.discord_guild:
                 setting = DiscordNotificationSetting.query.filter_by(
@@ -32520,6 +32535,7 @@ class CommunityAdmin(BaseAdmin):
         'banner_pic',
         'is_paid',
         'claims_locked',
+        'last_quest_email_date',
         'created_at',
         'deletion_requested_at',
         'delete_at',
@@ -32532,6 +32548,7 @@ class CommunityAdmin(BaseAdmin):
         'created_by_id': 'Creator User ID',
         'creator_username': 'Creator Username',
         'blockchain': 'Blockchain',
+        'last_quest_email_date': 'Last Quest Date',
         'website': 'Website',
         'about': 'About',
         'logo': 'Logo',
@@ -32545,7 +32562,7 @@ class CommunityAdmin(BaseAdmin):
 
     form_columns = (
         'name', 'slug', 'blockchain',
-        'website', 'logo_path', 'about', 'created_by_id', 'created_at', 'is_paid'
+        'website', 'logo_path', 'about', 'created_by_id', 'created_at', 'is_paid', 'last_quest_email_date'
     )
 
     column_formatters = {

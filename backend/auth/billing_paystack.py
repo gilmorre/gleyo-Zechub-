@@ -34,9 +34,9 @@ PLAN_PRICES = {
 }
 
 CLAIM_LIMITS = {
-    "free": 200,
-    "standard": 1000,
-    "plus": 4000,
+    "free": 400,
+    "standard": 2000,
+    "plus": 8000,
     "enterprise": None,
 }
 

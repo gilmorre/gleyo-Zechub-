@@ -37125,7 +37125,6 @@ class MessageMentionAdmin(BaseAdmin):
     }
 
 
-from backend.billing.crypto_models import CryptoCheckout   # adjust the import path if yours differs
 
 
 def _usd(cents_field):

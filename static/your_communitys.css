@@ -6255,17 +6255,15 @@ border-top-color: var(--text-main) !important;
   right: 20px;
   display: flex;
   width: fit-content;
-
   align-items: center;
   cursor: pointer;
   font-size: 13px;
-        user-select: none !important;
+  user-select: none !important;
   font-family: 'Outfit', sans-serif !important;
   -webkit-user-select: none !important;
   -moz-user-select: none !important;    
   -ms-user-select: none !important;     
   user-select: none !important;
-
   -webkit-touch-callout: none !important; 
   color: var(--text-muted);
   gap: 5px;
@@ -6279,6 +6277,7 @@ border-top-color: var(--text-main) !important;
   text-decoration-color: var(--text-main);
   width: fit-content;
 } 
+
 @media (max-width: 900px) {
   .settings-link:hover {
     color: #78acffd4;              
@@ -6288,12 +6287,13 @@ border-top-color: var(--text-main) !important;
  
 .info-global-dropdown {
   position: fixed;
-  background: var(--bg-surface);
+  background: var(--card-bg-glassy);
   color: var(--text-main);
-  padding: 8px 12px;
+  padding: 13px 15px;
   font-size: 13px;
+  backdrop-filter: blur(13px);
   line-height: 1.4;
-  border-radius: 8px;
+  border-radius: 23px;
   border: 1px solid var(--border);
   opacity: 0;
   transform: translateY(10px);
@@ -6302,8 +6302,7 @@ border-top-color: var(--text-main) !important;
   pointer-events: none;
   box-shadow: 0 10px 30px rgba(0,0,0,0.25);
 }
-
-/* base arrow reset */
+ 
 .info-global-dropdown::after {
   content: '';
   position: absolute;

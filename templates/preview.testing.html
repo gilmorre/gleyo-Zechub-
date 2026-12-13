@@ -29960,6 +29960,163 @@ function parseAdminCommand(text) {
   return { type, usernames, amount };
 }
 
+// ==========================================================
+// 💵 LIVE ZEC → USD PREVIEW FOR /tip (admins only)
+// ==========================================================
+
+const TIP_PRICE_TTL_MS = 60 * 1000; // re-fetch the price at most once a minute
+
+let zecUsdPrice = 0;
+let zecUsdFetchedAt = 0;
+let zecUsdPromise = null;
+let tipPreviewEl = null;
+let tipPreviewSeq = 0; // guards against stale async renders
+
+async function getZecUsdPrice() {
+  const fresh = zecUsdPrice > 0 && Date.now() - zecUsdFetchedAt < TIP_PRICE_TTL_MS;
+  if (fresh) return zecUsdPrice;
+
+  // share one in-flight request between keystrokes
+  if (zecUsdPromise) return zecUsdPromise;
+
+  zecUsdPromise = fetch("/api/zec-price", { credentials: "include" })
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      const price = Number(data?.price) || 0;
+      if (price > 0) {
+        zecUsdPrice = price;
+        zecUsdFetchedAt = Date.now();
+      }
+      return zecUsdPrice; // falls back to the last known price if the call failed
+    })
+    .catch(err => {
+      console.error("Failed to fetch ZEC price", err);
+      return zecUsdPrice;
+    })
+    .finally(() => {
+      zecUsdPromise = null;
+    });
+
+  return zecUsdPromise;
+}
+
+function formatUsd(value) {
+  if (!isFinite(value) || value <= 0) return "$0.00";
+  if (value >= 1) {
+    return "$" + value.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+  if (value >= 0.01) return "$" + value.toFixed(2);
+  // tiny tips, e.g. 0.0001 ZEC: show enough digits to be meaningful
+  if (value >= 0.0001) return "$" + value.toFixed(4);
+  return "<$0.0001";
+}
+
+// Parses a half-typed "/tip @user 0.0001" draft. Returns null until there's a number.
+function parseTipDraft(text) {
+  const tipMatch = text.match(/^\/tip\s+(.+)$/i);
+  if (!tipMatch) return null;
+
+  const body = tipMatch[1].trim();
+
+  const mentionRegex = /@([A-Za-z0-9_.\-]+)/g;
+  const usernames = [];
+  let m;
+  while ((m = mentionRegex.exec(body)) !== null) usernames.push(m[1]);
+  if (usernames.length === 0) return null;
+
+  // amount must be separated by whitespace so "@user1" doesn't read as amount "1"
+  const amountMatch = body.match(/\s(\d+\.?\d*|\.\d+)\s*$/);
+  if (!amountMatch) return null;
+
+  const amount = parseFloat(amountMatch[1]);
+  if (isNaN(amount) || amount <= 0) return null;
+
+  return { usernames, amount };
+}
+
+function getTipPreviewEl() {
+  if (tipPreviewEl && tipPreviewEl.isConnected) return tipPreviewEl;
+
+  const el = document.createElement("div");
+  el.className = "tip-usd-preview";
+  el.style.display = "none";
+
+  // lives on <body> so no parent's overflow/border-radius can clip it
+  document.body.appendChild(el);
+  tipPreviewEl = el;
+  return el;
+}
+
+// the whole rounded input bar = closest ancestor that holds both the input and the send button
+function getInputBarEl() {
+  const sendEl = sendBtn && sendBtn[0];
+  let node = chatInput.parentElement;
+  while (node && node !== document.body) {
+    if (sendEl && node.contains(sendEl)) return node;
+    node = node.parentElement;
+  }
+  return chatInput.parentElement || chatInput;
+}
+
+// pins the pill to the bar's top edge; how far it sits above/below is the translateY in the CSS class
+function positionTipPreview() {
+  if (!tipPreviewEl || tipPreviewEl.style.display === "none") return;
+  const bar = getInputBarEl();
+  const rect = bar.getBoundingClientRect();
+
+  tipPreviewEl.style.left = Math.round(rect.left + 24) + "px";
+  tipPreviewEl.style.bottom = Math.round(window.innerHeight - rect.top) + "px";
+
+  // match the bar's background so the pill reads as part of the border
+  const bg = getComputedStyle(bar).backgroundColor;
+  const hasBg = bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)";
+  tipPreviewEl.style.background = hasBg ? bg : "";
+}
+
+function hideTipPreview() {
+  tipPreviewSeq++; // invalidate any pending render
+  if (tipPreviewEl) tipPreviewEl.style.display = "none";
+}
+
+async function updateTipPreview() {
+  // only admins who can use slash commands ever see this
+  if (!canUseSlashCommands()) {
+    hideTipPreview();
+    return;
+  }
+
+  const draft = parseTipDraft(chatInput.innerText.trim());
+  if (!draft) {
+    hideTipPreview();
+    return;
+  }
+
+  const seq = ++tipPreviewSeq;
+  const price = await getZecUsdPrice();
+
+  // the user kept typing or cleared the input while we waited
+  if (seq !== tipPreviewSeq) return;
+  if (!price) {
+    hideTipPreview();
+    return;
+  }
+
+  const el = getTipPreviewEl();
+  if (!el) return;
+
+  const each = draft.amount * price;
+  const count = draft.usernames.length;
+
+  el.textContent = count > 1
+    ? `≈ ${formatUsd(each)} each · ${formatUsd(each * count)} total`
+    : `≈ ${formatUsd(each)}`;
+  el.style.display = "block";
+  positionTipPreview();
+}
+
 const capitalizeFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 function joinNames(names) {
@@ -29970,7 +30127,7 @@ function joinNames(names) {
 }
 
 const IsloadingInit = `
-<svg xmlns="["http://www.w3.org/2000/svg"" http://www.w3.org/2000/svg"] viewBox="0 0 200 200" width="20" height="20"><radialGradient id="a11" cx=".66" fx=".66" cy=".3125" fy=".3125" gradientTransform="scale(1.5)"><stop offset="0" stop-color="currentColor" stop-opacity="0"></stop><stop offset=".2" stop-color="currentColor" stop-opacity=".3"></stop><stop offset=".4" stop-color="currentColor" stop-opacity=".6"></stop><stop offset=".7" stop-color="currentColor" stop-opacity=".9"></stop><stop offset="1" stop-color="currentColor"></stop></radialGradient><circle transform-origin="center" fill="none" stroke="url(#a11)" stroke-width="20" stroke-linecap="round" stroke-dasharray="200 1000" stroke-dashoffset="0" cx="100" cy="100" r="70"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1" values="0;360" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></circle><circle transform-origin="center" fill="none" opacity=".2" stroke="currentColor" stroke-width="20" stroke-linecap="round" cx="100" cy="100" r="70"></circle></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="20" height="20"><radialGradient id="a11" cx=".66" fx=".66" cy=".3125" fy=".3125" gradientTransform="scale(1.5)"><stop offset="0" stop-color="currentColor" stop-opacity="0"></stop><stop offset=".2" stop-color="currentColor" stop-opacity=".3"></stop><stop offset=".4" stop-color="currentColor" stop-opacity=".6"></stop><stop offset=".7" stop-color="currentColor" stop-opacity=".9"></stop><stop offset="1" stop-color="currentColor"></stop></radialGradient><circle transform-origin="center" fill="none" stroke="url(#a11)" stroke-width="20" stroke-linecap="round" stroke-dasharray="200 1000" stroke-dashoffset="0" cx="100" cy="100" r="70"><animateTransform type="rotate" attributeName="transform" calcMode="spline" dur="1" values="0;360" keyTimes="0;1" keySplines="0 0 1 1" repeatCount="indefinite"></animateTransform></circle><circle transform-origin="center" fill="none" opacity=".2" stroke="currentColor" stroke-width="20" stroke-linecap="round" cx="100" cy="100" r="70"></circle></svg>
 `;
 
 function joinMentions(usernames) {
@@ -30539,6 +30696,7 @@ async function sendChatMessage(isAdminAction = false) {
     chatInput.style.height = "auto";
     chatInput.style.minHeight = "30px";
     uploadedFiles = [];
+    hideTipPreview();
 
     sendBtn.innerHTML = mappedSVG.audio;
 
@@ -30760,6 +30918,7 @@ async function CommhandleSend() {
   if (canUseSlashCommands()) {
     const adminCommand = parseAdminCommand(rawCheck);
     if (adminCommand) {
+      hideTipPreview();
       handleAdminCommand(adminCommand);
       chatInput.innerText = "";
       chatInput.style.height = "auto";
@@ -30769,6 +30928,17 @@ async function CommhandleSend() {
 
   await sendChatMessage();
   stopTyping();
+}
+
+
+// live USD conversion while an admin types "/tip @user 0.0001"
+chatInput.addEventListener("input", updateTipPreview);
+chatInput.addEventListener("blur", hideTipPreview);
+chatInput.addEventListener("focus", updateTipPreview);
+window.addEventListener("resize", positionTipPreview);
+// input bar grows when the text wraps, so keep the pill above it
+if (window.ResizeObserver) {
+  new ResizeObserver(positionTipPreview).observe(getInputBarEl());
 }
 
 
@@ -41510,6 +41680,56 @@ document
   };
 })();
 </script>
+
+
+
+<style>
+.tip-usd-preview {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 9999;
+  padding: 3.4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--card-bg-glassy);
+  backdrop-filter: blur(7px);
+  color: #f4b728;
+  transform: translateY(-45%);
+
+  box-shadow:
+    0 1px 2px #000,        
+    0 4px 10px #000,        
+    0 8px 20px #000;      
+
+  --tip-edge-hi: rgba(244, 183, 40, 0.95);
+  --tip-edge-lo: rgba(244, 183, 40, 0.08);
+}
+
+.tip-usd-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--edge-w, 1px);
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--tip-edge-hi) 0%,
+    var(--tip-edge-lo) 28%,
+    var(--tip-edge-lo) 72%,
+    var(--tip-edge-hi) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+</style>
 
 </body>
 </html>

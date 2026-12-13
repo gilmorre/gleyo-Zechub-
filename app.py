@@ -465,6 +465,7 @@ ALLOWED_ROUTES = {
     "logoutinner",
     "zec_login_session",
     "wallet_guide",
+    "view_quiz_report",
     "links",
     "zec_login_poll",
     "handle_invite",

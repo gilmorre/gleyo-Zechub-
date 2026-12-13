@@ -9,15 +9,17 @@ from backend.chat.comm_message import CommunityMessage
 from backend.chat.chat_channel import CommunityChannel
 from backend.utils.upload_service import send_push_notification_async
 from backend.utils.quiz_emails import send_quiz_emails_async
+from backend.utils.quiz_summary import (
+    build_leaderboard, leaderboard_message, send_quiz_results_emails_async
+)
 from backend.chat.quiz_models import Quiz, QuizQuestion, QuizAnswer, utcnow, as_utc, quiz_read_seconds
 
 LETTERS = "ABCD"
 REMINDER_MINUTES = 10
-RESULT_PAUSE_SECONDS = 5   # how long the result stays before the next question
+RESULT_PAUSE_SECONDS = 5   
 SITE_URL = "https://gleyo.app"
 
 
-# ---------------------------------------------------------------- debug helpers
 def _dbg(msg):
     print(f"[QUIZ-DBG {utcnow().strftime('%H:%M:%S.%f')[:-3]}Z] {msg}", flush=True)
 
@@ -268,15 +270,29 @@ def quiz_next(quiz_id, position):
         else:
             _dbg(f"NEXT FIRED quiz={quiz_id} pos={position}")
 
-        if position > len(quiz.questions):
+        if position > len(quiz.questions):        
             quiz.status = "finished"
             db.session.commit()
             _set_card_status(quiz, community, channel, "finished")
+            _send_quiz_summary(quiz, community, channel) 
             _dbg(f"QUIZ FINISHED quiz={quiz_id} total step = {_ms(t_all)}")
             return
 
         _post_question(quiz, community, channel, position)
         _dbg(f"NEXT total (fired -> Q{position} emitted) = {_ms(t_all)}")
+
+
+def _send_quiz_summary(quiz, community, channel):
+    """Final list to the chat (save + socket), then email the admins."""
+    total = len(quiz.questions)
+    board = build_leaderboard(quiz)
+
+    _bot_post(community, channel, leaderboard_message(board, total))
+
+    send_quiz_results_emails_async(
+        community, board, total, f"{SITE_URL}{_chat_url(community, channel)}"
+    )
+    _dbg(f"SUMMARY sent quiz={quiz.id} players={len(board)}")
 
 
 def _post_question(quiz, community, channel, position):
@@ -297,7 +313,7 @@ def _post_question(quiz, community, channel, position):
         "pos": position,
         "total": len(quiz.questions),
         "text": q.text,
-        "options": [o for o in q.options],          # keep 4 slots so letters stay aligned
+        "options": [o for o in q.options],      
         "posted_ms": int(as_utc(posted).timestamp() * 1000),
         "read_s": quiz_read_seconds(quiz),
         "total_s": quiz.question_seconds,

@@ -19,6 +19,31 @@ function reviewPostUrl(completionId, reviewId) {
 
 const IsloadingInit = loadingSpinner(20);
 
+function getColor(id) {
+  const colors = ['#FF6F61','#6B5B95','#88B04B','#F7CAC9','#92A8D1',
+                  '#955251','#B565A7','#009B77','#DD4124','#45B8AC'];
+  return colors[(Number(id) || 0) % colors.length];
+}
+
+function adjustColor(hex, amount) {
+  const n = hex.replace('#', '');
+  return '#' + [0, 2, 4].map(i => {
+    const v = Math.max(0, Math.min(255, parseInt(n.substr(i, 2), 16) + amount));
+    return v.toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function getTextColor(bg) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(bg.substr(i, 2), 16));
+  return adjustColor(bg, r * 0.299 + g * 0.587 + b * 0.114 > 160 ? -60 : 60);
+}
+
+function fallbackAvatar(username, userId, cls = "", style = "") {
+  const bg = getColor(userId);
+  const letter = (username || "U")[0].toUpperCase();
+  return `<div class="avatar-fallback ${cls}" style="background:${bg};color:${getTextColor(bg)};${style}">${letter}</div>`;
+}
+
 (function injectLoadingStyles() {
   if (document.getElementById("review-loading-styles")) return;
   const style = document.createElement("style");
@@ -216,7 +241,136 @@ const activitySVGs = {
   `
 
 };
+(function () {
+  const style = document.createElement("style");
+  style.id = "review-skeleton-styles";
+  style.textContent = `
+    @keyframes rsk-shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+
+    .rsk-block,
+    .rsk-on .review-crumb,
+    .rsk-on .review-avatar-right,
+    .rsk-on .review-name,
+    .rsk-on .upi-level,
+    .rsk-on .upi-xp,
+    .rsk-on .upi-bar,
+    .rsk-on .review-row > span:last-child,
+    .rsk-on .quest-detail,
+    .rsk-on .review-ghost {
+      background-image: linear-gradient(90deg, #23243a 25%, #3e4065 50%, #23243a 75%) !important; 
+      background-size: 200% 100% !important;
+      animation: rsk-shimmer 1.4s linear infinite;
+      border-color: transparent !important;
+      border-radius: 15px;
+      color: transparent !important;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .rsk-on .review-crumb *,
+    .rsk-on .review-avatar-right *,
+    .rsk-on .review-row > span:last-child *,
+    .rsk-on .upi-bar * { visibility: hidden; }
+
+    .rsk-on .review-avatar-right { border-radius: 50%; }
+    .rsk-on .review-name { display: inline-block; min-width: 110px; height: 14px; }
+    .rsk-on .review-row > span:last-child { min-width: 64px; min-height: 14px; }
+
+    /* stop the shimmer if loading failed */
+    .rsk-failed, .rsk-failed * { animation: none !important; }
+
+    .rsk-hide { display: none !important; }
+
+    .rsk-card {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg-surface);
+    }
+    .rsk-row { display: flex; align-items: center; gap: 10px; }
+    .rsk-circle { width: 25px; height: 25px; border-radius: 50%; flex-shrink: 0; }
+    .rsk-line { height: 12px; }
+
+    .rsk-error { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+    .rsk-error button {
+      display: block; margin: 14px auto 0; padding: 8px 20px; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 20px;
+      background: transparent; color: var(--text-main);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rsk-block, .rsk-on * { animation: none !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const card = (bodyHeight) => `
+    <div class="rsk-card">
+      <div class="rsk-row" style="margin-bottom:16px;">
+        <div class="rsk-block rsk-circle"></div>
+        <div class="rsk-block rsk-line" style="width:110px;"></div>
+        <div class="rsk-block rsk-circle" style="margin-left:auto; width:16px; height:16px;"></div>
+      </div>
+      <div class="rsk-block" style="height:${bodyHeight}px;"></div>
+    </div>`;
+
+  const historyRow = (width) => `
+    <div class="rsk-row" style="margin-top:22px;">
+      <div class="rsk-block rsk-circle"></div>
+      <div class="rsk-block rsk-line" style="width:${width};"></div>
+    </div>`;
+
+  const panels = () =>
+    document.querySelectorAll(".review-details, .review-center .review-bar");
+
+  function setActionsHidden(hidden) {
+    document.querySelector(".action-review-wrapper")?.classList.toggle("rsk-hide", hidden);
+  }
+
+  function show() {
+    panels().forEach(el => {
+      el.classList.add("rsk-on");
+      el.classList.remove("rsk-failed");
+    });
+    setActionsHidden(true);
+
+    const task = document.querySelector(".review-task");
+    if (!task) return;
+    task.setAttribute("aria-busy", "true");
+    task.innerHTML =
+      card(180) + card(44) +
+      `<div style="margin-top:28px;">
+         <div class="rsk-block rsk-line" style="width:70px;"></div>
+         ${historyRow("60%")}${historyRow("45%")}
+       </div>`;
+    task.scrollTop = 0;
+  }
+
+  function hide() {
+    panels().forEach(el => el.classList.remove("rsk-on", "rsk-failed"));
+    setActionsHidden(false);
+    document.querySelector(".review-task")?.removeAttribute("aria-busy");
+  }
+
+  function fail(retry) {
+    panels().forEach(el => el.classList.add("rsk-failed"));
+
+    const task = document.querySelector(".review-task");
+    if (!task) return;
+    task.removeAttribute("aria-busy");
+    task.innerHTML = `<div class="rsk-error">Couldn't load this review.<button type="button">Retry</button></div>`;
+    task.querySelector("button").addEventListener("click", retry);
+  }
+
+  window.ReviewSkeleton = { show, hide, fail };
+})();
+
 const REVIEW_CACHE = {}; 
+let reviewRequestId = 0;
 const reviewBadgeEl = () => document.querySelector(".reviews-init");
 
 function updateReviewBadgeDelta(delta) {
@@ -631,10 +785,11 @@ async function initReviewinit() {
 
                   el.dataset.completionId = item.completion_id;
                   el.dataset.reviewId = item.review_id;
+                  el.dataset.userId = item.user_id;
 
                   const avatar = item.profile_pic
                       ? `<img src="${item.profile_pic}" alt="avatar">`
-                      : `<div class="avatar-fallback">${(item.username || "U")[0].toUpperCase()}</div>`;
+                      : fallbackAvatar(item.username, item.user_id);
                   const statusIcon = statusSVGs[item.status] || statusSVGs["pending"];
 
                   el.innerHTML = `
@@ -2193,7 +2348,8 @@ function appendHistoryBlock(item, reviewData, container) {
       </div>
     `;
   } else {
-    avatarHTML = `<div class="avatar-fallback fall" style="width:25px;height:25px;position:absolute;left:0;top:-3px;">${firstLetter}</div>`;
+    avatarHTML = fallbackAvatar(username, item.dataset.userId, "fall",
+      "width:25px;height:25px;position:absolute;left:0;top:-3px;");
   }
 
   const historyBlock = document.createElement("div");
@@ -2657,6 +2813,7 @@ function openReviewPanels() {
         const reviewId = item.dataset.reviewId
         if (!completionId) return;
 
+        const requestId = ++reviewRequestId;
         let r;
         PlaceHolderReview.style.display="none"
         if (window.innerWidth <= 768) {
@@ -2665,12 +2822,27 @@ function openReviewPanels() {
         reviewDetails.style.display = "none";
         }
         openReviewPanels();
+
+        // highlight the clicked item right away, not after the fetch
+        document.querySelectorAll(".review-item").forEach(i => i.classList.remove("active-review-item"));
+        item.classList.add("active-review-item");
+
+        // skeleton only when we actually have to wait for the server
+        if (REVIEW_CACHE[completionId]) {
+            ReviewSkeleton.hide();
+        } else {
+            ReviewSkeleton.show();
+        }
+
         try {
             r = await getReviewData(completionId);
         } catch (err) {
             console.error("Failed to load review", err);
+            if (requestId === reviewRequestId) ReviewSkeleton.fail(() => item.click());
             return;
         }
+        if (requestId !== reviewRequestId) return; // another review was clicked meanwhile
+        ReviewSkeleton.hide();
         deactivateXpMode(starBtn, freeXpBox, successBtn);
         deactivateFlagMode(flagBtn, failMainBtn);
         document.querySelectorAll(".review-textarea").forEach(textarea => {
@@ -2809,13 +2981,7 @@ function openReviewPanels() {
           userAvatarContainer.appendChild(img);
 
         } else {
-
-          const fallback = document.createElement("div");
-          fallback.className = "avatar-fallback";
-          fallback.textContent =
-            CURRENT_USER_DATA.username?.[0]?.toUpperCase() || "?";
-
-          userAvatarContainer.appendChild(fallback);
+          userAvatarContainer.innerHTML = fallbackAvatar(CURRENT_USER_DATA.username, item.dataset.userId);
         }
 
         if (avatarCommentDiv) {
@@ -2833,9 +2999,7 @@ function openReviewPanels() {
             avatarCommentDiv.appendChild(img);
 
           } else {
-
-            avatarCommentDiv.textContent =
-              CURRENT_USER_DATA.username?.[0]?.toUpperCase() || "?";
+            avatarCommentDiv.innerHTML = fallbackAvatar(CURRENT_USER_DATA.username, item.dataset.userId);
           }
         }
 

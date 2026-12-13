@@ -7548,12 +7548,11 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   }
 
 
-    /* ---------------- REVIEWS ---------------- */
 
   if (finalPath.includes("/reviews")) {
-    __CURRENT_SCRIPT__ = "/static/reviews.js?v=2";
+    __CURRENT_SCRIPT__ = "/static/reviews.js?v=1";
 
-    await loadScript("/static/reviews.js?v=2");
+    await loadScript("/static/reviews.js?v=1");
 
     if (window.ReviewsModule) {
       window.ReviewsModule.init();
@@ -7561,7 +7560,6 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   }
 
 
-  /* ---------------- LEADERBOARD ---------------- */
 
   if (finalPath.includes("/leaderboard/")) {
       __CURRENT_SCRIPT__ = "/static/sprint_view.js?v=2";

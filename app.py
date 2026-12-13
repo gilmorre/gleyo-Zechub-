@@ -5682,8 +5682,7 @@ def inbox(community_slug):
     community = Community.query.filter_by(slug=community_slug).first()
     if not community:
         abort(404)
-
-    # 🔒 NEW — private community gate
+ 
     private_ctx = get_private_access_context(user_id, community, came_from_invite=False)
 
     if request.headers.get("X-Partial"):
@@ -5691,7 +5690,7 @@ def inbox(community_slug):
             "inbox.html",
             user=user,
             community=community,
-            private_locked=private_ctx["private_locked"],   # 🔒 NEW
+            private_locked=private_ctx["private_locked"],   
         )
 
     total_xp = get_total_xp(user.id, community.id)
@@ -5704,7 +5703,7 @@ def inbox(community_slug):
         community_tuples=user_communities,
         latest_sprint=latest_sprint,
         community=community,
-        private_locked=private_ctx["private_locked"],   # 🔒 NEW
+        private_locked=private_ctx["private_locked"],   
     )
 
 @app.route('/community/<int:community_id>/update_role', methods=['POST'])
@@ -9867,14 +9866,7 @@ def fix_profile_pic(path):
 
 
 
-def clean_pic_path(pic):
-    if not pic:
-        return None
 
-    # remove any accidental prefixes
-    pic = pic.replace("static/", "").replace("uploads/", "")
-    
-    return url_for("static", filename=f"uploads/{pic}")
 
 
 @app.route("/what-is-gleyo")
@@ -9883,13 +9875,16 @@ def what_is_gleyo():
 
 
 @app.route('/<community_slug>/task-review-feed/<int:user_id>', methods=['GET'])
+@login_required
 def get_task_review_feed(community_slug, user_id):
+
+    if current_user.id != user_id:
+        return jsonify({"error": "Forbidden"}), 403
 
     community = Community.query.filter_by(slug=community_slug).first()
     if not community:
         return jsonify({"error": "Community not found"}), 404
 
-    # ---------------- TASK REVIEWS ----------------
     history_entries = (
         db.session.query(TaskReviewHistory)
             .join(TaskReview, TaskReviewHistory.task_review_id == TaskReview.id)
@@ -9912,6 +9907,7 @@ def get_task_review_feed(community_slug, user_id):
         task_result.append({
             "type": "task",
             "task_review_id": h.task_review_id,
+            "reviewer_user_id": reviewer.id if reviewer else None,
             "reviewer_name": reviewer.username if reviewer else None,
             "reviewer_profile_pic": reviewer.profile_pic if reviewer else None,
             "subquest_name": subquest.name if subquest else None,
@@ -9922,7 +9918,6 @@ def get_task_review_feed(community_slug, user_id):
             "comment": h.comment or ""
         })
 
-    # ---------------- INVITES ----------------
     invites = (
         CommunityInviteLog.query
         .filter((CommunityInviteLog.inviter_user_id == user_id) |
@@ -9940,31 +9935,28 @@ def get_task_review_feed(community_slug, user_id):
         invited = inv.invited_user
 
         if user_id == inv.inviter_user_id:
+            other = invited
             action_text = f"{invited.username} accepted your invite"
-            avatar_url = clean_pic_path(invited.profile_pic) if invited.profile_pic else None
         else:
+            other = inviter
             action_text = f"{inviter.username} invited you"
-            avatar_url = clean_pic_path(inviter.profile_pic) if inviter.profile_pic else None
 
         invite_result.append({
             "type": "invite",
+            "user_id": other.id,
             "invite_id": inv.id,
             "action_text": action_text,
-            "avatar_url": avatar_url,
+            "avatar_url": other.profile_pic,
             "community_name": inv.community.name if inv.community else "",
             "status": inv.status,
             "created_at": format_time_ago(inv.created_at),
             "sort_ts": inv.created_at.timestamp()
         })
 
-    # ---------------- COMBINE + SORT ----------------
-
     combined = task_result + invite_result
-
     combined.sort(key=lambda x: x["sort_ts"], reverse=True)
 
     return jsonify({"history": combined}), 200
-
 
 @app.route('/task-review-attempts/<int:task_review_id>', methods=['GET'])
 def get_task_review_attempts(task_review_id):
@@ -10310,6 +10302,7 @@ def reviews_feed(community_slug):
         result.append({
             "completion_id": r.id,
             "subquest_name": "Live quiz" if is_live_quiz else r.subquest.name,
+            "user_id": r.user_id,
             "username": r.user.username,
             "profile_pic": r.user.profile_pic,
             "time_ago": format_time_ago(r.started_at),
@@ -26560,6 +26553,77 @@ def update_channel_permissions():
     return jsonify({ "ok": True, **payload }), 200
 
 
+@app.route("/api/chat/resolve_link", methods=["GET"])
+@login_required
+def resolve_chat_link():
+    slug = (request.args.get("slug") or "").strip()
+    category_uuid = (request.args.get("category_uuid") or "").strip() or None
+    channel_uuid = (request.args.get("channel_uuid") or "").strip() or None
+    message_uuid = (request.args.get("message_uuid") or "").strip() or None
+
+    def miss(reason, **extra):
+        return jsonify({"exists": False, "reason": reason, **extra})
+
+    if not slug:
+        return miss("bad_link")
+
+    community = Community.query.filter_by(slug=slug).first()
+    if not community or getattr(community, "deleted_at", None):
+        return miss("community_not_found")
+
+    # NOTE: adjust the model/field names if yours differ
+    is_member = CommunityUserRole.query.filter_by(
+        community_id=community.id,
+        user_id=current_user.id
+    ).first() is not None
+
+    result = {
+        "exists": True,
+        "reason": None,
+        "is_member": is_member,
+        "community_id": community.id,
+        "community_slug": community.slug,
+        "category_uuid": None,
+        "channel_uuid": None,
+        "message_uuid": None,
+    }
+
+    if not is_member:
+        return jsonify(result)
+
+    if not channel_uuid:
+        return jsonify(result)
+
+    channel = CommunityChannel.query.filter_by(
+        uuid=channel_uuid,
+        community_id=community.id
+    ).first()
+
+    if not channel:
+        return miss("channel_not_found", community_id=community.id)
+
+    category = CommunityCategory.query.filter_by(
+        id=channel.category_id,
+        community_id=community.id,
+        deleted_at=None
+    ).first() if channel.category_id else None
+
+    result["channel_uuid"] = channel.uuid
+    result["category_uuid"] = category.uuid if category else None
+
+    if message_uuid:
+        message = CommunityMessage.query.filter_by(
+            uuid=message_uuid,
+            channel_id=channel.id
+        ).first()
+
+        if message and not getattr(message, "is_deleted", False):
+            result["message_uuid"] = message.uuid
+        else:
+            result["reason"] = "message_not_found"
+
+    return jsonify(result)
+
 def get_user_role_in_community(user_id, community_id):
     """
     Returns the user's role name (lowercase) in a community.
@@ -30984,6 +31048,9 @@ def update_channel():
 
     old_category_id = channel.category_id
 
+    # resolved up front so the payload never depends on a stale relationship
+    new_category_uuid = channel.category.uuid if channel.category else None
+
     if "name" in data:
         channel.name = data["name"]
 
@@ -30999,6 +31066,7 @@ def update_channel():
     if "category_uuid" in data:
         if data["category_uuid"] is None:
             new_category_id = None
+            new_category_uuid = None
         else:
             category = CommunityCategory.query.filter_by(
                 uuid=data["category_uuid"],
@@ -31006,6 +31074,7 @@ def update_channel():
                 deleted_at=None
             ).first_or_404()
             new_category_id = category.id
+            new_category_uuid = category.uuid
 
         if new_category_id != old_category_id:
             channel.category_id = new_category_id
@@ -31030,9 +31099,7 @@ def update_channel():
         "is_private": channel.is_private,
         "slowmode_seconds": channel.slowmode_seconds,
         "position": channel.position,
-        "category_uuid": (
-            channel.category.uuid if channel.category else None
-        ),
+        "category_uuid": new_category_uuid,
         "community_id": data["community_id"]
     }
 

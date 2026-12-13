@@ -6,6 +6,73 @@ const REVIEW_META_MAP = new Map();
 let openDropdownSub = null;
 
 
+// ---- Avatar fallback (same colours as the review page) ----
+function getColor(id) {
+  const colors = ['#FF6F61','#6B5B95','#88B04B','#F7CAC9','#92A8D1',
+                  '#955251','#B565A7','#009B77','#DD4124','#45B8AC'];
+  return colors[(Number(id) || 0) % colors.length];
+}
+
+function adjustColor(hex, amount) {
+  const n = hex.replace('#', '');
+  return '#' + [0, 2, 4].map(i => {
+    const v = Math.max(0, Math.min(255, parseInt(n.substr(i, 2), 16) + amount));
+    return v.toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function getTextColor(bg) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(bg.substr(i, 2), 16));
+  return adjustColor(bg, r * 0.299 + g * 0.587 + b * 0.114 > 160 ? -60 : 60);
+}
+
+function fallbackAvatar(username, userId) {
+  const bg = getColor(userId);
+  const letter = (username || "U")[0].toUpperCase();
+  return `<div class="avatar-fallback" style="background:${bg};color:${getTextColor(bg)};">${letter}</div>`;
+}
+
+// ---- Skeleton for the opened item ----
+(function injectInboxSkeletonStyles() {
+  if (document.getElementById("inbox-skeleton-styles")) return;
+  const style = document.createElement("style");
+  style.id = "inbox-skeleton-styles";
+  style.textContent = `
+    @keyframes isk-shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+    .isk-block {
+      background-image: linear-gradient(90deg, #23243a 25%, #454870 50%, #23243a 75%);
+      background-size: 200% 100%;
+      animation: isk-shimmer 1.4s linear infinite;
+      border-radius: 8px;
+    }
+    .isk-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .isk-error { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+    .isk-error button {
+      display: block; margin: 14px auto 0; padding: 8px 20px; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 20px;
+      background: transparent; color: var(--text-main);
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+function inboxSkeletonHTML() {
+  const card = height => `
+    <div class="review-card">
+      <div class="isk-row">
+        <div class="isk-block" style="width:25px;height:25px;border-radius:50%;"></div>
+        <div class="isk-block" style="width:110px;height:12px;"></div>
+      </div>
+      <div class="isk-block" style="height:${height}px;"></div>
+    </div>`;
+  return card(180) + card(44);
+}
+
+let inboxRequestId = 0;
+
 async function fetchReviewAttempts(taskReviewId) {
 
   if (REVIEW_ATTEMPT_CACHE.has(taskReviewId)) {
@@ -259,8 +326,16 @@ function calledAllInboxforview() {
 
   if (!taskReviewId) return;
 
+  const requestId = ++inboxRequestId;
+
+  if (!REVIEW_ATTEMPT_CACHE.has(taskReviewId)) {
+    inboxTaskContainer.innerHTML = inboxSkeletonHTML();
+    commentContainer.style.display = "none";
+  }
+
   fetchReviewAttempts(taskReviewId)
     .then(data => {
+      if (requestId !== inboxRequestId) return; // another item was clicked meanwhile
 
       const taskAttempts = data.task_attempts || [];
 
@@ -283,6 +358,10 @@ function calledAllInboxforview() {
     })
     .catch(err => {
       console.error(err);
+      if (requestId !== inboxRequestId) return;
+      commentContainer.style.display = "none";
+      inboxTaskContainer.innerHTML = `<div class="isk-error">Couldn't load this review.<button type="button">Retry</button></div>`;
+      inboxTaskContainer.querySelector("button").addEventListener("click", () => item.click());
     });
 
 
@@ -1349,6 +1428,8 @@ function initinboxinit() {
                 let subText = "";
                 let timeAgo = "";
                 let statusIcon = "";
+                let avatarName = "";
+                let avatarUserId = null;
 
                 if (item.type === "task") {
 
@@ -1359,12 +1440,14 @@ function initinboxinit() {
                         subquestName: (item.subquest_name || "").toLowerCase(),
                         type: "task"
                     });
+                    avatarName = item.reviewer_name || "Reviewer";
+                    avatarUserId = item.reviewer_user_id;
                     avatar = item.reviewer_profile_pic
-                        ? `<img src="${item.reviewer_profile_pic}">`
-                        : `<div class="avatar-fallback">${(item.reviewer_name || "U")[0]}</div>`;
+                        ? `<img src="${item.reviewer_profile_pic}" alt="avatar">`
+                        : fallbackAvatar(avatarName, avatarUserId);
 
                     mainText = `
-                        <span class="rv-name">${item.reviewer_name}</span>
+                        <span class="rv-name">${avatarName}</span>
                         <span class="rv-normal"> reviewed with </span>
                         <span class="rv-status">${item.history_status}</span>
                     `;
@@ -1378,9 +1461,11 @@ function initinboxinit() {
                       subquestName: "",
                       type: "invite"
                   });
+                    avatarName = item.action_text;
+                    avatarUserId = item.user_id;
                     avatar = item.avatar_url
-                        ? `<img src="${item.avatar_url}">`
-                        : `<div class="avatar-fallback">${item.action_text[0]}</div>`;
+                        ? `<img src="${item.avatar_url}" alt="avatar">`
+                        : fallbackAvatar(avatarName, avatarUserId);
 
                     const parts = item.action_text.split(" ");
                     const name = parts.shift();
@@ -1409,6 +1494,11 @@ function initinboxinit() {
                         </div>
                     </div>
                 `;
+
+                // picture link is broken: swap in the letter avatar
+                el.querySelector(".review-avatar img")?.addEventListener("error", e => {
+                    e.target.outerHTML = fallbackAvatar(avatarName, avatarUserId);
+                });
 
                 reviewListEl.appendChild(el);
             });

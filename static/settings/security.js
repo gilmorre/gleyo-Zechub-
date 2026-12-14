@@ -1269,7 +1269,7 @@ function showTOTPSetupView(inner, secret = totpSecret, otp_uri = totpUri) {
 
       data: otp_uri,
 
-      image: "https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png",
+      image: "https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png",
 
       qrOptions: {
         errorCorrectionLevel: "M"

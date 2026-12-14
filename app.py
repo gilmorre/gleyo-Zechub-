@@ -30472,7 +30472,6 @@ def member_profile_by_username(community_id, username):
         .limit(20)
         .all()
     )
-    print("[profile] candidates for", name, [(u.id, u.username) for u in candidates])
 
     target = None
     for u in candidates:

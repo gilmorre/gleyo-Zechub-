@@ -28,22 +28,28 @@ def rank_emoji(position):
 
 
 def build_leaderboard(quiz):
-    """[(username, correct_count)], most correct first, ties broken by speed."""
+    """[(username, wins)]. Most wins first; on a tie, who won a question first."""
     question_ids = [q.id for q in quiz.questions]
-    answers = QuizAnswer.query.filter(
-        QuizAnswer.question_id.in_(question_ids),
-        QuizAnswer.is_correct.is_(True),
-    ).all()
+    answers = (QuizAnswer.query
+               .filter(QuizAnswer.question_id.in_(question_ids),
+                       QuizAnswer.is_correct.is_(True))
+               .order_by(QuizAnswer.answered_at.asc(), QuizAnswer.id.asc())
+               .all())
 
-    scores = {}   
+    scores = {}      
+    taken = set()    
     for a in answers:
-        row = scores.setdefault(a.user.username, [0, 0])
+        if a.question_id in taken:
+            continue
+        taken.add(a.question_id)
+        row = scores.setdefault(a.user.username, [0, a.answered_at])
         row[0] += 1
-        row[1] += a.response_ms
 
     ranked = sorted(scores.items(), key=lambda item: (-item[1][0], item[1][1]))
     return [(username, row[0]) for username, row in ranked]
 
+def answered_label(count):
+    return f"{count} {'question' if count == 1 else 'questions'} won"
 
 def answered_label(count):
     return f"{count} {'question' if count == 1 else 'questions'} answered"

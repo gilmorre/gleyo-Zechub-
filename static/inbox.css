@@ -528,7 +528,7 @@ margin-left: 4px;
 .review-avatar {
     width: 25px;
     height: 25px;
-    background: #377ae5;
+    background: var(--bg-surface);
     color: white;
     border-radius: 50%;
     display: flex;

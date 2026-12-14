@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Gleyo</title>
-<link id="app-favicon" rel="icon" href="https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png">
-<link id="app-shortcut-icon" rel="shortcut icon" href="https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png">
-<link id="app-touch-icon" rel="apple-touch-icon" href="https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png">
+<link id="app-favicon" rel="icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
+<link id="app-shortcut-icon" rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
+<link id="app-touch-icon" rel="apple-touch-icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -40497,21 +40497,7 @@ async function logoutUser(url) {
 </div>
 
 <script>
-
-
-const reactionCache = {};
-const REACTION_CACHE_TTL = 15000; // ms, so the list doesn't go stale after new reactions
-
 async function getReactionUsers(messageId, emojiFilename) {
-  if (!reactionCache[messageId]) {
-    reactionCache[messageId] = {};
-  }
-
-  const cached = reactionCache[messageId][emojiFilename];
-  if (cached && Date.now() - cached.fetchedAt < REACTION_CACHE_TTL) {
-    return cached;
-  }
-
   const res = await fetch(
     `/api/messages/${messageId}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
     {
@@ -40519,7 +40505,8 @@ async function getReactionUsers(messageId, emojiFilename) {
       headers: {
         "X-CSRFToken": csrfToken
       },
-      credentials: "same-origin"
+      credentials: "same-origin",
+      cache: "no-store"
     }
   );
 
@@ -40528,17 +40515,8 @@ async function getReactionUsers(messageId, emojiFilename) {
     return { users: [], count: 0 };
   }
 
-  const data = await res.json();
-
-  reactionCache[messageId][emojiFilename] = {
-    users: data.users,
-    count: data.count,
-    fetchedAt: Date.now()
-  };
-
-  return reactionCache[messageId][emojiFilename];
+  return await res.json();
 }
-
 
 function renderReactedUsers(users) {
   const list = document.querySelector(
@@ -40573,14 +40551,9 @@ function renderReactedUsers(users) {
   });
 }
 
-
-
-
-
 function emojiFilenameToUnicode(filename) {
   if (!filename) return "";
 
-  // expects: emoji_u1f6167 OR emoji_u1f44d_1f3fd
   const hexPart = filename.replace("emoji_u", "");
   const codepoints = hexPart.split("_");
 
@@ -40592,6 +40565,7 @@ function emojiFilenameToUnicode(filename) {
     return "";
   }
 }
+
 function updateMainReactionEmoji(visual) {
   const root = document.getElementById("reactModal") || document;
   const el = root.querySelector("#init-main-reaction");
@@ -40618,13 +40592,11 @@ function updateMainReactionEmoji(visual) {
   }
 }
 
-
 function initReactionLongPress() {
-
-  const HOLD_DELAY = 450; // ms
+  const HOLD_DELAY = 450;
   let holdTimer = null;
-  let held = false;               // true from the moment the hold fires until the finger lifts
-  let suppressClickUntil = 0;     // swallow the real click that follows the release
+  let held = false;
+  let suppressClickUntil = 0;
   let startX = 0;
   let startY = 0;
 
@@ -40647,11 +40619,9 @@ function initReactionLongPress() {
       held = true;
 
       const messageWrapper = reaction.closest(".message-wrapper");
-      // pass the raw key (emoji_u1f44d / custom name) so matching is exact
       const activeKey = reaction.dataset.emoji || reaction.textContent.trim();
 
       openReactionModal(messageWrapper, activeKey);
-
     }, HOLD_DELAY);
   }, { passive: true });
 
@@ -40661,7 +40631,6 @@ function initReactionLongPress() {
     const dx = Math.abs(e.touches[0].clientX - startX);
     const dy = Math.abs(e.touches[0].clientY - startY);
 
-    // user is scrolling → cancel
     if (dx > 10 || dy > 10) {
       cancelHold();
     }
@@ -40672,7 +40641,6 @@ function initReactionLongPress() {
 
     if (held) {
       held = false;
-      // stop the browser from turning this release into a tap on the pill
       if (e.cancelable) e.preventDefault();
       suppressClickUntil = Date.now() + 400;
     }
@@ -40683,10 +40651,6 @@ function initReactionLongPress() {
     held = false;
   });
 
-  /* =========================
-     PREVENT CLICK AFTER HOLD
-     (only real user clicks, never programmatic ones)
-  ========================= */
   document.addEventListener("click", (e) => {
     if (e.isTrusted && Date.now() < suppressClickUntil) {
       e.preventDefault();
@@ -40700,36 +40664,91 @@ document.addEventListener("DOMContentLoaded", () => {
   initReactionLongPress();
 });
 
- 
-
+function unlockReactionFilterX() {
+  const row = document.querySelector("#reactModal .reaction-filter-row");
+  if (row) row.style.overflowX = "auto";
+}
 
 function initReactionModal() {
   const modal = document.getElementById("reactModal");
-  const sheet = modal.querySelector(".show-who-reacted-container");
+  const sheet = modal?.querySelector(".show-who-reacted-container");
 
   if (!modal || !sheet) return;
-
-
-  
 
   modal.addEventListener("click", (e) => {
     e.preventDefault();
     closeReactionModal();
   });
 
-
-  
-
-
   sheet.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
   });
 
+  function lockReactionFilterX() {
+    const row = document.querySelector("#reactModal .reaction-filter-row");
+    if (row) row.style.overflowX = "hidden";
+  }
 
-function lockReactionFilterX() {
-  const row = document.querySelector("#reactModal .reaction-filter-row");
-  if (row) row.style.overflowX = "hidden";
+  let startX = 0;
+  let startY = 0;
+  let currentY = 0;
+  let dragging = false;
+  let gestureLocked = false;
+  let sheetIsDragging = false;
+
+  sheet.addEventListener("touchstart", (e) => {
+    if (e.target.closest(".reacted-users-list")) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+
+    dragging = true;
+    gestureLocked = false;
+    currentY = 0;
+
+    sheet.style.transition = "none";
+  }, { passive: true });
+
+  sheet.addEventListener("touchmove", (e) => {
+    if (!dragging) return;
+
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!gestureLocked) {
+      if (Math.abs(dx) > Math.abs(dy)) {
+        dragging = false;
+        return;
+      }
+
+      gestureLocked = true;
+      sheetIsDragging = true;
+      lockReactionFilterX();
+    }
+
+    if (dy > 0) {
+      currentY = dy;
+      sheet.style.transform = `translateY(${currentY}px)`;
+    }
+  }, { passive: true });
+
+  sheet.addEventListener("touchend", () => {
+    dragging = false;
+    sheet.style.transition = "";
+
+    if (sheetIsDragging) {
+      unlockReactionFilterX();
+    }
+
+    if (currentY > 120) {
+      closeReactionModal();
+    } else {
+      sheet.style.transform = "translateY(0)";
+    }
+
+    currentY = 0;
+    sheetIsDragging = false;
+  });
 }
 
 function unlockReactionFilterX() {
@@ -40737,83 +40756,6 @@ function unlockReactionFilterX() {
   if (row) row.style.overflowX = "auto";
 }
 
-
-
-
-let startX = 0;
-let startY = 0;
-let currentY = 0;
-let dragging = false;
-let gestureLocked = false; 
-let sheetIsDragging = false; 
-
-sheet.addEventListener("touchstart", (e) => {
-  if (e.target.closest(".reacted-users-list")) return;
-  startX = e.touches[0].clientX;
-  startY = e.touches[0].clientY;
-
-  dragging = true;
-  gestureLocked = false;
-  currentY = 0;
-
-  sheet.style.transition = "none";
-}, { passive: true });
-
-
-sheet.addEventListener("touchmove", (e) => {
-  if (!dragging) return;
-
-  const dx = e.touches[0].clientX - startX;
-  const dy = e.touches[0].clientY - startY;
-
-  // 🔍 Decide direction ONCE
-  if (!gestureLocked) {
-    if (Math.abs(dx) > Math.abs(dy)) {
-      // horizontal intent → abort sheet drag
-      dragging = false;
-      return;
-    }
-
-    // vertical intent confirmed
-    gestureLocked = true;
-    sheetIsDragging = true;
-
-    // 🔒 LOCK horizontal scroll while sheet moves
-    lockReactionFilterX();
-  }
-
-  if (dy > 0) {
-    currentY = dy;
-    sheet.style.transform = `translateY(${currentY}px)`;
-  }
-}, { passive: true });
-
-
-
-sheet.addEventListener("touchend", () => {
-  dragging = false;
-  sheet.style.transition = "";
-
-  if (sheetIsDragging) {
-    unlockReactionFilterX(); // 🔓 restore X scroll
-  }
-
-  if (currentY > 120) {
-    closeReactionModal();
-  } else {
-    sheet.style.transform = "translateY(0)";
-  }
-
-  currentY = 0;
-  sheetIsDragging = false;
-});
-
-
-}
-
-/* =========================
-   OPEN / CLOSE API
-========================= */
 function openReactionModal(messageWrapper, activeKey) {
   const modal = document.getElementById("reactModal");
   const sheet = modal?.querySelector(".show-who-reacted-container");
@@ -40832,7 +40774,7 @@ function openReactionModal(messageWrapper, activeKey) {
   modal.classList.add("open");
 }
 
-let reactionLoadToken = 0;   // so a slow response can't overwrite a newer filter tap
+let reactionLoadToken = 0;
 
 function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
   const filterRow = document.querySelector("#reactModal .reaction-filter-row");
@@ -40845,7 +40787,6 @@ function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
 
   const reactions = reactionsContainer.querySelectorAll(".reaction");
 
-  // called directly (no fake .click()), so nothing can swallow it
   async function selectFilter(filter, emojiKey, visual) {
     filterRow
       .querySelectorAll(".reaction-filter")
@@ -40855,12 +40796,17 @@ function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
 
     updateMainReactionEmoji(visual);
 
+    const list = document.querySelector(
+      ".show-who-reacted-container .reacted-users-list"
+    );
+    if (list) list.innerHTML = "";
+
     const token = ++reactionLoadToken;
     const messageId = messageWrapper.dataset.msgIds;
 
     try {
       const data = await getReactionUsers(messageId, emojiKey);
-      if (token !== reactionLoadToken) return;   // a newer tap won
+      if (token !== reactionLoadToken) return;
       renderReactedUsers(data.users);
     } catch (err) {
       console.error("Reaction users load failed:", err);
@@ -40934,8 +40880,6 @@ function buildReactionFiltersFromMessage(messageWrapper, activeKey) {
   if (start) selectFilter(start.filter, start.emojiKey, start.visual);
 }
 
-
-
 function closeReactionModal() {
   const modal = document.getElementById("reactModal");
   const sheet = modal?.querySelector(".show-who-reacted-container");
@@ -40945,18 +40889,12 @@ function closeReactionModal() {
   if (MessageBody) {
     MessageBody.classList.remove("overflow-hidden")
   }
-  // ✅ reset drag state AFTER animation
   setTimeout(() => {
     sheet.style.transform = "";
     sheet.style.transition = "";
   }, 250);
   unlockReactionFilterX();
-
 }
-
-
-
-
 </script>
 {% else %}
 <style>
@@ -41185,13 +41123,14 @@ function closeReactionModal() {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin: 0 2px;
     padding: 10px;
     border-radius: var(--radius);
     cursor: pointer;
   }
 
   .reaction-view-user:hover {
-    background: var(--system-hover);
+    background: var(--border);
   }
 
   .reaction-view-avatar {
@@ -41245,10 +41184,8 @@ function closeReactionModal() {
 </div>  
 </div>
 <script>
-/* ===============================
-   DESKTOP REACTION CACHE
-================================ */
-const desktopReactionCache = {};
+let desktopLoadToken = 0;
+
 function toggleShowAllReactionsHeader(messageWrapper) {
   const header = document.querySelector(
     "#reactionViewModal .reaction-view-header"
@@ -41258,36 +41195,26 @@ function toggleShowAllReactionsHeader(messageWrapper) {
   const reactionCount =
     messageWrapper.querySelectorAll(".reaction").length;
 
-  // 👇 only show if more than one reaction exists
   header.style.display = reactionCount > 1 ? "flex" : "none";
 }
 
-/* ===============================
-   FETCH USERS (DESKTOP)
-================================ */
 async function getDesktopReactionUsers(messageUUID, emojiFilename) {
-  if (!desktopReactionCache[messageUUID]) {
-    desktopReactionCache[messageUUID] = {};
-  }
+  try {
+    const res = await fetch(
+      `/api/messages/${messageUUID}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
+      { credentials: "same-origin", cache: "no-store" }
+    );
 
-  if (desktopReactionCache[messageUUID][emojiFilename]) {
-    return desktopReactionCache[messageUUID][emojiFilename];
-  }
+    if (!res.ok) {
+      console.error("Failed to fetch reactions");
+      return { users: [], count: 0 };
+    }
 
-  const res = await fetch(
-    `/api/messages/${messageUUID}/reactions?emoji=${encodeURIComponent(emojiFilename)}`,
-    { credentials: "same-origin" }
-  );
-
-  if (!res.ok) {
-    console.error("Failed to fetch reactions");
+    return await res.json();
+  } catch (err) {
+    console.error("Failed to fetch reactions:", err);
     return { users: [], count: 0 };
   }
-
-  const data = await res.json();
-
-  desktopReactionCache[messageUUID][emojiFilename] = data;
-  return data;
 }
 
 function renderReactedUsers(users) {
@@ -41323,7 +41250,6 @@ function renderReactedUsers(users) {
   });
 }
 
-
 function positionReactionViewModal(modal, anchorEl) {
   const rect = anchorEl.getBoundingClientRect();
   const modalRect = modal.getBoundingClientRect();
@@ -41333,12 +41259,10 @@ function positionReactionViewModal(modal, anchorEl) {
   let top = rect.top + window.scrollY;
   let left = rect.right + padding + window.scrollX;
 
-  // 🔄 Flip to left if overflowing right
   if (left + modalRect.width > window.innerWidth) {
     left = rect.left - modalRect.width - padding + window.scrollX;
   }
 
-  // 🔄 Clamp vertically
   if (top + modalRect.height > window.innerHeight + window.scrollY) {
     top =
       window.innerHeight +
@@ -41355,12 +41279,6 @@ function positionReactionViewModal(modal, anchorEl) {
   modal.style.left = `${left}px`;
 }
 
-
-
-
-/* ===============================
-   RENDER MINI VIEW USERS
-================================ */
 function renderReactionViewUsers(users) {
   const list = document.getElementById("reactionViewList");
   if (!list) return;
@@ -41378,7 +41296,6 @@ function renderReactionViewUsers(users) {
     const row = document.createElement("div");
     row.className = "reaction-view-user";
 
-    // build the avatar (image or initials fallback) the same way as the other list
     const avatarHTML = buildAvatarHTML({
       avatar: normalizeAvatar(user.avatar),
       userId: user.id,
@@ -41390,7 +41307,6 @@ function renderReactionViewUsers(users) {
       <div class="reaction-view-name">${escapeHTML(user.name)}</div>
     `;
 
-    // add our class to the avatar element without string-replacing HTML
     const avatarEl = row.firstElementChild;
     if (avatarEl) avatarEl.classList.add("reaction-view-avatar");
 
@@ -41398,6 +41314,19 @@ function renderReactionViewUsers(users) {
   });
 
   list.appendChild(frag);
+}
+
+async function loadDesktopReactedUsers(messageUUID, emojiKey) {
+  const list = document.querySelector(
+    ".show-who-reacted-container .reacted-users-list"
+  );
+  if (list) list.innerHTML = "";
+
+  const token = ++desktopLoadToken;
+  const data = await getDesktopReactionUsers(messageUUID, emojiKey);
+  if (token !== desktopLoadToken) return;
+
+  renderReactedUsers(data.users);
 }
 
 function buildDesktopReactionFilters(messageWrapper, activeEmojiKey) {
@@ -41415,7 +41344,6 @@ function buildDesktopReactionFilters(messageWrapper, activeEmojiKey) {
     const img = reaction.querySelector("img");
     const emojiChar = reaction.querySelector(".reaction-emoji")?.textContent;
 
-    // need at least one of them
     if (!img && !emojiChar) return;
 
     const count =
@@ -41438,16 +41366,14 @@ function buildDesktopReactionFilters(messageWrapper, activeEmojiKey) {
       updateDesktopMainReaction(visual, emojiKey);
     }
 
-    filter.addEventListener("click", async () => {
+    filter.addEventListener("click", () => {
       column.querySelectorAll(".reaction-filter")
         .forEach(el => el.classList.remove("active"));
 
       filter.classList.add("active");
       updateDesktopMainReaction(visual, emojiKey);
 
-      const messageUUID = messageWrapper.dataset.msgIds;
-      const data = await getDesktopReactionUsers(messageUUID, emojiKey);
-      renderReactedUsers(data.users);
+      loadDesktopReactedUsers(messageWrapper.dataset.msgIds, emojiKey);
     });
 
     column.appendChild(filter);
@@ -41463,17 +41389,8 @@ function updateDesktopMainReaction(visual, emojiKey) {
   } else {
     el.textContent = visual.char;
   }
-
-  // update the ":name" text next to it however you were doing it before
 }
 
-
-
-
-
-/* ===============================
-   RIGHT CLICK HANDLER
-================================ */
 document.addEventListener("contextmenu", async (e) => {
   const reaction = e.target.closest(".reaction");
   if (!reaction) return;
@@ -41488,10 +41405,15 @@ document.addEventListener("contextmenu", async (e) => {
 
   const modal = document.getElementById("reactionViewModal");
 
-  // ⛔ reset before measuring
   modal.classList.remove("open");
   modal.style.top = "0px";
   modal.style.left = "0px";
+
+  modal.dataset.messageUuid = messageUUID;
+  modal.dataset.emoji = emojiFilename;
+
+  const list = document.getElementById("reactionViewList");
+  if (list) list.innerHTML = "";
 
   hideMessagePopup();
   closeCategoryMenu();
@@ -41500,24 +41422,22 @@ document.addEventListener("contextmenu", async (e) => {
   toggleShowAllReactionsHeader(messageWrapper);
   positionReactionViewModal(modal, reaction);
 
-
   requestAnimationFrame(() => {
     modal.classList.add("open");
   });
   MessageBody.classList.add("overflow-hidden")
 
+  const token = ++desktopLoadToken;
   const data = await getDesktopReactionUsers(messageUUID, emojiFilename);
-  renderReactionViewUsers(data.users);
+  if (token !== desktopLoadToken) return;
 
-  modal.dataset.messageUuid = messageUUID;
-  modal.dataset.emoji = emojiFilename;
+  renderReactionViewUsers(data.users);
+  positionReactionViewModal(modal, reaction);
 });
 
 function closeReactionViewModal() {
   const modal = document.getElementById("reactionViewModal");
   modal.classList.remove("open");
-  
-  
 }
 
 document.addEventListener("click", (e) => {
@@ -41531,12 +41451,9 @@ document.addEventListener("click", (e) => {
 
 window.addEventListener("scroll", closeReactionViewModal, { passive: true });
 
-/* ===============================
-   SHOW ALL REACTIONS (DESKTOP)
-================================ */
 document
   .querySelector(".reaction-view-title")
-  ?.addEventListener("click", async () => {
+  ?.addEventListener("click", () => {
     const miniModal = document.getElementById("reactionViewModal");
     const bigModal = document.querySelector(".show-modal-react");
 
@@ -41550,16 +41467,10 @@ document
     closeReactionViewModal();
     bigModal.style.display = "flex";
 
-    // this already sets the main reaction for the active one
     buildDesktopReactionFilters(messageWrapper, emojiKey);
-
-    const data = await getDesktopReactionUsers(messageUUID, emojiKey);
-    renderReactedUsers(data.users);
+    loadDesktopReactedUsers(messageUUID, emojiKey);
   });
 
-/* ===============================
-   CLOSE ON BACKDROP
-================================ */
 document
   .querySelector(".show-modal-react")
   ?.addEventListener("click", (e) => {

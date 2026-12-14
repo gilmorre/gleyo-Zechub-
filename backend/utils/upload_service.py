@@ -32,7 +32,7 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 resend.api_key = RESEND_API_KEY
 
 
-EMAIL_LOGO_URL = "https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/communities/7/logos/511f4996-5748-4f1f-b74c-5d5c33f7124c.png"
+EMAIL_LOGO_URL = "https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png"
 
 upload_executor = ThreadPoolExecutor(max_workers=5)
 push_executor = ThreadPoolExecutor(max_workers=5)

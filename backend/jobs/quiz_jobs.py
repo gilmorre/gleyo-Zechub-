@@ -2,6 +2,8 @@ import json
 import time
 from datetime import timedelta
 from app import app, socketio, get_bot_user, get_community_push_subs
+from backend.chat.chat_channel import ChannelReadState
+from backend.communities.CommunityUserRole_models import CommunityUserRole
 from backend.utils.scheduler import scheduler
 from backend.utils.instance import db
 from backend.communities.community_models import Community
@@ -67,7 +69,24 @@ def _emit_message(community, channel, msg, bot):
     _dbg(f"SOCKET EMIT community_notification room=community_{community.id} "
          f"msg={msg.uuid} content='{msg.content[:30]}' took={_ms(t0)}")
 
+def _bump_badges(community, channel):
+    member_ids = db.session.query(CommunityUserRole.user_id).filter(
+        CommunityUserRole.community_id == community.id,
+        CommunityUserRole.banned == False,
+    )
+    readers = db.session.query(ChannelReadState.user_id).filter(
+        ChannelReadState.channel_id == channel.id,
+        ChannelReadState.user_id.in_(member_ids),
+    ).all()
 
+    for (uid,) in readers:
+        socketio.emit(
+            "chat_badge_increment",
+            {"community_slug": community.slug, "amount": 1},
+            room=f"user_{uid}",
+        )
+    _dbg(f"BADGE increment channel={channel.id} users={len(readers)}")
+    
 def _bot_post(community, channel, content):
     t0 = _t()
     bot = get_bot_user()
@@ -76,6 +95,7 @@ def _bot_post(community, channel, content):
     db.session.commit()
     _dbg(f"DB SAVED bot message msg={msg.uuid} content='{content[:30]}' took={_ms(t0)}")
     _emit_message(community, channel, msg, bot)
+    _bump_badges(community, channel)
     _dbg(f"BOT POST total (save + emit) = {_ms(t0)}")
     return msg
 

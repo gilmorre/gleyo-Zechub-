@@ -5,7 +5,7 @@ from backend.communities.communitynotification import CommunityNotificationSetti
 from backend.communities.community_models import Community
 from backend.communities.CommunityUserRole_models import CommunityUserRole
 from backend.models.models import Users
-from backend.utils.image_utils import compress_image
+from backend.utils.image_utils import compress_image, build_mention_email
 from pywebpush import webpush, WebPushException
 from backend.utils.instance import db
 from flask import current_app

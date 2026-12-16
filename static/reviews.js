@@ -2000,41 +2000,35 @@ async function initReviewinit() {
   }
 
   else if (taskType === "poll") {
-      const bubble = document.createElement("div");
-      bubble.className = "review-bubble";
+    const bubble = document.createElement("div");
+    bubble.className = "review-bubble";
 
-      const answer = task.user_input?.poll_answer || {};
-      const indexes = answer.selected_indexes || [];
-      const texts = answer.selected_texts || [];
+    const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const ui = task.user_input || {};
+    const lines = [];
 
-      const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const picked = ui.poll_answer?.selected;
+    if (Array.isArray(picked) && picked.length > 0) {
+      picked.forEach(s => {
+        const isOther = String(s.type || "").toLowerCase() === "other";
+        const letter = isOther ? "Other" : (ABC[s.index] || "?");
+        lines.push(`${letter}. ${s.text || ""}`);
+      });
+    } else {
+      const old = ui.poll_answer || ui.poll || {};
+      const indexes = old.selected_indexes || [];
+      const texts = old.selected_texts || old.selected_text || [];
+      indexes.forEach((i, idx) => {
+        const isOther = ["other", "Other", "Others"].includes(i);
+        const letter = isOther ? "Other" : (ABC[i] || "?");
+        lines.push(`${letter}. ${texts[idx] || ""}`);
+      });
+      if (old.other) lines.push(`Other. ${old.other}`);
+    }
 
-      if (indexes.length > 0) {
-          let formatted = indexes.map((i, idx) => {
-
-              let letter;
-
-              if (i === "other" || i === "Others" || i === "Other") {
-                  letter = "Other";
-              }
-              else {
-                  letter = ABC[i] || "?";
-              }
-
-              let text = texts[idx] || "";
-              return `${letter}. ${text}`;
-          }).join("\n");
-
-          bubble.textContent = formatted;
-      } else {
-          bubble.textContent = "No Selection";
-      }
-
-      card.appendChild(bubble);
+    bubble.textContent = lines.length ? lines.join("\n") : "No Selection";
+    card.appendChild(bubble);
   }
-
-
-
 
   else if (taskType === "optionscale(numbers)") {
     const ans = task.user_input?.optionscale_answer || {};

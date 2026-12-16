@@ -3,13 +3,33 @@ const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute
 const searchInput = document.querySelector(".nav-search");
 const mainContent = document.getElementById("main-content");
 const resultsContainer = document.getElementById("community-search-results");
+const scrollWrapEl = document.getElementById("scroll-wrap");
+
+function getScrollTop() {
+  return scrollWrapEl ? scrollWrapEl.scrollTop : window.scrollY;
+}
+
+function setScrollTop(y) {
+  if (scrollWrapEl) {
+    scrollWrapEl.scrollTop = y;
+  } else {
+    window.scrollTo(0, y);
+  }
+}
+
+function scrollToTop() {
+  setScrollTop(0);
+}
 
 function communityBadge(c) {
-  return (c.slug || "").toLowerCase() === "gleyo" ? "Official" : "Verified";
+  if ((c.slug || "").toLowerCase() === "gleyo") return "Official";
+  if (c.is_paid) return "Verified";
+  return "";
 }
 
 function communityCardHTML(c) {
   const about = c.about && String(c.about).trim();
+  const badge = communityBadge(c);
   return `
     <a href="${c.url}" class="spotlight-link">
       <div class="spotlight-card">
@@ -19,30 +39,69 @@ function communityCardHTML(c) {
         <div class="spotlight-content">
           <h3>${c.name}</h3>
           ${about ? `<p>${about}</p>` : ""}
-          <span class="comm-badge">${communityBadge(c)}</span>
+          ${badge ? `<span class="comm-badge">${badge}</span>` : ""}
         </div>
       </div>
     </a>`;
 }
 
 if (searchInput) {
+  let searchActive = false;
+  let searchRequestId = 0;
+  let savedScrollTop = 0;
+
+  function restoreScroll() {
+    // set it right away, then once more after the browser has laid out the page again
+    setScrollTop(savedScrollTop);
+    requestAnimationFrame(() => setScrollTop(savedScrollTop));
+  }
+
   searchInput.addEventListener("input", async () => {
     const query = searchInput.value.trim();
+    const requestId = ++searchRequestId;
+
     if (query.length === 0) {
+      const wasActive = searchActive;
+      searchActive = false;
       mainContent.style.display = "block";
       resultsContainer.style.display = "none";
       resultsContainer.innerHTML = "";
+      if (wasActive) restoreScroll();
       return;
     }
-    mainContent.style.display = "none";
-    resultsContainer.style.display = "block";
-    const res = await fetch(`/api/search-communities?q=${encodeURIComponent(query)}`);
-    const data = await res.json();
-    if (data.length === 0) { resultsContainer.innerHTML = "<p>No communities found.</p>"; return; }
-    let html = `<div class="community-grid">`;
-    data.forEach(c => { html += communityCardHTML(c); });
-    html += `</div>`;
-    resultsContainer.innerHTML = html;
+
+    if (!searchActive) {
+      searchActive = true;
+      savedScrollTop = getScrollTop();
+      mainContent.style.display = "none";
+      resultsContainer.style.display = "block";
+      scrollToTop();
+    } else {
+      mainContent.style.display = "none";
+      resultsContainer.style.display = "block";
+    }
+
+    try {
+      const res = await fetch(`/api/search-communities?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+
+      if (requestId !== searchRequestId) return;
+
+      if (data.length === 0) {
+        resultsContainer.innerHTML = "<p>No communities found.</p>";
+        return;
+      }
+
+      let html = `<div class="community-grid">`;
+      data.forEach(c => { html += communityCardHTML(c); });
+      html += `</div>`;
+      resultsContainer.innerHTML = html;
+    } catch (err) {
+      console.error(err);
+      if (requestId === searchRequestId) {
+        resultsContainer.innerHTML = "<p>Unable to search communities.</p>";
+      }
+    }
   });
 }
 
@@ -93,7 +152,7 @@ function closeSheet() {
   }
 }
 
- 
+
 window.addEventListener("resize", () => {
   if (window.innerWidth > 768) closeSheet();
 });
@@ -114,8 +173,6 @@ async function logoutUser(url) {
   sessionStorage.removeItem("push_dismissed");
   window.location.replace("/login");
 }
- 
-const scrollWrapEl = document.getElementById("scroll-wrap");
 
 function handleScroll() {
   const scrollY = scrollWrapEl ? scrollWrapEl.scrollTop : window.scrollY;
@@ -175,7 +232,7 @@ if (topNav) {
     if (!isPressing) return;
     isPressing = false;
     topNav.classList.remove("pressing");
-    void topNav.offsetWidth;  
+    void topNav.offsetWidth;
     topNav.classList.add("bounce-out");
   };
 

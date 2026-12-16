@@ -775,78 +775,7 @@ def normalize_uuid(value):
 
 
 
-@app.route("/api/search-communities")
-def search_communities():
-    q = request.args.get("q", "").strip()
 
-    if not q:
-        return jsonify([])
-
-    query = Community.query.join(
-        CommunitySecurity,
-        CommunitySecurity.community_id == Community.id,
-        isouter=True
-    )
-
-    if current_user.is_authenticated:
-        query = query.outerjoin(
-            CommunityUserRole,
-            db.and_(
-                CommunityUserRole.community_id == Community.id,
-                CommunityUserRole.user_id == current_user.id
-            )
-        ).filter(
-            Community.is_paid == True,
-            Community.name.ilike(f"%{q}%"),
-            db.or_(
-                CommunitySecurity.private_community == False,
-                CommunitySecurity.private_community.is_(None),
-                CommunityUserRole.id.isnot(None)
-            )
-        )
-    else:
-        query = query.filter(
-            Community.is_paid == True,
-            Community.name.ilike(f"%{q}%"),
-            db.or_(
-                CommunitySecurity.private_community == False,
-                CommunitySecurity.private_community.is_(None)
-            )
-        )
-
-    communities = query.limit(20).all()
-
-    results = []
-
-    for c in communities:
-
-        role = "member"
-        url = f"/{c.slug}/quest"
-
-        if current_user.is_authenticated:
-            role_row = CommunityUserRole.query.filter_by(
-                user_id=current_user.id,
-                community_id=c.id
-            ).first()
-
-            role = role_row.role if role_row else "member"
-
-            if role == "admin":
-                url = f"/{c.slug}/dashboard"
-            elif role == "editor":
-                url = f"/{c.slug}/quest/admin"
-
-        results.append({
-            "name": c.name,
-            "about": c.about,
-            "logo": c.logo_path or "",
-            "slug": c.slug,
-            "url": url
-        })
-
-    return jsonify(results)
-
-    
  
 def send_email_verification_code(email: str, code: str) -> None:
     """Send OTP to VERIFY NEW EMAIL address."""
@@ -3438,37 +3367,58 @@ def send_delete_otp():
 
 
 
-@app.get("/api/public/communities")
-def public_communities():
-    query = (
-        Community.query
-        .outerjoin(CommunitySecurity, Community.id == CommunitySecurity.community_id)
-        .filter(Community.is_paid == True)
+def _community_url(slug, role):
+    if role == "admin":
+        return f"/{slug}/dashboard"
+    if role == "editor":
+        return f"/{slug}/quest/admin"
+    return f"/{slug}/quest"
+
+
+def _visible_communities_query(extra_filters=()): 
+    not_private = db.or_(
+        CommunitySecurity.private_community.is_(None),
+        CommunitySecurity.private_community == False
     )
+    public_cond = db.and_(Community.is_paid == True, not_private)
 
     if current_user.is_authenticated:
-        query = query.outerjoin(
-            CommunityUserRole,
-            db.and_(
-                CommunityUserRole.community_id == Community.id,
-                CommunityUserRole.user_id == current_user.id
-            )
-        ).filter(
-            db.or_(
-                CommunitySecurity.private_community.is_(None),
-                CommunitySecurity.private_community == False,
-                CommunityUserRole.id.isnot(None)  
+        query = (
+            db.session.query(Community, CommunityUserRole.role)
+            .outerjoin(CommunitySecurity, CommunitySecurity.community_id == Community.id)
+            .outerjoin(
+                CommunityUserRole,
+                db.and_(
+                    CommunityUserRole.community_id == Community.id,
+                    CommunityUserRole.user_id == current_user.id
+                )
             )
         )
+        joined_cond = db.and_(
+            CommunityUserRole.id.isnot(None),
+            CommunityUserRole.banned == False
+        )
+        query = query.filter(db.or_(joined_cond, public_cond))
     else:
-        query = query.filter(
-            db.or_(
-                CommunitySecurity.private_community.is_(None),
-                CommunitySecurity.private_community == False
-            )
+        query = (
+            db.session.query(Community, db.literal(None))
+            .outerjoin(CommunitySecurity, CommunitySecurity.community_id == Community.id)
+            .filter(public_cond)
         )
 
-    communities = query.order_by(Community.created_at.desc()).all()
+    for f in extra_filters:
+        query = query.filter(f)
+
+    return query
+
+
+@app.get("/api/public/communities")
+def public_communities():
+    rows = (
+        _visible_communities_query()
+        .order_by(Community.created_at.desc())
+        .all()
+    )
 
     return jsonify([
         {
@@ -3476,11 +3426,41 @@ def public_communities():
             "slug": c.slug,
             "about": c.about or "",
             "logo": c.logo_path or "/static/img/default-community.png",
-            "url": f"/{c.slug}/quest"
+            "is_paid": bool(c.is_paid),
+            "joined": role is not None,
+            "url": _community_url(c.slug, role)
         }
-        for c in communities
+        for c, role in rows
     ])
 
+
+@app.route("/api/search-communities")
+def search_communities():
+    q = request.args.get("q", "").strip()
+
+    if not q:
+        return jsonify([])
+
+    rows = (
+        _visible_communities_query(
+            extra_filters=[Community.name.ilike(f"%{q}%")]
+        )
+        .limit(20)
+        .all()
+    )
+
+    return jsonify([
+        {
+            "name": c.name,
+            "about": c.about or "",
+            "logo": c.logo_path or "/static/img/default-community.png",
+            "slug": c.slug,
+            "is_paid": bool(c.is_paid),
+            "joined": role is not None,
+            "url": _community_url(c.slug, role)
+        }
+        for c, role in rows
+    ])
 
 
 @app.route("/verify-delete-otp", methods=["POST"])

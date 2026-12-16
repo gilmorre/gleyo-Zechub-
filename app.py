@@ -72,7 +72,7 @@ from flask_login import (
     login_required, current_user,
 )
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import func
+from sqlalchemy import func, Text, cast
 from flask_migrate import Migrate
 from flask_session import Session
 from flask_socketio import SocketIO, join_room, leave_room, emit
@@ -8002,6 +8002,11 @@ def api_get_quests(community_slug):
     })
 
 
+
+def _awards_xp():
+    """True only for completions whose assigned_rewards contain an xp reward."""
+    return cast(SubquestCompletion.assigned_rewards, Text).like('%"reward_type": "xp"%')
+
 @app.route('/api/<community_slug>/leaderboard')
 def api_alltime_leaderboard(community_slug):
 
@@ -8031,6 +8036,7 @@ def api_alltime_leaderboard(community_slug):
 
     total_count = db.session.query(CommunityUserXP).filter(*eligible).count()
 
+    # last time the user actually EARNED xp (0-xp quests like quizzes don't count)
     latest_activity_subq = (
         db.session.query(
             SubquestCompletion.user_id.label('user_id'),
@@ -8041,7 +8047,8 @@ def api_alltime_leaderboard(community_slug):
         .filter(
             Quest.community_id == community.id,
             SubquestCompletion.status == "success",
-            SubquestCompletion.completed_at.isnot(None)
+            SubquestCompletion.completed_at.isnot(None),
+            _awards_xp()
         )
         .group_by(SubquestCompletion.user_id)
         .subquery()
@@ -8139,6 +8146,7 @@ def api_alltime_leaderboard(community_slug):
         "has_more":     next_offset < total_count
     })
 
+
 @app.route('/api/<community_slug>/leaderboard/<sprint_uuid>')
 def api_sprint_leaderboard(community_slug, sprint_uuid):
 
@@ -8195,6 +8203,7 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         .count()
     )
 
+    # last time the user actually EARNED xp in this sprint
     latest_activity_subq = (
         db.session.query(
             SubquestCompletion.user_id.label('user_id'),
@@ -8204,7 +8213,8 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         .filter(
             Subquest.sprint_id == sprint.id,
             SubquestCompletion.status == "success",
-            SubquestCompletion.completed_at.isnot(None)
+            SubquestCompletion.completed_at.isnot(None),
+            _awards_xp()
         )
         .group_by(SubquestCompletion.user_id)
         .subquery()
@@ -8318,7 +8328,6 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
         "has_more":     next_offset < total_count,
         "has_started":  True
     })
-
 
 
 @app.route("/api/<community_slug>/user/<username>/activity")

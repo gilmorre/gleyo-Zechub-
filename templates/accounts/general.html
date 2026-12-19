@@ -564,13 +564,13 @@
     </div>
 
     <input type="file" id="bannerInput" accept="image/png,image/jpeg,image/jpg,image/webp" hidden />
-    <button type="button" class="banner-edit" id="bannerEditBtn" title="Recommended size: 1200×400 px">
+    <button type="button" class="banner-edit" id="bannerEditBtn" title="{{ _('Recommended size: 1200×400 px') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
             <rect x="3" y="5" width="18" height="14" rx="3"/>
             <circle cx="9" cy="10.5" r="1.6"/>
             <path d="M21 16l-5-5-8 8"/>
         </svg>
-        Change banner
+        {{ _('Change banner') }}
     </button>
 
     <div class="avatar" style="background-color: {{ bg_color }}; color: {{ text_color }};">
@@ -632,22 +632,22 @@
 
     <div class="profile-card">
 
-        <h2 class="profile-title">Account details</h2>
+        <h2 class="profile-title">{{ _('Account details') }}</h2>
 
         <div class="editable-field" data-field="username">
-        <label>Username</label>
+        <label>{{ _('Username') }}</label>
 
-        <input type="text" class="field-input-act" id="usernameInput" value="{{ user.username }}" placeholder="Enter Username" style="box-shadow: none !important;">
+        <input type="text" class="field-input-act" id="usernameInput" value="{{ user.username }}" placeholder="{{ _('Enter Username') }}" style="box-shadow: none !important;">
 
 
     
         </div>
         <div class="editable-field" data-field="email" style="margin-top:16px;">
-        <label>Email address</label>
+        <label>{{ _('Email address') }}</label>
 
         <div class="field-view">
             <span class="field-value email-value">{{ user.email }}</span>
-            <button class="edit-btn" aria-label="Edit email">
+            <button class="edit-btn" aria-label="{{ _('Edit email') }}">
                 <div style="margin-left: auto;" class="change-email mob" onclick="showChangeEmailModal()">
                     <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17"
                         fill="none" stroke="currentColor"
@@ -677,7 +677,7 @@
                             stroke="currentColor" stroke-width="1.8" fill="none"
                             stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>  
-                    Edit
+                    {{ _('Edit') }}
                 </div>
             </button>
         </div>
@@ -698,7 +698,7 @@
       <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
       <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
     </svg>
-    Delete account
+    {{ _('Delete account') }}
   </div>
 
 </div>

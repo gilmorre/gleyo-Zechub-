@@ -1,10 +1,4 @@
 (function () {
-
-  /* ---------- Telegram helpers ---------- */
-
-  // Clicking any Telegram OAuth link on THIS page means the user wants to
-  // come back here, so drop any stale "next" left over from a quest page.
-  // Delegated, so it also works for links whose href was swapped after a disconnect.
   let tgClearBound = false;
   function bindTelegramNextClear() {
     if (tgClearBound) return;
@@ -34,8 +28,6 @@
     } catch (_) {}
   }
 
-  /* ---------- Disconnect handling ---------- */
-
   function initSocialDisconnects() {
 
     document.querySelectorAll(".connection-card").forEach(card => {
@@ -61,7 +53,7 @@
         const url = link.href;
 
         btn.disabled = true;
-        btn.textContent = "Disconnecting...";
+        btn.textContent = __t("Disconnecting...");
 
         try {
           const res = await fetch(url, {
@@ -80,7 +72,7 @@
           if (status) {
             status.classList.remove("connected-as", "init-connected");
             status.classList.add("not-connected");
-            status.textContent = "Not connected";
+            status.textContent = __t("Not connected");
           }
 
           // swap the link to the connect URL (Telegram now has one too)
@@ -91,15 +83,15 @@
 
           btn.classList.remove("disconnect");
           btn.classList.add("connect");
-          btn.textContent = "Connect";
+          btn.textContent = __t("Connect");
           btn.disabled = false;
 
-          showSuccess("Account disconnected successfully");
+          showSuccess(__t("Account disconnected successfully"));
         } catch (err) {
           console.error(err);
           btn.disabled = false;
-          btn.textContent = "Disconnect";
-          showError(err.message || "Failed to disconnect account");
+          btn.textContent = __t("Disconnect");
+          showError(err.message || __t("Failed to disconnect account"));
         }
       });
 

@@ -396,7 +396,9 @@
     position: sticky;
     top: 0;
     background: var(--bg-sidebar);
+    backdrop-filter: blur(3px);
     padding-top: 24px !important;
+    z-index: 999999;
     padding-bottom: 4px !important;
 
   }
@@ -439,19 +441,19 @@
 
   </div>
 
-  <h3 class="emoji-title">No emojis uploaded yet</h3>
+  <h3 class="emoji-title">{{ _('No emojis uploaded yet') }}</h3>
 
   <p class="emoji-subtitle">
-    Upload custom emojis to personalize your community
+    {{ _('Upload custom emojis to personalize your community') }}
   </p>
 
   <div class="emoji-requirements">
     <ul>
-      <li>Up to <strong>{{ emoji_limit }}</strong> custom emojis</li>
-      <li>PNG, JPG, GIF, WebP, or SVG</li>
-      <li>Max file size: <strong>256 KB</strong></li>
-      <li>Recommended: <strong>128×128 px</strong></li>
-      <li>Lowercase names, no spaces</li>
+      <li>{{ _('Up to') }} <strong>{{ emoji_limit }}</strong> {{ _('custom emojis') }}</li>
+      <li>{{ _('PNG, JPG, GIF, WebP, or SVG') }}</li>
+      <li>{{ _('Max file size:') }} <strong>{{ _('256 KB') }}</strong></li>
+      <li>{{ _('Recommended:') }} <strong>{{ _('128×128 px') }}</strong></li>
+      <li>{{ _('Lowercase names, no spaces') }}</li>
     </ul>
   </div>
   <input
@@ -461,7 +463,7 @@
     hidden>
 
   <button class="emoji-upload-btn">
-    Upload emoji
+    {{ _('Upload emoji') }}
   </button>
 
 
@@ -476,15 +478,15 @@
 
  <div class="diver-emojis">
     <div class="emoji-section-header">
-      <h2>Manage emojis</h2>
+      <h2>{{ _('Manage emojis') }}</h2>
       <span class="emoji-count" data-limit="{{ emoji_limit }}">{{ emoji_count }}/{{ emoji_limit }}</span>
     </div>
 
     <div class="emoji-upload-card-detail">
 
-  <div class="emoji-meta emoji-upload-btn" style="width:auto;">
+  <div class="emoji-meta emoji-upload-btn" style="width:auto; z-index: 9999;">
     <span class="emoji-icon"></span>
-    <strong style="position: relative;">Upload emoji</strong>
+    <strong style="position: relative;">{{ _('Upload emoji') }}</strong>
   </div>
 
 
@@ -500,16 +502,16 @@
 
   <div class="emoji-info-box">
     <p class="emoji-subtitle">
-      Upload custom emojis to personalize your community
+      {{ _('Upload custom emojis to personalize your community') }}
     </p>
 
     <div class="emoji-requirements-after">
       <ul>
-        <li>Up to <strong>{{ emoji_limit }}</strong> custom emojis</li>
-        <li>PNG, JPG, GIF, WebP, or SVG</li>
-        <li>Max file size: <strong>256 KB</strong></li>
-        <li>Recommended: <strong>128×128 px</strong></li>
-        <li>Lowercase names, no spaces</li>
+        <li>{{ _('Up to') }} <strong>{{ emoji_limit }}</strong> {{ _('custom emojis') }}</li>
+        <li>{{ _('PNG, JPG, GIF, WebP, or SVG') }}</li>
+        <li>{{ _('Max file size:') }} <strong>{{ _('256 KB') }}</strong></li>
+        <li>{{ _('Recommended:') }} <strong>{{ _('128×128 px') }}</strong></li>
+        <li>{{ _('Lowercase names, no spaces') }}</li>
       </ul>
     </div>
 

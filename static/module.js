@@ -1,4 +1,11 @@
- (function () {
+(function () {
+  const __dict = (() => {
+    try { return JSON.parse(document.getElementById("module-i18n")?.textContent || "{}"); }
+    catch { return {}; }
+  })();
+  const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+  const __th = s => __esc(__t(s));
     const addCoverBtn = document.getElementById('add-cover-btn');
     const fileInput = document.getElementById('cover-input');
     const previewHeader = document.querySelector('.preview-header-mod');
@@ -7,7 +14,6 @@
  function InintCallerModule() {
 
     addCoverBtn.addEventListener('click', () => {
-      // ✅ Only allow if not locked
       if (addCoverBtn.classList.contains('locked')) {
         return;
       }
@@ -22,7 +28,7 @@
 
       if (file) {
         if (file.size > maxSizeBytes) {
-          alert(`The image is too large! Please select a file smaller than ${maxSizeMB}MB.`);
+          alert(__t("The image is too large! Please select a file smaller than {size}MB.").replace("{size}", maxSizeMB));
           fileInput.value = ''; // Reset the input
           return;
         }
@@ -65,7 +71,7 @@
   const previewDesc = document.getElementById('preview-description');
   const createBtn = document.getElementById('create-module');
   const previewBtn = document.querySelector('.mobile-preview-btn');
-  const RighPanll = document.querySelector('.right-panel');
+  const RighPanll = document.querySelector('.right-panel-mod');
   const container = document.querySelector('.container-part');
   const MAX_WORDS = 70;
   const PreviewSVG = `
@@ -100,8 +106,8 @@
   }
 
   function updatePreview() {
-    previewTitle.textContent = titleInput.value || "Your title here";
-    previewDesc.textContent = descInput.value || "Your description here";
+    previewTitle.textContent = titleInput.value || __t("Your title here");
+    previewDesc.textContent = descInput.value || __t("Your description here");
     updatePreviewHeight();
   }
 
@@ -141,14 +147,14 @@ if (createBtnCreate) {
     const coverFile = coverInput?.files?.[0] || null;
 
     if (!title) {
-      showError("Title is required");
+      showError(__t("Title is required"));
       titleInput.focus();
       return;
     }
 
     try {
       createBtnCreate.disabled = true;
-      createBtnCreate.innerText = "Creating...";
+      createBtnCreate.innerText = __t("Creating...");
 
       const fd = new FormData();
       fd.append("title", title);
@@ -171,16 +177,16 @@ if (createBtnCreate) {
       const data = await res.json();
 
       if (!res.ok || data.status !== "success") {
-        showError(data.message || "Create failed");
+        showError(data.message || __t("Create failed"));
         createBtnCreate.disabled = false;
-        createBtnCreate.innerText = "Create";
+        createBtnCreate.innerText = __t("Create");
         return;
       }
 
       showSuccess(`
         <div style="display:flex;align-items:center;gap:10px;">
           ${SuccessAvgInitColored}
-          <span>Module created</span>
+          <span>${__th("Module created")}</span>
         </div>
       `);
 
@@ -192,9 +198,9 @@ if (createBtnCreate) {
 
     } catch (err) {
       console.error(err);
-      showError("Network error");
+      showError(__t("Network error"));
       createBtnCreate.disabled = false;
-      createBtnCreate.innerText = "Create";
+      createBtnCreate.innerText = __t("Create");
     }
   });
 }
@@ -223,14 +229,14 @@ if (createBtnEdit && QUEST_UUID) {
     const coverFile = coverInput?.files?.[0] || null;
 
     if (!title) {
-      showError("Title is required");
+      showError(__t("Title is required"));
       titleInput.focus();
       return;
     }
 
     try {
       createBtnEdit.disabled = true;
-      createBtnEdit.innerText = "Saving...";
+      createBtnEdit.innerText = __t("Saving...");
 
       const fd = new FormData();
       fd.append("title", title);
@@ -253,16 +259,16 @@ if (createBtnEdit && QUEST_UUID) {
       const data = await res.json();
 
       if (!res.ok || data.status !== "success") {
-        showError(data.message || "Save failed");
+        showError(data.message || __t("Save failed"));
         createBtnEdit.disabled = false;
-        createBtnEdit.innerText = "Save";
+        createBtnEdit.innerText = __t("Save");
         return;
       }
 
       showSuccess(`
         <div style="display:flex;align-items:center;gap:10px;">
           ${SuccessAvgInitColored}
-          <span>Module saved</span>
+          <span>${__th("Module saved")}</span>
         </div>
       `);
 
@@ -274,9 +280,9 @@ if (createBtnEdit && QUEST_UUID) {
 
     } catch (err) {
       console.error(err);
-      showError("Network error");
+      showError(__t("Network error"));
       createBtnEdit.disabled = false;
-      createBtnEdit.innerText = "Save";
+      createBtnEdit.innerText = __t("Save");
     }
   });
 }
@@ -290,7 +296,7 @@ previewBtn.addEventListener('click', () => {
   RighPanll.classList.remove('hidden');
 
   // button state
-  previewBtn.innerHTML = `${PreviewSVG} <span>Preview</span>`;
+  previewBtn.innerHTML = `${PreviewSVG} <span>${__th("Preview")}</span>`;
 });
 
 
@@ -302,7 +308,7 @@ closeRightBtn.addEventListener('click', () => {
 
 
   // reset preview button UI
-  previewBtn.innerHTML = `${PreviewSVG} <span>Preview</span>`;
+  previewBtn.innerHTML = `${PreviewSVG} <span>${__th("Preview")}</span>`;
 });
 
 
@@ -382,10 +388,10 @@ function createOrionDropdown() {
     <div class="orion-hashtag-group">
       <div class="orion-hashtag-icon" id="orion-hashtag-icon">#</div>
       <input class="orion-text-input" id="orion-text-input" placeholder="#hex" maxlength="7" />
-      <img class="orion-eyedropper-icon" id="orion-eyedropper-icon" title="Pick screen color" src="https://cdn-icons-png.flaticon.com/512/151/151933.png" />
+      <img class="orion-eyedropper-icon" id="orion-eyedropper-icon" title="${__th("Pick screen color")}" src="https://cdn-icons-png.flaticon.com/512/151/151933.png" />
     </div>
 
-    <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">Okay</button>
+    <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">${__th("Okay")}</button>
   `;
   return panel;
 }
@@ -744,7 +750,7 @@ function bindOrionPickerEvents(picker) {
             console.warn('Eyedropper canceled:', err);
           }
         } else {
-          alert('Eyedropper API not supported in this browser.');
+          alert(__t("Eyedropper API not supported in this browser."));
         }
       });
     }

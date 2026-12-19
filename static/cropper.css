@@ -729,11 +729,11 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 180px;         /* smaller size */
+  width: 180px; 
   height: auto;
-  pointer-events: none; /* clicks pass through */
+  pointer-events: none; 
   color: #fff;
-        user-select: none !important;
+  user-select: none !important;
   font-family: 'Outfit', sans-serif !important;
   -webkit-user-select: none !important;
   -moz-user-select: none !important;    

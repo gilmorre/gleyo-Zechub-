@@ -189,7 +189,7 @@ tokenOptions.querySelectorAll('.option-item').forEach(opt => {
 
 networkSelect.addEventListener('click', () => {
   if (networkSelect.classList.contains('disabled')) {
-    if (!selectedToken) showToast('Select a token first', 'error');
+    if (!selectedToken) showToast(__t("Select a token first"), 'error');
     return;
   }
   const willOpen = !networkOptions.classList.contains('open');
@@ -236,11 +236,11 @@ function selectToken(value, label) {
     convertPreview.textContent = '';
   } else {
     if (noteGroup) noteGroup.style.display = '';
-    noteLabel.textContent = 'Refundable Address';
-    noteField.placeholder = 'Enter your wallet address for refunds...';
+    noteLabel.textContent = __t("Refundable Address");
+    noteField.placeholder = __t("Enter your wallet address for refunds...");
     noteField.required = true;
     networkSelect.classList.remove('disabled');
-    networkSelectedLabel.textContent = 'Select network';
+    networkSelectedLabel.textContent = __t("Select network");
     updateConversionPreview();
   }
 }
@@ -293,12 +293,12 @@ async function updateConversionPreview() {
 
   convertPreview.classList.add('show');
   convertPreview.classList.remove('err');
-  convertPreview.textContent = 'Fetching conversion rate…';
+  convertPreview.textContent = __t("Fetching conversion rate…");
 
   const rate = await getZecUsdRate();
   if (!rate) {
     convertPreview.classList.add('err');
-    convertPreview.textContent = 'Could not fetch conversion rate — try again.';
+    convertPreview.textContent = __t("Could not fetch conversion rate — try again.");
     return;
   }
 
@@ -324,7 +324,7 @@ function enterActivePhase() {
   clearInterval(checkPaidCycleInterval);
 
   checkPaidBtn.disabled = false;
-  checkPaidBtn.textContent = "I've sent the funds";
+  checkPaidBtn.textContent = __t("I've sent the funds");
   checkPaidPhaseEndTime = Date.now() + ACTIVE_DURATION * 1000;
 
   checkPaidCycleInterval = setInterval(() => {
@@ -385,7 +385,7 @@ function checkPayment() {
   checkPaidBtn.disabled = true;
   statusDiv.innerHTML = `
     <span class="payment-waiting">
-      <span class="spinner"></span> Checking payment...
+      <span class="spinner"></span> ${__th("Checking payment...")}
     </span>
   `;
 
@@ -404,7 +404,7 @@ function checkPayment() {
         audio.play().catch(() => {});
         statusDiv.innerHTML = `
           <span class="pop-status">
-            <span class="check-circle">✔️</span> Payment received!
+            <span class="check-circle">✔️</span> ${__th("Payment received!")}
           </span>
         `;
 
@@ -432,7 +432,7 @@ function checkPayment() {
       } else if (data.stage === 'swapping') {
         statusDiv.innerHTML = `
           <span class="payment-waiting">
-            <span class="spinner"></span> Payment swapping — this will confirm automatically, no need to click again...
+            <span class="spinner"></span> ${__th("Payment swapping — this will confirm automatically, no need to click again...")}
           </span>
         `;
         enterSwappingPhase();
@@ -440,7 +440,7 @@ function checkPayment() {
       } else if (data.stage === 'seen') {
         statusDiv.innerHTML = `
           <span class="payment-waiting">
-            <span class="spinner"></span> Payment detected — waiting for network confirmation, this will confirm automatically...
+            <span class="spinner"></span> ${__th("Payment detected — waiting for network confirmation, this will confirm automatically...")}
           </span>
         `;
         enterSwappingPhase();
@@ -513,7 +513,7 @@ function startTimer(secondsRemaining, paymentId) {
 
       timerDiv.innerHTML = '❌ Payment expired';
       document.getElementById('status').innerHTML =
-        '<span style="color:#ff7777">Session expired</span>';
+        '<span style="color:#ff7777">' + __th("Session expired") + '</span>';
 
       localStorage.removeItem(`payment_session_${paymentId}`);
       localStorage.removeItem('last_payment_id');
@@ -541,11 +541,11 @@ function setupCopyBtn(addressText) {
   function showCopiedState() {
     copyIcon.style.display = "none";
     checkIcon.style.display = "inline";
-    copyText.textContent = "Copied";
+    copyText.textContent = __t("Copied");
     setTimeout(() => {
       copyIcon.style.display = "inline";
       checkIcon.style.display = "none";
-      copyText.textContent = "Copy";
+      copyText.textContent = __t("Copy");
     }, 1500);
   }
 }
@@ -578,7 +578,7 @@ function copyToClipboard(text, onSuccess) {
       const successful = document.execCommand("copy");
       if (successful && onSuccess) onSuccess();
     } catch (err) {
-      alert("Copy failed. Please copy manually.");
+      alert(__t("Copy failed. Please copy manually."));
     }
 
     document.body.removeChild(tempInput);
@@ -587,7 +587,7 @@ function copyToClipboard(text, onSuccess) {
 
 copyAmountBtn?.addEventListener('click', () => {
   const amt = rpAmountValue.textContent.trim();
-  copyToClipboard(amt, () => showToast('Amount copied', 'success'));
+  copyToClipboard(amt, () => showToast(__t("Amount copied"), 'success'));
 });
 
 infoBtn?.addEventListener('click', () => {
@@ -643,7 +643,7 @@ function ensureMemoRow() {
   row.id = 'rp-memo-row';
   row.style.cssText = 'width:100%;display:none;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px;';
   row.innerHTML = `
-    <span style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent-color);">Memo (required)</span>
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent-color);">${__th("Memo (required)")}</span>
     <div style="display:flex;align-items:center;gap:8px;max-width:100%;background:var(--bg-surface);border:0.9px solid var(--border);border-radius:30px;padding:9px 12px;">
       <span id="rp-memo-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-main);word-break:break-all;text-align:left;"></span>
       <button id="copy-memo-btn" type="button" aria-label="Copy memo" style="background:transparent;border:none;color:rgba(var(--text-muted-rgb),0.9);cursor:pointer;display:flex;padding:2px;flex-shrink:0;">
@@ -659,7 +659,7 @@ function ensureMemoRow() {
   anchor.parentNode.insertBefore(row, anchor);
 
   row.querySelector('#copy-memo-btn').addEventListener('click', () => {
-    copyToClipboard(window.__lastMemo || '', () => showToast('Memo copied', 'success'));
+    copyToClipboard(window.__lastMemo || '', () => showToast(__t("Memo copied"), 'success'));
   });
 
   return row;
@@ -749,10 +749,10 @@ function showPreviewPanel(zecAmount, address, originToken, originNetworkLabel, o
 
   if (displayToken === 'ZEC') {
     originNote.innerHTML = activeMemo
-      ? `Use your <strong>ZEC</strong> wallet on <strong>Zcash</strong> to send funds. Include this memo exactly as shown, otherwise your payment cannot be detected: <strong>${escapeHtml(activeMemo)}</strong>. Sending other assets may result in loss of funds.`
-      : `Use your <strong>ZEC</strong> wallet on <strong>Zcash</strong> to send funds. Sending other assets may result in loss of funds.`;
+      ? `Use your <strong>ZEC</strong> ${__th("wallet on")} <strong>${__th("Zcash")}</strong> ${__th("to send funds. Include this memo exactly as shown, otherwise your payment cannot be detected:")} <strong>${escapeHtml(activeMemo)}</strong>. Sending other assets may result in loss of funds.`
+      : `Use your <strong>ZEC</strong> ${__th("wallet on")} <strong>${__th("Zcash")}</strong> to send funds. Sending other assets may result in loss of funds.`;
   } else {
-    originNote.innerHTML = `Use your <strong>${displayToken}</strong> on <strong>${netLabel}</strong> wallet to deposit funds. Depositing other assets may result in loss of funds. This settles as <strong>${formatZec(zecAmount)} ZEC</strong> on Zcash.`;
+    originNote.innerHTML = `Use your <strong>${displayToken}</strong> ${__th("on")} <strong>${netLabel}</strong> ${__th("wallet to deposit funds. Depositing other assets may result in loss of funds. This settles as")} <strong>${formatZec(zecAmount)} ZEC</strong> on Zcash.`;
   }
 
   const fullAddress = address;
@@ -773,11 +773,11 @@ async function save_payment() {
   const MIN_ZEC_AMOUNT = 0.001;
 
   if (!selectedToken) {
-    showError('Please select a token.');
+    showError(__t("Please select a token."));
     return;
   }
   if (!selectedNetwork) {
-    showError('Please select a network.');
+    showError(__t("Please select a network."));
     return;
   }
 
@@ -787,7 +787,7 @@ async function save_payment() {
   }
 
   if (selectedToken !== 'ZEC' && !refund_address) {
-      showError('Please enter your refundable wallet address.');
+      showError(__t("Please enter your refundable wallet address."));
       return;
   }
   setGenerateLoading(true);
@@ -796,7 +796,7 @@ async function save_payment() {
   if (selectedToken !== 'ZEC') {
     const rate = await getZecUsdRate();
     if (!rate) {
-      showError('Unable to fetch conversion rate right now. Please try again.');
+      showError(__t("Unable to fetch conversion rate right now. Please try again."));
       setGenerateLoading(false);
       return;
     }
@@ -865,7 +865,7 @@ async function save_payment() {
           setGenerateLoading(false);
 
           showToast(
-            "⚠️ Restored active payment",
+            __t("⚠️ Restored active payment"),
             "warning"
           );
 

@@ -358,7 +358,22 @@
     }
   }
 </style>
-
+<script type="application/json" id="account-i18n">
+{{ {
+  "Step 1 of 2": _("Step 1 of 2"),
+  "Step 2 of 2": _("Step 2 of 2"),
+  "Confirm Passcode": _("Confirm Passcode"),
+  "Enter your passcode again to confirm": _("Enter your passcode again to confirm"),
+  "Securing...": _("Securing..."),
+  "Please wait": _("Please wait"),
+  "Passcode Set!": _("Passcode Set!"),
+  "Your account is now secured": _("Your account is now secured"),
+  "Complete ✓": _("Complete ✓"),
+  "Something went wrong": _("Something went wrong"),
+  "Passcodes don't match — try again": _("Passcodes don't match — try again"),
+  "Failed": _("Failed")
+} | tojson }}
+</script>
 <div class="card" id="card" data-initerme="{{ next_url or '' }}">
   <div class="success-overlay" id="successOverlay"></div>
 
@@ -371,9 +386,9 @@
     </svg>
   </div>
 
-  <div class="step-label" id="stepLabel">Step 1 of 2</div>
-  <div class="title" id="title">Set a Passcode</div>
-  <div class="subtitle" id="subtitle">Enter 6 digits to secure your account</div>
+  <div class="step-label" id="stepLabel">{{ _('Step 1 of 2') }}</div>
+  <div class="title" id="title">{{ _('Set a Passcode') }}</div>
+  <div class="subtitle" id="subtitle">{{ _('Enter 6 digits to secure your account') }}</div>
 
   <div class="dots" id="dots">
     <div class="dot" data-i="0"></div>
@@ -394,7 +409,7 @@
     <button class="key" data-val="7"><span class="key-num">7</span><span class="key-letters">PQRS</span></button>
     <button class="key" data-val="8"><span class="key-num">8</span><span class="key-letters">TUV</span></button>
     <button class="key" data-val="9"><span class="key-num">9</span><span class="key-letters">WXYZ</span></button>
-    <button class="key zero" data-val="0"><span class="key-num">0</span></button>
+        <button class="key zero" data-val="0"><span class="key-num">0</span></button>
     <button class="key del" data-val="del"><span class="key-num">
       <svg class="svg-icon" style="width: 23px;height: 23px;vertical-align: middle;fill: currentColor;overflow: hidden;" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M597.333333 451.669333l55.168-55.168a42.666667 42.666667 0 0 1 60.330667 60.330667L657.664 512l55.168 55.168a42.666667 42.666667 0 0 1-60.330667 60.330667L597.333333 572.330667l-55.168 55.168a42.666667 42.666667 0 0 1-60.330666-60.330667L537.002667 512l-55.168-55.168a42.666667 42.666667 0 0 1 60.330666-60.330667L597.333333 451.669333zM874.581333 832H376.32c-47.402667 0-106.730667-25.941333-138.752-60.672l-163.178667-176.938667c-42.325333-45.866667-42.346667-118.869333 0-164.778666l163.2-176.938667C269.525333 218.026667 329.045333 192 376.32 192h498.24A106.666667 106.666667 0 0 1 981.333333 298.837333v426.325334A106.752 106.752 0 0 1 874.581333 832z m0-85.333333C886.4 746.666667 896 737.088 896 725.162667V298.837333c0-11.946667-9.514667-21.504-21.418667-21.504H376.32c-23.466667 0-60.224 16.064-76.010667 33.194667l-163.2 176.917333c-12.181333 13.226667-12.16 35.882667 0 49.109334l163.2 176.917333C316.16 730.666667 352.746667 746.666667 376.32 746.666667h498.24z"/></svg>
 
@@ -403,3 +418,4 @@
 
   <input id="hidden-input" type="tel" maxlength="1" autocomplete="off"/>
 </div>
+

@@ -3,10 +3,26 @@ document.addEventListener("DOMContentLoaded", () => {
   const currentUserId = document.body.dataset.userId;
   const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
 
+  // translated strings passed from the template via data attributes
+  const i18n = {
+    editor: document.body.dataset.i18nEditor || "Editor",
+    noValidEmails: document.body.dataset.i18nNoValidEmails || "No valid emails entered",
+    sending: document.body.dataset.i18nSending || "Sending...",
+    sendInvite: document.body.dataset.i18nSendInvite || "Send invite link",
+  };
+
   const inviteRowsContainer = document.getElementById("inviteRows");
   const addRowBtn = document.querySelector(".add-row");
   const sendBtn = document.querySelector(".main-login-btn.full-btn");
   const buttonContent = sendBtn.querySelector(".button-content");
+
+  // remember the original button markup (icon + translated label) so we can restore it later
+  const originalButtonHTML = buttonContent.innerHTML;
+
+  function getOptionValue(option) {
+    // prefer data-value (language independent), fall back to the visible text
+    return (option.dataset.value || option.textContent).trim();
+  }
 
   function initCustomSelect(select) {
     const selected = select.querySelector(".select-selected");
@@ -21,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
     items.querySelectorAll("div").forEach(option => {
       option.addEventListener("click", () => {
         selectedText.textContent = option.textContent;
+        select.dataset.value = getOptionValue(option);
         items.classList.add("select-hide");
         selected.classList.remove("select-arrow-active");
       });
@@ -69,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const t = document.createElement("div");
     t.className = `toast ${type}`;
-    t.innerHTML = msg;
+    t.textContent = msg; // textContent so emails/server messages can't inject HTML
 
     document.body.appendChild(t);
 
@@ -99,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     rows.forEach(row => {
       const emailInput = row.querySelector("input[type='email']");
-      if (emailInput && isValidEmail(emailInput.value)) hasValidEmail = true;
+      if (emailInput && isValidEmail(emailInput.value.trim())) hasValidEmail = true;
     });
 
     if (hasValidEmail) {
@@ -127,14 +144,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const templateRow = document.querySelector(".invite-row");
     const newRow = templateRow.cloneNode(true);
 
+    const newSelect = newRow.querySelector(".custom-select");
+    const firstOption = newRow.querySelector(".select-items div");
+
     newRow.querySelector("input[type='email']").value = "";
-    newRow.querySelector(".select-selected span").textContent = "Editor";
+    newRow.querySelector(".select-selected span").textContent = i18n.editor;
+    newSelect.dataset.value = getOptionValue(firstOption); // reset role to the default
     newRow.querySelector(".select-items").classList.add("select-hide");
     newRow.querySelector(".select-selected").classList.remove("select-arrow-active");
 
     inviteRowsContainer.appendChild(newRow);
 
-    initCustomSelect(newRow.querySelector(".custom-select"));
+    initCustomSelect(newSelect);
     bindEmailInput(newRow);
     updateButtonState();
   });
@@ -148,19 +169,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     rows.forEach(row => {
       const emailInput = row.querySelector("input[type='email']");
-      const role = row.querySelector(".select-selected span").textContent.trim();
-      if (isValidEmail(emailInput.value)) {
-        invites.push({ email: emailInput.value, role });
+      const select = row.querySelector(".custom-select");
+      const email = emailInput.value.trim();
+      const role = (select.dataset.value || row.querySelector(".select-selected span").textContent).trim();
+
+      if (isValidEmail(email)) {
+        invites.push({ email, role, emailInput });
       }
     });
 
     if (invites.length === 0) {
-      showError("❌ No valid emails entered");
+      showError("❌ " + i18n.noValidEmails);
       return;
     }
 
     sendBtn.disabled = true;
-    buttonContent.innerHTML = `<span class="spinner"></span> Sending...`;
+    buttonContent.innerHTML = `<span class="spinner"></span> ${i18n.sending}`;
 
     const sentEmails = [];
     const errorMessages = [];
@@ -189,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (result.success && result.sent_emails.length > 0) {
           sentEmails.push(...result.sent_emails);
-          rows.forEach(row => (row.querySelector("input[type='email']").value = ""));
+          invite.emailInput.value = ""; // clear only the row that succeeded
         } else {
           errorMessages.push(`${invite.email}: ${result.error || "Unknown error"}`);
         }
@@ -204,17 +228,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (errorMessages.length > 0) {
-      showError(`❌ Failed: ${errorMessages.join(", ")}`);
+      // small delay so the error toast doesn't instantly replace the success one
+      setTimeout(() => showError(`❌ Failed: ${errorMessages.join(", ")}`), sentEmails.length > 0 ? 2900 : 0);
     }
 
     sendBtn.disabled = false;
-    buttonContent.innerHTML = `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="size-6">
-        <path d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.928 5.493a3 3 0 0 1-3.144 0L1.5 8.67Z" />
-        <path d="M22.5 6.908V6.75a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3v.158l9.714 5.978a1.5 1.5 0 0 0 1.572 0L22.5 6.908Z" />
-      </svg>
-      Send invite link
-    `;
+    buttonContent.innerHTML = originalButtonHTML;
 
     updateButtonState();
   });

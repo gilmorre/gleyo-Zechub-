@@ -703,17 +703,17 @@
 <div class="mb-container" id="mbRoot" data-countries="{{ countries|join(',') }}">
 
   <div class="mb-head">
-    <h2>Membership</h2>
-    <span>Control who can join your community</span>
+    <h2>{{ _('Membership') }}</h2>
+    <span>{{ _('Control who can join your community') }}</span>
   </div>
 
   <div class="mb-card">
-    <h3 class="mb-title">Country restriction</h3>
-    <p class="mb-sub">Choose whether your community is open worldwide or limited to specific countries.</p>
+    <h3 class="mb-title">{{ _('Country restriction') }}</h3>
+    <p class="mb-sub">{{ _('Choose whether your community is open worldwide or limited to specific countries.') }}</p>
 
     <div class="mb-seg" role="tablist">
-      <button type="button" class="mb-seg-btn" data-mode="anywhere" role="tab">Anywhere</button>
-      <button type="button" class="mb-seg-btn" data-mode="selected" role="tab">Selected countries</button>
+      <button type="button" class="mb-seg-btn" data-mode="anywhere" role="tab">{{ _('Anywhere') }}</button>
+      <button type="button" class="mb-seg-btn" data-mode="selected" role="tab">{{ _('Selected countries') }}</button>
     </div>
 
     <p class="mb-hint" id="mbHint"></p>
@@ -722,7 +722,7 @@
       <div class="mb-picker-inner">
         <div class="mb-picker-body">
           <div class="mb-label">
-            <span>Allowed countries</span>
+            <span>{{ _('Allowed countries') }}</span>
             <span class="mb-count" id="mbCount"></span>
           </div>
 
@@ -732,7 +732,7 @@
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
-              Edit
+              {{ _('Edit') }}
             </span>
           </div>
         </div>
@@ -744,8 +744,8 @@
         <div class="mb-savebar-body">
           <span class="mb-status" id="mbStatus"></span>
           <div class="mb-actions">
-            <button type="button" class="mb-btn ghost" id="mbDiscard">Discard</button>
-            <button type="button" class="mb-btn primary" id="mbSave">Save changes</button>
+            <button type="button" class="mb-btn ghost" id="mbDiscard">{{ _('Discard') }}</button>
+            <button type="button" class="mb-btn primary" id="mbSave">{{ _('Save changes') }}</button>
           </div>
         </div>
       </div>
@@ -756,10 +756,10 @@
     <div class="mb-modal" role="dialog" aria-modal="true" aria-labelledby="mbModalTitle">
       <div class="mb-modal-head">
         <div>
-          <h4 id="mbModalTitle">Select countries</h4>
-          <p>Only people from these countries can join.</p>
+          <h4 id="mbModalTitle">{{ _('Select countries') }}</h4>
+          <p>{{ _('Only people from these countries can join.') }}</p>
         </div>
-        <button type="button" class="mb-close" id="mbClose" aria-label="Close">
+        <button type="button" class="mb-close" id="mbClose" aria-label="{{ _('Close') }}">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           </svg>
@@ -771,14 +771,14 @@
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="text" id="mbSearch" placeholder="Search countries" autocomplete="off" spellcheck="false">
+        <input type="text" id="mbSearch" placeholder="{{ _('Search countries') }}" autocomplete="off" spellcheck="false">
       </div>
 
       <div class="mb-tools">
         <span id="mbMeta"></span>
         <div>
-          <button type="button" class="mb-link" id="mbSelectShown">Select all shown</button>
-          <button type="button" class="mb-link" id="mbClear">Clear all</button>
+          <button type="button" class="mb-link" id="mbSelectShown">{{ _('Select all shown') }}</button>
+          <button type="button" class="mb-link" id="mbClear">{{ _('Clear all') }}</button>
         </div>
       </div>
 
@@ -787,8 +787,8 @@
       <div class="mb-modal-foot">
         <span class="mb-modal-count" id="mbModalCount"></span>
         <div class="mb-actions">
-          <button type="button" class="mb-btn ghost" id="mbCancel">Cancel</button>
-          <button type="button" class="mb-btn primary" id="mbApply">Apply</button>
+          <button type="button" class="mb-btn ghost" id="mbCancel">{{ _('Cancel') }}</button>
+          <button type="button" class="mb-btn primary" id="mbApply">{{ _('Apply') }}</button>
         </div>
       </div>
     </div>

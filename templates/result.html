@@ -297,7 +297,7 @@
       <div class="stats-table">
 
         <div class="vote-header">
-          <span class="vote-title">🏆 Project Vote Results</span>
+          <span class="vote-title">{{ _('🏆 Project Vote Results') }}</span>
           <span class="vote-subtitle">{{ vote_result.zec_per_vote }} ZEC / vote</span>
         </div>
 
@@ -324,15 +324,15 @@
         <div class="vote-summary">
           <div class="vote-summary-item">
             <span class="vote-summary-value">{{ vote_result.total_zec_all }}</span>
-            <span class="vote-summary-label">Total ZEC</span>
+            <span class="vote-summary-label">{{ _('Total ZEC') }}</span>
           </div>
           <div class="vote-summary-item">
             <span class="vote-summary-value">{{ vote_result.vote_count }}</span>
-            <span class="vote-summary-label">Voters</span>
+            <span class="vote-summary-label">{{ _('Voters') }}</span>
           </div>
           <div class="vote-summary-item">
             <span class="vote-summary-value">{{ vote_result.all_projects|length }}</span>
-            <span class="vote-summary-label">Projects</span>
+            <span class="vote-summary-label">{{ _('Projects') }}</span>
           </div>
         </div>
 
@@ -340,8 +340,8 @@
     {% else %}
       <div class="stats-table">
         <div class="hushby" style="margin-top:0;">
-          No votes cast yet.<br>
-          <span class="entry">Results will appear here</span>
+          {{ _('No votes cast yet.') }}<br>
+          <span class="entry">{{ _('Results will appear here') }}</span>
         </div>
       </div>
     {% endif %}
@@ -350,17 +350,17 @@
     <div class="stats-table">
 
       <div class="stat-row">
-        <span class="stat-label">Submissions</span>
+        <span class="stat-label">{{ _('Submissions') }}</span>
         <span class="stat-value plain">{{ total_attempts_raw|default(0) }}</span>
       </div>
 
       <div class="stat-row">
-        <span class="stat-label">Success</span>
+        <span class="stat-label">{{ _('Success') }}</span>
         <span class="stat-value plain">{{ total_success_raw|default(0) }}</span>
       </div>
 
       <div class="stat-row success-rate-row {{ 'rate-' ~ success_band if has_submissions else 'rate-none' }}">
-        <span class="stat-label">Success rate</span>
+        <span class="stat-label">{{ _('Success rate') }}</span>
         <span class="stat-value rate-badge">
           {{ success_rate|default(0) }}%
         </span>
@@ -369,8 +369,8 @@
     </div>
 
     <div class="hushby">
-      No one has completed this quest yet.<br>
-      <span class="entry">Results will appear here</span>
+      {{ _('No one has completed this quest yet.') }}<br>
+      <span class="entry">{{ _('Results will appear here') }}</span>
     </div>
   {% endif %}
 

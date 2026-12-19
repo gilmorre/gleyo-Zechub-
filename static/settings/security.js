@@ -260,7 +260,7 @@
       otherContainer.innerHTML = "";
 
       if (!sessions.length) {
-        otherContainer.innerHTML = `<p class="muted">No active sessions</p>`;
+        otherContainer.innerHTML = `<p class="muted">${__th("No active sessions")}</p>`;
         return;
       }
 
@@ -318,13 +318,13 @@
 
 
       if (!otherSessions.length) {
-        otherContainer.innerHTML = `<p class="muted">No other active sessions</p>`;
+        otherContainer.innerHTML = `<p class="muted">${__th("No other active sessions")}</p>`;
       }
       setupSwipeHintObserver();
 
     } catch (err) {
       console.error("Session load error:", err);
-      otherContainer.innerHTML = `<p class="muted">Failed to load sessions</p>`;
+      otherContainer.innerHTML = `<p class="muted">${__th("Failed to load sessions")}</p>`;
     }
 
   }
@@ -507,7 +507,7 @@ document.addEventListener("touchend", () => {
     menu.style.top = y + "px";
 
     menu.innerHTML = `
-      <button class="danger">Delete session</button>
+      <button class="danger">${__th("Delete session")}</button>
     `;
 
     menu.querySelector("button").onclick = () => {
@@ -593,11 +593,11 @@ document.addEventListener("touchend", () => {
 
       if (remainingOthers === 0) {
         otherContainer.innerHTML =
-          `<p class="muted">No other active sessions</p>`;
+          `<p class="muted">${__th("No other active sessions")}</p>`;
       }
 
     } catch {
-      alert("Failed to delete session");
+      alert(__t("Failed to delete session"));
     }
   }
 
@@ -619,14 +619,14 @@ document.addEventListener("touchend", () => {
 
     modal.innerHTML = `
       <div class="modal-glass">
-        <h3>Log out other devices?</h3>
+        <h3>${__th("Log out other devices?")}</h3>
         <p>
-          This will immediately log out all other active sessions except this device.
+          ${__th("This will immediately log out all other active sessions except this device.")}
         </p>
 
         <div class="modal-actions">
-          <button class="btn-outline" id="cancelLogout">Cancel</button>
-          <button class="btn-danger" id="confirmLogout">Log out</button>
+          <button class="btn-outline" id="cancelLogout">${__th("Cancel")}</button>
+          <button class="btn-danger" id="confirmLogout">${__th("Log out")}</button>
         </div>
       </div>
     `;
@@ -667,7 +667,7 @@ document.addEventListener("touchend", () => {
         visuallyLogoutOtherDevices();
       } catch {
         cleanup();
-        alert("Failed to log out other devices");
+        alert(__t("Failed to log out other devices"));
       }
     };
   }
@@ -706,7 +706,7 @@ document.addEventListener("touchend", () => {
         const toggle = document.getElementById("twofaToggle");
         if (toggle) toggle.checked = true;
 
-        showToast("Two-factor authentication enabled", "success");
+        showToast(__t("Two-factor authentication enabled"), "success");
       }
 
       cleanup();
@@ -723,16 +723,15 @@ document.addEventListener("touchend", () => {
 function show2FAIntro(inner) {
   twoFAStage = "intro";
   inner.innerHTML = `
-    <h3>Enable Two-Factor Authentication?</h3>
+    <h3>${__th("Enable Two-Factor Authentication?")}</h3>
 
     <p>
-      Add an extra layer of security to your account.
-      You’ll first verify your email before setting it up.
+      ${__th("Add an extra layer of security to your account. You’ll first verify your email before setting it up.")}
     </p>
 
     <div class="modal-actions">
-      <button class="btn-outline" id="cancel2FA">Cancel</button>
-      <button class="btn-primary continue2FA" id="continue2FA">Continue</button>
+      <button class="btn-outline" id="cancel2FA">${__th("Cancel")}</button>
+      <button class="btn-primary continue2FA" id="continue2FA">${__th("Continue")}</button>
     </div>
   `;
 
@@ -742,7 +741,7 @@ function show2FAIntro(inner) {
     const btn = e.target;
 
     // ✅ instant feedback
-    btn.textContent = "Sending...";
+    btn.textContent = __t("Sending...");
     btn.disabled = true;
 
     try {
@@ -753,9 +752,9 @@ function show2FAIntro(inner) {
 
       // ❌ if failed
       if (!res.ok) {
-        btn.textContent = "Continue";
+        btn.textContent = __t("Continue");
         btn.disabled = false;
-        showToast("Failed to send code");
+        showToast(__t("Failed to send code"));
         return;
       }
 
@@ -763,9 +762,9 @@ function show2FAIntro(inner) {
       showOTPViewInit(inner);
 
     } catch (err) {
-      btn.textContent = "Continue";
+      btn.textContent = __t("Continue");
       btn.disabled = false;
-      showToast("Network error");
+      showToast(__t("Network error"));
     }
   };
 }
@@ -816,14 +815,14 @@ function showDisable2FAModal() {
 
   modal.innerHTML = `
     <div class="modal-glass">
-      <h3>Disable Two-Factor Authentication?</h3>
+      <h3>${__th("Disable Two-Factor Authentication?")}</h3>
       <p>
-        This will remove the extra security layer from your account.
+        ${__th("This will remove the extra security layer from your account.")}
       </p>
 
       <div class="modal-actions">
-        <button class="btn-outline" id="cancelDisable">Cancel</button>
-        <button class="btn-danger" id="confirmDisable">Disable</button>
+        <button class="btn-outline" id="cancelDisable">${__th("Cancel")}</button>
+        <button class="btn-danger" id="confirmDisable">${__th("Disable")}</button>
       </div>
     </div>
   `;
@@ -899,10 +898,10 @@ function loadQRLibrary() {
 function showDisableOTPView(inner) {
   inner.innerHTML = `
     <div class="verify-header">
-      <h3>Verify to disable 2FA</h3>
+      <h3>${__th("Verify to disable 2FA")}</h3>
     </div>
 
-    <p>Enter your 6-digit authenticator code</p>
+    <p>${__th("Enter your 6-digit authenticator code")}</p>
 
     <div class="otp-row">
       ${Array.from({ length: 6 }).map(() => `
@@ -913,8 +912,8 @@ function showDisableOTPView(inner) {
     </div>
 
     <div class="modal-actions push-downer">
-      <button class="btn-outline" id="cancelDisableVerify">Cancel</button>
-      <button id="verifyDisableBtn" disabled>Verify</button>
+      <button class="btn-outline" id="cancelDisableVerify">${__th("Cancel")}</button>
+      <button id="verifyDisableBtn" disabled>${__th("Verify")}</button>
     </div>
   `;
 
@@ -1023,7 +1022,7 @@ function showDisableOTPView(inner) {
 
     close2FAModal();
 
-    showToast("Two-factor authentication disabled", "success");
+    showToast(__t("Two-factor authentication disabled"), "success");
   };
 }
 
@@ -1036,11 +1035,11 @@ function showOTPViewInit(inner) {
   twoFAStage = "otp";
   inner.innerHTML = `
     <div class="verify-header">
-      <h3>Verify email</h3>
+      <h3>${__th("Verify email")}</h3>
       <span id="resendStatus" class="resend-status"></span>
     </div>
 
-    <p>Enter the 6-digit code sent to <b>${currentEmail}</b></p>
+    <p>${__th("Enter the 6-digit code sent to")} <b>${currentEmail}</b></p>
 
     <div class="otp-row">
       ${Array.from({ length: 6 }).map(() => `
@@ -1051,12 +1050,12 @@ function showOTPViewInit(inner) {
     </div>
 
     <div class="resend-text" id="resendCode">
-      Didn’t receive any code? <span class="resend-email">Resend</span>
+      ${__th("Didn’t receive any code?")} <span class="resend-email">${__th("Resend")}</span>
     </div>
 
     <div class="modal-actions push-downer">
-      <button class="btn-outline" id="cancelVerify">Back</button>
-      <button id="verifyEmailBtn" disabled>Verify</button>
+      <button class="btn-outline" id="cancelVerify">${__th("Back")}</button>
+      <button id="verifyEmailBtn" disabled>${__th("Verify")}</button>
     </div>
   `;
 
@@ -1170,7 +1169,7 @@ function showOTPViewInit(inner) {
     const code = [...otpInputs].map(i => i.value).join("");
     if (code.length !== 6) return;
 
-    verifyBtn.textContent = "Verifying...";
+    verifyBtn.textContent = __t("Verifying...");
     verifyBtn.disabled = true;
 
     try {
@@ -1186,7 +1185,7 @@ function showOTPViewInit(inner) {
       const data = await res.json();
 
       if (!res.ok) {
-        verifyBtn.textContent = "Verify";
+        verifyBtn.textContent = __t("Verify");
 
         otpInputs.forEach(i => i.value = "");
         boxes.forEach(b => b.classList.add("error"));
@@ -1201,9 +1200,9 @@ function showOTPViewInit(inner) {
 
       showTOTPSetupView(inner, data.secret, data.otp_uri);
     } catch (err) {
-      verifyBtn.textContent = "Verify";
+      verifyBtn.textContent = __t("Verify");
       updateVerifyState();
-      showToast("Network error");
+      showToast(__t("Network error"));
     }
   };
 }
@@ -1218,10 +1217,10 @@ function showTOTPSetupView(inner, secret = totpSecret, otp_uri = totpUri) {
 
   inner.innerHTML = `
     <div class="verify-header">
-      <h3>Set up authenticator</h3>
+      <h3>${__th("Set up authenticator")}</h3>
     </div>
 
-    <p>Scan the QR code with your authenticator app</p>
+    <p>${__th("Scan the QR code with your authenticator app")}</p>
 
     <!-- QR VIEW -->
     <div id="qrView">
@@ -1230,13 +1229,13 @@ function showTOTPSetupView(inner, secret = totpSecret, otp_uri = totpUri) {
       </div>
 
       <button class="switch-link" id="showSecret">
-        Enter manually instead
+        ${__th("Enter manually instead")}
       </button>
     </div>
 
     <!-- SECRET VIEW -->
     <div id="secretView" class="hidden">
-      <p>Enter this key in your app</p>
+      <p>${__th("Enter this key in your app")}</p>
 
       <div class="secret-box">
         <span id="secretKey">${formatSecret(secret)}</span>
@@ -1247,13 +1246,13 @@ function showTOTPSetupView(inner, secret = totpSecret, otp_uri = totpUri) {
       </div>
 
       <button class="switch-link" id="showQR">
-        Back to QR code
+        ${__th("Back to QR code")}
       </button>
     </div>
 
     <div class="modal-actions">
       <button class="btn-primary continue2FA" id="finishSetup">
-        Continue
+        ${__th("Continue")}
       </button>
     </div>
   `;
@@ -1363,7 +1362,7 @@ function setupCopySecret() {
       try {
         document.execCommand("copy");
       } catch (e) {
-        showToast("Copy failed");
+        showToast(__t("Copy failed"));
         document.body.removeChild(textarea);
         return;
       }
@@ -1415,10 +1414,10 @@ function showTOTPVerifyView(inner) {
 
   inner.innerHTML = `
     <div class="verify-header">
-      <h3>Verify authenticator</h3>
+      <h3>${__th("Verify authenticator")}</h3>
     </div>
 
-    <p>Enter the 6-digit code from your authenticator app</p>
+    <p>${__th("Enter the 6-digit code from your authenticator app")}</p>
 
     <div class="otp-row">
       ${Array.from({ length: 6 }).map(() => `
@@ -1429,8 +1428,8 @@ function showTOTPVerifyView(inner) {
     </div>
 
     <div class="modal-actions push-downer">
-      <button class="btn-outline" id="backToSetup">Back</button>
-      <button id="verifyTotpBtn" class="continue2FA" disabled>Finish</button>
+      <button class="btn-outline" id="backToSetup">${__th("Back")}</button>
+      <button id="verifyTotpBtn" class="continue2FA" disabled>${__th("Finish")}</button>
     </div>
   `;
 
@@ -1508,7 +1507,7 @@ function showTOTPVerifyView(inner) {
     if (toggle) toggle.checked = true;
 
     close2FAModal();
-    showToast("Two-factor authentication enabled", "success");
+    showToast(__t("Two-factor authentication enabled"), "success");
   };
 }
 

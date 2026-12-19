@@ -1,3 +1,10 @@
+const __dict = (() => {
+  try { return JSON.parse(document.getElementById("account-i18n")?.textContent || "{}"); }
+  catch { return {}; }
+})();
+const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+const __th = s => __esc(__t(s));
 const settingsLabels = {
   "general": "General",
   "security": "Security",
@@ -695,7 +702,7 @@ async function handleSubmit() {
 function handleSuccess() {
   updateDots('success');
   avatar.classList.add('success-glow');
-  subtitleEl.textContent = 'Access granted';
+  subtitleEl.textContent = __t("Access granted");
   subtitleEl.className = 'subtitle success';
   pad.style.pointerEvents = 'none';
 
@@ -720,7 +727,7 @@ for (let i = 0; i < used && i < MAX_ATTEMPTS; i++) {
 subtitleEl.textContent =
   attemptsLeft > 0
     ? `Wrong — ${attemptsLeft} attempt${attemptsLeft !== 1 ? 's' : ''} left`
-    : 'Account locked';
+    : __t("Account locked");
 
 subtitleEl.className = 'subtitle error';
 
@@ -739,7 +746,7 @@ setTimeout(() => {
   if (attemptsLeft <= 0) {
     // do nothing, lock handled already
   } else {
-    subtitleEl.textContent = 'Enter your 6-digit passcode';
+    subtitleEl.textContent = __t("Enter your 6-digit passcode");
     subtitleEl.className = 'subtitle';
   }
 }, 700);
@@ -775,7 +782,7 @@ function unlockAfterTimeout() {
   locked = false; attempts = 0; current = '';
   lockedBanner.classList.remove('show');
   pad.style.pointerEvents = ''; dotsEl.style.opacity = '1';
-  subtitleEl.textContent = 'Enter your 6-digit passcode'; subtitleEl.className = 'subtitle';
+  subtitleEl.textContent = __t("Enter your 6-digit passcode"); subtitleEl.className = 'subtitle';
   document.querySelectorAll('.attempt-pip').forEach(p => p.classList.remove('used'));
   attemptsEl.style.opacity = '0'; updateDots();
 }
@@ -815,7 +822,7 @@ btn.addEventListener('click', async () => {
   const originalText = btn.innerText;
 
   // 👉 show loading
-  btn.innerText = "Sending...";
+  btn.innerText = __t("Sending...");
   btn.disabled = true;
 
   try {
@@ -830,7 +837,7 @@ btn.addEventListener('click', async () => {
     const data = await res.json();
 
     if (data.success) {
-      btn.innerText = "Sent";
+      btn.innerText = __t("Sent");
       document.getElementById('sentBadge').classList.add('show');
     } else {
       throw new Error(data.error || "Failed");
@@ -840,7 +847,7 @@ btn.addEventListener('click', async () => {
     console.error(err);
 
     // ❌ show toast
-    showToast("Failed to send email");
+    showToast(__t("Failed to send email"));
 
     // reset button
     btn.innerText = originalText;
@@ -873,14 +880,14 @@ document.getElementById('verifyOtpBtn').addEventListener('click', () => {
   if (code.length < 6) { otpBoxes[code.length].focus(); return; }
   if (code === OTP_CODE) {
     otpBoxes.forEach(b => b.classList.add('otp-success'));
-    document.getElementById('twoFASubtitle').textContent = 'Code verified! Redirecting...';
+    document.getElementById('twoFASubtitle').textContent = __t("Code verified! Redirecting...");
     document.getElementById('twoFASubtitle').style.color = 'var(--dot-success)';
     setTimeout(() => showScreen('successScreen'), 900);
   } else {
     otpBoxes.forEach(b => { b.classList.add('otp-error'); b.value = ''; b.classList.remove('otp-filled'); });
-    document.getElementById('twoFASubtitle').textContent = 'Wrong code — try again';
+    document.getElementById('twoFASubtitle').textContent = __t("Wrong code — try again");
     document.getElementById('twoFASubtitle').style.color = 'var(--dot-error)';
-    setTimeout(() => { otpBoxes.forEach(b => b.classList.remove('otp-error')); document.getElementById('twoFASubtitle').textContent = 'Enter the 6-digit code from your authenticator app.'; document.getElementById('twoFASubtitle').style.color = ''; otpBoxes[0].focus(); }, 900);
+    setTimeout(() => { otpBoxes.forEach(b => b.classList.remove('otp-error')); document.getElementById('twoFASubtitle').textContent = __t("Enter the 6-digit code from your authenticator app."); document.getElementById('twoFASubtitle').style.color = ''; otpBoxes[0].focus(); }, 900);
   }
 });
 

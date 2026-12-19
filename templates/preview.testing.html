@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Gleyo</title>
+<title>{{ _('Gleyo') }}</title>
 <link id="app-favicon" rel="icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 <link id="app-shortcut-icon" rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 <link id="app-touch-icon" rel="apple-touch-icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </head>
 
 
-<title>Community Chat</title>
+<title>{{ _('Community Chat') }}</title>
 
 <style>
 * { font-family: 'Plus Jakarta Sans', sans-serif !important;}
@@ -10368,7 +10368,7 @@ a.cp-btn:active { transform: scale(.98); }
                 <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 <line x1="20.5" y1="20.5" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-            <input type="search" class="emoji-unique-search-desk" id="unique-emj-ser" style="background-color: transparent; border: none; outline:  none; width: 100%; color: var(--text); opacity: 0.7;" placeholder="Search Emojis">
+            <input type="search" class="emoji-unique-search-desk" id="unique-emj-ser" style="background-color: transparent; border: none; outline:  none; width: 100%; color: var(--text); opacity: 0.7;" placeholder="{{ _('Search Emojis') }}">
           </div>              
         </div>
 
@@ -10565,7 +10565,7 @@ a.cp-btn:active { transform: scale(.98); }
           <path d="M30.441,28.789l-6.276-6.276a1,1,0,1,0-1.414,1.414L29.027,30.2a1,1,0,1,0,1.414-1.414Z" transform="translate(-2.31 -2.547)" fill-rule="evenodd"></path>
         </svg>
 
-        <input type="text" class="logo-search search-input-list" placeholder="Search..." style="display: none; width: 100%;">
+        <input type="text" class="logo-search search-input-list" placeholder="{{ _('Search...') }}" style="display: none; width: 100%;">
     </div>    
 </div>
 
@@ -10712,8 +10712,8 @@ a.cp-btn:active { transform: scale(.98); }
       <div class="profile-left is-loading">
           <div class="profile-avatar"></div>
           <div class="profile-info">
-              <div class="profile-username">username</div>
-              <div class="profile-status">Online</div>
+              <div class="profile-username">{{ _('username') }}</div>
+              <div class="profile-status">{{ _('Online') }}</div>
           </div>
       </div>
 
@@ -10741,7 +10741,7 @@ a.cp-btn:active { transform: scale(.98); }
 
   <div style="width: 100%; height: 90dvh; align-items: center; justify-content: center;  color: var(--text);  font-family: 'Syne', sans-serif !important; flex-direction: column; gap: 10px"               class="divers-mmpppqq-rr">
       <svg fill="currentColor" width="50" height="50" style="flex-shrink: 0;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122.88 108.31"><defs><style>  .cls-1{fill-rule:evenodd;} </style></defs><path class="cls-1" d="M51.46,93.86c12.9,12.44,31.14,16.2,49.38,8.43l15.31,6-5.07-12.06c17-13.63,14-32.35,1.44-45.11A44.05,44.05,0,0,1,107.65,65,51.25,51.25,0,0,1,93.58,81,62.69,62.69,0,0,1,73.92,91a70.44,70.44,0,0,1-22.46,2.9ZM31.58,54.07a3.11,3.11,0,0,1,0-6.21H61.51a3.11,3.11,0,0,1,0,6.21Zm0-17.22a3.11,3.11,0,0,1,0-6.21H74.34a3.11,3.11,0,0,1,0,6.21ZM54.28,0h0C68.81.47,81.8,5.62,91.09,13.59c9.49,8.13,15.17,19.2,14.82,31.27v0C105.54,57,99.19,67.71,89.22,75.28,79.44,82.7,66.15,87.07,51.66,86.65A63.91,63.91,0,0,1,40,85.24a60.48,60.48,0,0,1-9.87-3L6.69,91.44l7.83-18.63A44,44,0,0,1,4,59.5,36.67,36.67,0,0,1,0,41.79C.38,29.7,6.73,19,16.7,11.4,26.48,4,39.78-.4,54.26,0Zm-.15,6.18h-.05C41,5.83,29.14,9.72,20.44,16.32,11.92,22.78,6.5,31.84,6.2,42A30.49,30.49,0,0,0,9.55,56.71,38.76,38.76,0,0,0,20.17,69.47L22,70.93,18.08,80.3l12.08-4.75,1.17.5a55.08,55.08,0,0,0,9.91,3.13,58.52,58.52,0,0,0,10.59,1.29c13,.38,25-3.51,33.66-10.12C94,63.89,99.42,54.84,99.73,44.72v0c.29-10.11-4.56-19.45-12.66-26.4C78.79,11.19,67.16,6.61,54.15,6.21Z"/></svg>
-    <span style="font-size: 19px;">Select a channel to view Messages</span> 
+    <span style="font-size: 19px;">{{ _('Select a channel to view Messages') }}</span> 
   </div>
 
 
@@ -10775,13 +10775,13 @@ a.cp-btn:active { transform: scale(.98); }
           </svg> 
         </div>
 
-        <div id="channel-insert" style="display: flex;">#general</div>    
+        <div id="channel-insert" style="display: flex;">{{ _('#general') }}</div>    
 
         <div class="hide inter-twinning" style="display: flex;"></div>
       </div>
 
       <div class="iphone-styled-button">
-        <div id="channel-search-btn" role="button" aria-label="Search" tabindex="0" onclick="openSearchChat(event)">
+        <div id="channel-search-btn" role="button" aria-label="{{ _('Search') }}" tabindex="0" onclick="openSearchChat(event)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
@@ -10818,7 +10818,7 @@ a.cp-btn:active { transform: scale(.98); }
         <div class="tnmr-chat-input-container" style="overflow: hidden !important; overflow-y: hidden !important; ">
           <div id="Action-not-allowed">
             <div  class="padding-topper">
-              <small>You don't have permission to send message here</small>
+              <small>{{ _('You don\'t have permission to send message here') }}</small>
             </div>
           </div>
 
@@ -10843,7 +10843,7 @@ a.cp-btn:active { transform: scale(.98); }
                     c2.903,0.001,5.448,1.939,6.222,4.737c9.728,35.181,27.433,101.163,27.433,115.411
                     C258.131,279.235,243.061,294.305,224.472,294.305z"/>
                   </svg>
-                  <span style="font-size: 14px;" id="slowmode-label">Slowmode is enabled</span>
+                  <span style="font-size: 14px;" id="slowmode-label">{{ _('Slowmode is enabled') }}</span>
               </div>
             </div>
             <div id="replyBlobContainer" style="display: none;">
@@ -10855,12 +10855,12 @@ a.cp-btn:active { transform: scale(.98); }
 
 
                       <div class="reply-top">
-                          <span class="replying-to">Replying to</span>
-                          <span class="reply-username" id="replyUsername">Gilmore</span>
+                          <span class="replying-to">{{ _('Replying to') }}</span>
+                          <span class="reply-username" id="replyUsername">{{ _('Gilmore') }}</span>
                       </div>
 
                       <div style="display: flex; margin: 0 !important; padding: 0;">
-                          <div class="reply-preview" id="replyPreview">okay is that how it is</div>
+                          <div class="reply-preview" id="replyPreview">{{ _('okay is that how it is') }}</div>
                       </div>
 
                   </div>
@@ -10885,7 +10885,7 @@ a.cp-btn:active { transform: scale(.98); }
 
                           </span>
                         <span id="mentionState" 
-                              style="display:inline-block; width:15px; text-align:center;">ON</span>
+                              style="display:inline-block; width:15px; text-align:center;">{{ _('ON') }}</span>
 
                       </div>
 
@@ -10904,12 +10904,12 @@ a.cp-btn:active { transform: scale(.98); }
                 <div class="edit-body" style="flex:0 0 70%; max-width:70%;">
                   <div class="edit-top" style="display:flex;">
                     <span class="editing-label" style="white-space:nowrap;">
-                      Editing message:
+                      {{ _('Editing message:') }}
                     </span>
                     <span class="edit-content"
                           id="editContent"
                           style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:90%;">
-                      Yeah bro thats it
+                      {{ _('Yeah bro thats it') }}
                     </span>
                   </div>
                 </div>
@@ -10975,7 +10975,7 @@ a.cp-btn:active { transform: scale(.98); }
               autocorrect="off"
               autocapitalize="off"
               style="box-sizing: border-box; font-size: 16px !important;"
-              data-placeholder="Type your Message">
+              data-placeholder="{{ _('Type your Message') }}">
               </div>
                   <div id="chat-input-overlay"
                       style="
@@ -11205,11 +11205,11 @@ a.cp-btn:active { transform: scale(.98); }
 
                     <div style="display: flex; box-sizing: border-box; vertical-align: middle; gap: 10px;" class="enoji-amged">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img">
-                        <title>Search</title>
+                        <title>{{ _('Search') }}</title>
                         <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         <line x1="20.5" y1="20.5" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                       </svg>
-                      <input type="search" class="emoji-unique-search" style="background-color: transparent; border: none; outline:  none; width: 100%;" placeholder="Find the right emoji">
+                      <input type="search" class="emoji-unique-search" style="background-color: transparent; border: none; outline:  none; width: 100%;" placeholder="{{ _('Find the right emoji') }}">
                     </div>              
                   </div>
 
@@ -11530,11 +11530,10 @@ a.cp-btn:active { transform: scale(.98); }
   <div class="modal-overlay" style="display: none;">
     <div class="delete-modal">
 
-      <div class="modal-title">Delete message?</div>
+      <div class="modal-title">{{ _('Delete message?') }}</div>
 
       <div class="modal-desc">
-        Are you sure you want to delete this message?
-        This action cannot be undone.
+        {{ _('Are you sure you want to delete this message? This action cannot be undone.') }}
       </div>
 
       <!-- 🔥 MESSAGE PREVIEW -->  
@@ -11543,8 +11542,8 @@ a.cp-btn:active { transform: scale(.98); }
       </div>
 
       <div class="modal-actions">
-        <button class="modal-btn btn-cancel">Cancel</button>
-        <button class="modal-btn btn-delete">Delete</button>
+        <button class="modal-btn btn-cancel">{{ _('Cancel') }}</button>
+        <button class="modal-btn btn-delete">{{ _('Delete') }}</button>
       </div>
 
     </div>
@@ -11565,6 +11564,28 @@ a.cp-btn:active { transform: scale(.98); }
   <div class="more-btn" id="more-emoji">⋯</div>
 </div>
 
+<script>
+  window.I18N = window.I18N || {};
+  const __dict = window.I18N;
+  const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+  const __th = s => __esc(__t(s));
+</script>
+<script>
+  window.I18N = {{ {
+    "Support Tickets": _("Support Tickets"),
+    "Welcome! You haven’t opened any tickets yet.": _("Welcome! You haven’t opened any tickets yet."),
+    "Open your first ticket": _("Open your first ticket"),
+    "Close": _("Close"),
+    "Open Tickets": _("Open Tickets"),
+    "Closed Tickets": _("Closed Tickets"),
+    "View": _("View"),
+    "This ticket is closed": _("This ticket is closed"),
+    "No active community": _("No active community"),
+    "Opening ticket...": _("Opening ticket..."),
+    "DEBUG: scroll-emj-con not found": _("DEBUG: scroll-emj-con not found")
+  } | tojson }};
+</script>
 <script>
 function updatePinButtons(popup, messageUuid, isAdmin) {
   const pinBtn = popup.querySelector(".pin-message");
@@ -11790,7 +11811,7 @@ function ShubShowRemove() {
               stroke="currentColor" stroke-width="1.7" fill="none"
               stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Edit
+      {{ _('Edit') }}
     </div>
 
     <div class="menu-item-msg reply">
@@ -11799,14 +11820,14 @@ function ShubShowRemove() {
         <path stroke-linecap="round" stroke-linejoin="round"
               d="M270 90c12 5 20 17 20 30v70h110c100 0 180 80 180 180 0 112-82 172-98 180-3 1-6 2-9 2-10 0-18-8-18-18 0-7 4-13 9-18 8-7 26-25 26-64 0-50-40-90-90-90H290v70c0 13-8 25-20 30s-26 3-36-7L80 295c-12-12-12-31 0-43L234 97c10-10 24-12 36-7z"/>
       </svg>
-        Reply
+        {{ _('Reply') }}
     </div>    
 
     <div class="menu-item-msg copy">
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <rect x="9" y="9" width="13" height="13" rx="2"></rect>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg> Copy
+        </svg> {{ _('Copy') }}
       </div>
 
     <div class="menu-item-msg forward">
@@ -11815,7 +11836,7 @@ function ShubShowRemove() {
           <path stroke-linecap="round" stroke-linejoin="round"
                 d="M370 90c-12 5-20 17-20 30v70H240c-100 0-180 80-180 180 0 112 82 172 98 180 3 1 6 2 9 2 10 0 18-8 18-18 0-7-4-13-9-18-8-7-26-25-26-64 0-50 40-90 90-90h90v70c0 13 8 25 20 30s26 3 36-7l160-160c12-12 12-31 0-43L406 97c-10-10-24-12-36-7z"/>
         </svg>
-        Forward
+        {{ _('Forward') }}
     </div>
 
     <div class="menu-item-divider close-divider"></div>
@@ -11833,7 +11854,7 @@ function ShubShowRemove() {
         <path d="M11.352,22.666l11.314,-11.314c0.585,-0.585 0.585,-1.536 0,-2.121c-0.586,-0.586 -1.536,-0.586 -2.121,0l-11.314,11.314c-0.586,0.585 -0.586,1.535 0,2.121c0.585,0.585 1.536,0.585 2.121,0Z"/>
       </svg>
 
-        Copy Link
+        {{ _('Copy Link') }}
     </div>
 
     <div class="menu-item-msg pin-message"  data-admin-only="true">
@@ -11844,7 +11865,7 @@ function ShubShowRemove() {
         <path d="M390.09,378.17v0.24c0,13.47,10.92,24.38,24.38,24.38c13.47,0,24.38-10.92,24.38-24.38v-0.24   c0-13.47-10.92-24.38-24.38-24.38C401.01,353.79,390.09,364.7,390.09,378.17"/>
       </g>
       </svg>
-        Pin Message
+        {{ _('Pin Message') }}
     </div>
 
     <div class="menu-item-msg un-pin-message"  data-admin-only="true">
@@ -11866,7 +11887,7 @@ function ShubShowRemove() {
           fill="currentColor"
         />
       </svg>
-      Unpin Message
+      {{ _('Unpin Message') }}
     </div>
 
     <div class="menu-item-divider"></div>
@@ -11882,7 +11903,7 @@ function ShubShowRemove() {
       <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
       <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
     </svg>
-            Delete
+            {{ _('Delete') }}
     </div>
 
   </div>
@@ -11899,7 +11920,7 @@ function ShubShowRemove() {
       <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
       <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
     </svg>
-    Account Settings
+    {{ _('Account Settings') }}
   </a>
 
   <a href="{{ url_for('logout') }}" class="sheet-action-btn logout-btn"
@@ -11909,7 +11930,7 @@ function ShubShowRemove() {
       <polyline points="16 17 21 12 16 7"/>
       <line x1="21" y1="12" x2="9" y2="12"/>
     </svg>
-    Logout
+    {{ _('Logout') }}
   </a>
 </div>
 
@@ -12488,7 +12509,7 @@ function openGifPickerFromReaction() {
   const scrollEmjCon = document.getElementById("scroll-emj-con");
 
   if (!scrollEmjCon) {
-    alert("DEBUG: scroll-emj-con not found");
+    alert(__t("DEBUG: scroll-emj-con not found"));
     return;
   }
 
@@ -12724,13 +12745,13 @@ reactionPopupMessage
                 stroke="currentColor" stroke-width="1.7" fill="none"
                 stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        Edit
+        {{ _('Edit') }}
       </div>
       <div class="menu-item-msg copy">
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <rect x="9" y="9" width="13" height="13" rx="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg> Copy
+          </svg> {{ _('Copy') }}
         </div>
 
       <div class="menu-item-msg reply">
@@ -12739,7 +12760,7 @@ reactionPopupMessage
           <path stroke-linecap="round" stroke-linejoin="round"
                 d="M270 90c12 5 20 17 20 30v70h110c100 0 180 80 180 180 0 112-82 172-98 180-3 1-6 2-9 2-10 0-18-8-18-18 0-7 4-13 9-18 8-7 26-25 26-64 0-50-40-90-90-90H290v70c0 13-8 25-20 30s-26 3-36-7L80 295c-12-12-12-31 0-43L234 97c10-10 24-12 36-7z"/>
         </svg>
-          Reply
+          {{ _('Reply') }}
       </div>
 
       <div class="menu-item-msg forward">
@@ -12748,7 +12769,7 @@ reactionPopupMessage
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M370 90c-12 5-20 17-20 30v70H240c-100 0-180 80-180 180 0 112 82 172 98 180 3 1 6 2 9 2 10 0 18-8 18-18 0-7-4-13-9-18-8-7-26-25-26-64 0-50 40-90 90-90h90v70c0 13 8 25 20 30s26 3 36-7l160-160c12-12 12-31 0-43L406 97c-10-10-24-12-36-7z"/>
           </svg>
-          Forward
+          {{ _('Forward') }}
       </div>
 
       <div class="menu-item-msg copy-message-link">
@@ -12764,7 +12785,7 @@ reactionPopupMessage
             <path d="M11.352,22.666l11.314,-11.314c0.585,-0.585 0.585,-1.536 0,-2.121c-0.586,-0.586 -1.536,-0.586 -2.121,0l-11.314,11.314c-0.586,0.585 -0.586,1.535 0,2.121c0.585,0.585 1.536,0.585 2.121,0Z"/>
           </svg>
 
-            Copy Link
+            {{ _('Copy Link') }}
         </div>
 
 
@@ -12777,7 +12798,7 @@ reactionPopupMessage
           <path d="M390.09,378.17v0.24c0,13.47,10.92,24.38,24.38,24.38c13.47,0,24.38-10.92,24.38-24.38v-0.24   c0-13.47-10.92-24.38-24.38-24.38C401.01,353.79,390.09,364.7,390.09,378.17"/>
         </g>
         </svg>
-          Pin Message
+          {{ _('Pin Message') }}
       </div>
 
 
@@ -12800,7 +12821,7 @@ reactionPopupMessage
             fill="currentColor"
           />
         </svg>
-        Unpin Message
+        {{ _('Unpin Message') }}
       </div>
       <div class="menu-item-msg delete">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -12813,7 +12834,7 @@ reactionPopupMessage
         <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
         <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
       </svg>
-              Delete
+              {{ _('Delete') }}
       </div>
   
   </div>
@@ -12829,7 +12850,7 @@ reactionPopupMessage
     {% if is_mobile %}
       <div class="drag-handle"></div>
 
-      <div class="category-title" id="categoryMenuTitle">Category</div>
+      <div class="category-title" id="categoryMenuTitle">{{ _('Category') }}</div>
 
     {% endif %}
 
@@ -12839,7 +12860,7 @@ reactionPopupMessage
             <path d="M19 8C20.6569 8 22 6.65685 22 5C22 3.34315 20.6569 2 19 2C17.3431 2 16 3.34315 16 5C16 6.65685 17.3431 8 19 8Z" fill="currentColor"/>
             <path d="M21 10.4V16.48C21 16.62 20.99 16.76 20.98 16.89C20.97 17.01 20.96 17.12 20.94 17.24C20.93 17.36 20.91 17.48 20.89 17.59C20.54 20.01 19 21.54 16.59 21.89C16.48 21.91 16.36 21.93 16.24 21.94C16.12 21.96 16.01 21.97 15.89 21.98C15.76 21.99 15.62 22 15.48 22H7.52C7.38 22 7.24 21.99 7.11 21.98C6.99 21.97 6.88 21.96 6.76 21.94C6.64 21.93 6.52 21.91 6.41 21.89C4 21.54 2.46 20.01 2.11 17.59C2.09 17.48 2.07 17.36 2.06 17.24C2.04 17.12 2.03 17.01 2.02 16.89C2.01 16.76 2 16.62 2 16.48V8.52C2 8.38 2.01 8.24 2.02 8.11C2.03 7.99 2.04 7.88 2.06 7.76C2.07 7.64 2.09 7.52 2.11 7.41C2.46 4.99 4 3.46 6.41 3.11C6.52 3.09 6.64 3.07 6.76 3.06C6.88 3.04 6.99 3.03 7.11 3.02C7.24 3.01 7.38 3 7.52 3H13.6C14.24 3 14.7 3.58 14.58 4.2C14.57 4.24 14.55 4.36 14.52 4.57C14.48 4.99 14.5 5.44 14.59 5.9C14.62 6.02 14.64 6.12 14.68 6.23C14.76 6.56 14.89 6.87 15.06 7.16C15.12 7.28 15.2 7.4 15.27 7.51C15.6 7.99 16.01 8.4 16.49 8.73C16.6 8.8 16.72 8.88 16.84 8.94C17.13 9.11 17.44 9.24 17.77 9.32C17.88 9.36 17.98 9.38 18.1 9.41C18.56 9.5 19.01 9.52 19.43 9.48C19.54 9.46 19.64 9.45 19.74 9.43C20.42 9.3 21 9.76 21 10.4Z"  fill="currentColor"/>
           </svg>
-          Notification Settings
+          {{ _('Notification Settings') }}
         </div>
 
         {% if is_mobile %}
@@ -12851,7 +12872,7 @@ reactionPopupMessage
           <svg xmlns="http://www.w3.org/2000/svg"  width="15" height="15" viewBox="0 0 24 24" fill="none">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M6.50959 2C4.01895 2 1.99988 4.01907 1.99988 6.50971V17.4903C1.99988 19.9809 4.01895 22 6.50959 22H11.8499C12.3191 22 12.6994 21.6197 12.6994 21.1505C12.6994 20.6813 12.3191 20.301 11.8499 20.301H6.50959C4.9573 20.301 3.69892 19.0426 3.69892 17.4903V6.50971C3.69892 4.95742 4.9573 3.69904 6.50959 3.69904H17.1902C18.7425 3.69904 20.0008 4.95742 20.0008 6.50971V12C20.0008 12.4692 20.3812 12.8495 20.8504 12.8495C21.3195 12.8495 21.6999 12.4692 21.6999 12V6.50971C21.6999 4.01907 19.6808 2 17.1902 2H6.50959ZM7.00245 11.1503C6.53327 11.1503 6.15293 11.5306 6.15293 11.9998C6.15293 12.469 6.53327 12.8493 7.00245 12.8493H10.0016C10.4708 12.8493 10.8511 12.469 10.8511 11.9998C10.8511 11.5306 10.4708 11.1503 10.0016 11.1503H7.00245ZM6.15293 8.00201C6.15293 7.53283 6.53327 7.15248 7.00245 7.15248H12.9991C13.4683 7.15248 13.8486 7.53283 13.8486 8.00201C13.8486 8.47119 13.4683 8.85153 12.9991 8.85153H7.00245C6.53327 8.85153 6.15293 8.47119 6.15293 8.00201ZM19.4325 13.2912C18.9054 12.7553 18.0508 12.7553 17.5237 13.2912L13.7673 17.1101C13.4779 17.4044 13.3355 17.8162 13.38 18.2297L13.5949 20.2252C13.6508 20.7447 14.0542 21.1549 14.5652 21.2117L16.528 21.4301C16.9348 21.4754 17.3398 21.3306 17.6292 21.0364L21.3856 17.2174C21.9126 16.6815 21.9126 15.8127 21.3856 15.2768L19.4325 13.2912ZM15.0725 18.2059L18.4781 14.7435L19.9571 16.2471L16.5515 19.7095L15.2184 19.5612L15.0725 18.2059Z" fill="currentColor"/>
           </svg>      
-          Edit Category</div>
+          {{ _('Edit Category') }}</div>
 
         <div class="menu-separator"></div>
 
@@ -12859,7 +12880,7 @@ reactionPopupMessage
           <svg xmlns="http://www.w3.org/2000/svg" fill="none"  width="15" height="15" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
-          Create Channel</div> 
+          {{ _('Create Channel') }}</div> 
     </div>
 </div>
 </div>
@@ -12873,7 +12894,7 @@ reactionPopupMessage
 
     <div class="channel-drag-handle jimob"></div>
 
-    <div class="channel-title jimob" id="channelMenuTitle">Channel</div>
+    <div class="channel-title jimob" id="channelMenuTitle">{{ _('Channel') }}</div>
 
     <div class="seperating-seperator">
         <div class="channel-item notification">
@@ -12881,7 +12902,7 @@ reactionPopupMessage
             <path d="M19 8C20.6569 8 22 6.65685 22 5C22 3.34315 20.6569 2 19 2C17.3431 2 16 3.34315 16 5C16 6.65685 17.3431 8 19 8Z" fill="currentColor"/>
             <path d="M21 10.4V16.48C21 16.62 20.99 16.76 20.98 16.89C20.97 17.01 20.96 17.12 20.94 17.24C20.93 17.36 20.91 17.48 20.89 17.59C20.54 20.01 19 21.54 16.59 21.89C16.48 21.91 16.36 21.93 16.24 21.94C16.12 21.96 16.01 21.97 15.89 21.98C15.76 21.99 15.62 22 15.48 22H7.52C7.38 22 7.24 21.99 7.11 21.98C6.99 21.97 6.88 21.96 6.76 21.94C6.64 21.93 6.52 21.91 6.41 21.89C4 21.54 2.46 20.01 2.11 17.59C2.09 17.48 2.07 17.36 2.06 17.24C2.04 17.12 2.03 17.01 2.02 16.89C2.01 16.76 2 16.62 2 16.48V8.52C2 8.38 2.01 8.24 2.02 8.11C2.03 7.99 2.04 7.88 2.06 7.76C2.07 7.64 2.09 7.52 2.11 7.41C2.46 4.99 4 3.46 6.41 3.11C6.52 3.09 6.64 3.07 6.76 3.06C6.88 3.04 6.99 3.03 7.11 3.02C7.24 3.01 7.38 3 7.52 3H13.6C14.24 3 14.7 3.58 14.58 4.2C14.57 4.24 14.55 4.36 14.52 4.57C14.48 4.99 14.5 5.44 14.59 5.9C14.62 6.02 14.64 6.12 14.68 6.23C14.76 6.56 14.89 6.87 15.06 7.16C15.12 7.28 15.2 7.4 15.27 7.51C15.6 7.99 16.01 8.4 16.49 8.73C16.6 8.8 16.72 8.88 16.84 8.94C17.13 9.11 17.44 9.24 17.77 9.32C17.88 9.36 17.98 9.38 18.1 9.41C18.56 9.5 19.01 9.52 19.43 9.48C19.54 9.46 19.64 9.45 19.74 9.43C20.42 9.3 21 9.76 21 10.4Z"  fill="currentColor"/>
           </svg>
-          Notification Settings</div>
+          {{ _('Notification Settings') }}</div>
 
         <div class="channel-seperator"></div>
 
@@ -12889,7 +12910,7 @@ reactionPopupMessage
           <svg xmlns="http://www.w3.org/2000/svg"  width="15" height="15" viewBox="0 0 24 24" fill="none">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M6.50959 2C4.01895 2 1.99988 4.01907 1.99988 6.50971V17.4903C1.99988 19.9809 4.01895 22 6.50959 22H11.8499C12.3191 22 12.6994 21.6197 12.6994 21.1505C12.6994 20.6813 12.3191 20.301 11.8499 20.301H6.50959C4.9573 20.301 3.69892 19.0426 3.69892 17.4903V6.50971C3.69892 4.95742 4.9573 3.69904 6.50959 3.69904H17.1902C18.7425 3.69904 20.0008 4.95742 20.0008 6.50971V12C20.0008 12.4692 20.3812 12.8495 20.8504 12.8495C21.3195 12.8495 21.6999 12.4692 21.6999 12V6.50971C21.6999 4.01907 19.6808 2 17.1902 2H6.50959ZM7.00245 11.1503C6.53327 11.1503 6.15293 11.5306 6.15293 11.9998C6.15293 12.469 6.53327 12.8493 7.00245 12.8493H10.0016C10.4708 12.8493 10.8511 12.469 10.8511 11.9998C10.8511 11.5306 10.4708 11.1503 10.0016 11.1503H7.00245ZM6.15293 8.00201C6.15293 7.53283 6.53327 7.15248 7.00245 7.15248H12.9991C13.4683 7.15248 13.8486 7.53283 13.8486 8.00201C13.8486 8.47119 13.4683 8.85153 12.9991 8.85153H7.00245C6.53327 8.85153 6.15293 8.47119 6.15293 8.00201ZM19.4325 13.2912C18.9054 12.7553 18.0508 12.7553 17.5237 13.2912L13.7673 17.1101C13.4779 17.4044 13.3355 17.8162 13.38 18.2297L13.5949 20.2252C13.6508 20.7447 14.0542 21.1549 14.5652 21.2117L16.528 21.4301C16.9348 21.4754 17.3398 21.3306 17.6292 21.0364L21.3856 17.2174C21.9126 16.6815 21.9126 15.8127 21.3856 15.2768L19.4325 13.2912ZM15.0725 18.2059L18.4781 14.7435L19.9571 16.2471L16.5515 19.7095L15.2184 19.5612L15.0725 18.2059Z" fill="currentColor"/>
           </svg>      
-          Edit Channel
+          {{ _('Edit Channel') }}
         </div>
 
     </div>
@@ -12921,7 +12942,7 @@ reactionPopupMessage
     </button>
     {% endif %}
 
-    <div class="cr-title" style="position: relative; top: 2px">Create Channel</div>
+    <div class="cr-title" style="position: relative; top: 2px">{{ _('Create Channel') }}</div>
 
     <div ></div>
    
@@ -12930,12 +12951,12 @@ reactionPopupMessage
   <div class="cr-panel" style="padding: 20px !important;">
 
     <div class="cr-field">
-      <div class="cr-label">Channel Name</div>
-      <input class="cr-input" id="cr-channelName" placeholder="Channel name">
+      <div class="cr-label">{{ _('Channel Name') }}</div>
+      <input class="cr-input" id="cr-channelName" placeholder="{{ _('Channel name') }}">
     </div>
 
     <div class="cr-field">
-      <div class="cr-label">Channel Type</div>
+      <div class="cr-label">{{ _('Channel Type') }}</div>
 
       <div class="cr-options">
 
@@ -12949,8 +12970,8 @@ reactionPopupMessage
             </svg>
           </div>
           <div class="cr-opt-text">
-            <div class="cr-opt-title">Text</div>
-            <div class="cr-opt-desc">Chat, images, GIFs and discussions</div>
+            <div class="cr-opt-title">{{ _('Text') }}</div>
+            <div class="cr-opt-desc">{{ _('Chat, images, GIFs and discussions') }}</div>
           </div>
           <div class="cr-radio cr-checked"></div>
         </label>
@@ -12964,8 +12985,8 @@ reactionPopupMessage
             </svg>
           </div>
           <div class="cr-opt-text">
-            <div class="cr-opt-title">Quiz</div>
-            <div class="cr-opt-desc">Timed questions, /xp points and a live leaderboard</div>
+            <div class="cr-opt-title">{{ _('Quiz') }}</div>
+            <div class="cr-opt-desc">{{ _('Timed questions, /xp points and a live leaderboard') }}</div>
           </div>
           <div class="cr-radio"></div>
         </label>
@@ -12976,8 +12997,8 @@ reactionPopupMessage
     <!-- PRIVATE TOGGLE -->
     <div class="cr-toggle-row" style="display: none;">
       <div>
-        <div style="font-weight:700">Private Channel</div>
-        <div style="font-size:13px; color:var(--subtext);">Only selected members can view</div>
+        <div style="font-weight:700">{{ _('Private Channel') }}</div>
+        <div style="font-size:13px; color:var(--subtext);">{{ _('Only selected members can view') }}</div>
       </div>
 
       <div class="cr-switch" id="cr-privateSwitch">
@@ -12989,7 +13010,7 @@ reactionPopupMessage
 
   <!-- FOOTER -->
   <div class="cr-footer"  style="padding: 0 20px ">
-    <button class="cr-btn" id="cr-createBtn" onclick="crSubmit(event)">Create</button>
+    <button class="cr-btn" id="cr-createBtn" onclick="crSubmit(event)">{{ _('Create') }}</button>
   </div>
 
 </div>
@@ -13123,13 +13144,13 @@ reactionPopupMessage
     <!-- Delete Modal -->
     <div id="channel-delete-modal" class="channel-modal-overlay confi-hidden" aria-hidden="true"  >
       <div class="channel-modal" role="dialog" aria-modal="true" aria-labelledby="channel-modal-title">
-        <div id="channel-modal-title" class="channel-modal-title">Delete Channel?</div>
+        <div id="channel-modal-title" class="channel-modal-title">{{ _('Delete Channel?') }}</div>
         <div class="channel-modal-text">
-          Are you sure you want to delete this channel?<br>
+          {{ _('Are you sure you want to delete this channel?') }}<br>
         </div>
         <div class="channel-modal-actions">
-          <div class="channel-modal-cancel" onclick="closeDeleteModalChannel(event)" style="border-radius: 19px !important;">Cancel</div>
-          <div class="channel-modal-delete" onclick="confirmDeleteChannel(event)" style="border-radius: 19px !important;">Delete</div>
+          <div class="channel-modal-cancel" onclick="closeDeleteModalChannel(event)" style="border-radius: 19px !important;">{{ _('Cancel') }}</div>
+          <div class="channel-modal-delete" onclick="confirmDeleteChannel(event)" style="border-radius: 19px !important;">{{ _('Delete') }}</div>
         </div>
       </div>
     </div>
@@ -13143,26 +13164,26 @@ reactionPopupMessage
         </svg>
       </button>
       {% endif %}
-      <h2 class="init-header-title" style="padding: 0; margin: 0;">Channel Settings</h2>
+      <h2 class="init-header-title" style="padding: 0; margin: 0;">{{ _('Channel Settings') }}</h2>
       <div></div>
     </div>
 
     <!-- Content -->
     <div class="init-settings-content" style="overflow-y: auto; ">
 
-      <label class="init-field-label">Channel Name</label>
-      <input type="text" class="init-input-field" id="customise-channel" placeholder="announce">
+      <label class="init-field-label">{{ _('Channel Name') }}</label>
+      <input type="text" class="init-input-field" id="customise-channel" placeholder="{{ _('announce') }}">
 
-      <label class="init-field-label">Channel Topic</label>
+      <label class="init-field-label">{{ _('Channel Topic') }}</label>
       <textarea class="init-textarea-field" id="customise-about"></textarea>
 
       <div class="init-section">
-        <div class="init-section-title">Category</div>
-        <div class="init-section-right">Uncategorised →</div>
+        <div class="init-section-title">{{ _('Category') }}</div>
+        <div class="init-section-right">{{ _('Uncategorised →') }}</div>
       </div>
 
       <div class="init-section" id="Permission-page">
-        <div class="init-section-title">Channel Permissions</div>
+        <div class="init-section-title">{{ _('Channel Permissions') }}</div>
         <div class="init-section-right">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" >
             <path fill-rule="evenodd" clip-rule="evenodd" d="M8.29289 4.29289C8.68342 3.90237 9.31658 3.90237 9.70711 4.29289L16.7071 11.2929C17.0976 11.6834 17.0976 12.3166 16.7071 12.7071L9.70711 19.7071C9.31658 20.0976 8.68342 20.0976 8.29289 19.7071C7.90237 19.3166 7.90237 18.6834 8.29289 18.2929L14.5858 12L8.29289 5.70711C7.90237 5.31658 7.90237 4.68342 8.29289 4.29289Z" fill="currentColor"/>
@@ -13170,10 +13191,10 @@ reactionPopupMessage
         </div>
       </div>
 
-      <p class="init-section-desc">Customise how members interact with this channel.</p>
+      <p class="init-section-desc">{{ _('Customise how members interact with this channel.') }}</p>
 
       <div class="init-section" style="display: none;">
-        <div class="init-section-title">Pinned Messages</div>
+        <div class="init-section-title">{{ _('Pinned Messages') }}</div>
         <div class="init-section-right">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M8.29289 4.29289C8.68342 3.90237 9.31658 3.90237 9.70711 4.29289L16.7071 11.2929C17.0976 11.6834 17.0976 12.3166 16.7071 12.7071L9.70711 19.7071C9.31658 20.0976 8.68342 20.0976 8.29289 19.7071C7.90237 19.3166 7.90237 18.6834 8.29289 18.2929L14.5858 12L8.29289 5.70711C7.90237 5.31658 7.90237 4.68342 8.29289 4.29289Z" fill="currentColor"/>
@@ -13183,23 +13204,23 @@ reactionPopupMessage
 
       <div class="init-slowmode-box">
         <div class="init-slowmode-header">
-          <div>Slowmode Cooldown</div>
-          <div class="init-slowmode-value" id="slowValue">Slowmode is off.</div>
+          <div>{{ _('Slowmode Cooldown') }}</div>
+          <div class="init-slowmode-value" id="slowValue">{{ _('Slowmode is off.') }}</div>
         </div>
         <div class="init-slider" id="slowSlider">
           <div class="init-slider-track"></div>
           <div class="init-slider-fill"></div>
           <div class="init-slider-thumb"></div>
         </div>
-        <p class="init-section-desc">Members will be restricted to sending one message per interval unless they have elevated permissions.</p>
+        <p class="init-section-desc">{{ _('Members will be restricted to sending one message per interval unless they have elevated permissions.') }}</p>
       </div>
 
     </div>
 
     <!-- Footer -->
     <div class="init-settings-footer">
-      <button class="init-delete-btn" onclick="openDeleteModalChannel(event)">Delete Channel</button>
-      <button class="init-save-btn" id="save-recent-update-cha" onclick="saveChannelSettings(event)">Save</button>
+      <button class="init-delete-btn" onclick="openDeleteModalChannel(event)">{{ _('Delete Channel') }}</button>
+      <button class="init-save-btn" id="save-recent-update-cha" onclick="saveChannelSettings(event)">{{ _('Save') }}</button>
     </div>
 
   </div>
@@ -13216,18 +13237,18 @@ reactionPopupMessage
             <polyline points="328 112 184 256 328 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="48"/>
           </svg> 
         </button>
-        <h2 class="init-confi-title" style="color: var(--text);">{% if not is_mobile %}Channel {% endif %}Permissions</h2>
-        <div class="init-confi-saveBtn" id="save-message-per">Save</div>
+        <h2 class="init-confi-title" style="color: var(--text);">{% if not is_mobile %}{{ _('Channel') }} {% endif %}{{ _('Permissions') }}</h2>
+        <div class="init-confi-saveBtn" id="save-message-per">{{ _('Save') }}</div>
       </header>
 
       <div class="init-confi-body" style="padding: 0 10px !important;">
         <div class="init-confi-card-btn addrole" style="margin-top: 25px;" onclick="openRoleSheetInit()">
-          <span>Add Roles</span>
+          <span>{{ _('Add Roles') }}</span>
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
           </svg>
         </div>
-        <small class="init-confi-label">Only selected roles can send messages</small>
+        <small class="init-confi-label">{{ _('Only selected roles can send messages') }}</small>
         <div class="inject-them"></div>
       </div>
 
@@ -13239,12 +13260,12 @@ reactionPopupMessage
         {% if is_mobile %}
         <div class="init-sheet-drag"></div>
         {% endif %}
-        <button class="init-sheet-add-btn" id="initSheetAddBtn">Add</button>
-        <div class="init-sheet-title">Add roles</div>
-        <div class="init-sheet-subtitle">Text channels</div>
-        <input type="search" id="init-serach-role" placeholder="Search Roles" class="init-sheet-search"/>
+        <button class="init-sheet-add-btn" id="initSheetAddBtn">{{ _('Add') }}</button>
+        <div class="init-sheet-title">{{ _('Add roles') }}</div>
+        <div class="init-sheet-subtitle">{{ _('Text channels') }}</div>
+        <input type="search" id="init-serach-role" placeholder="{{ _('Search Roles') }}" class="init-sheet-search"/>
         <div class="init-sheet-role-list" id="initSheetRoleList"></div>
-        <div class="init-sheet-not-found" style="color: var(--subtext); font-style: oblique; display: none; padding: 10px 0; text-align: center;">No result found</div>
+        <div class="init-sheet-not-found" style="color: var(--subtext); font-style: oblique; display: none; padding: 10px 0; text-align: center;">{{ _('No result found') }}</div>
       </div>
     </div>
 
@@ -13260,15 +13281,15 @@ reactionPopupMessage
           <polyline points="328 112 184 256 328 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="48"/>
         </svg> 
       </button>
-      <h2 class="init-header-title" style="padding: 0; margin: 0;">Change Category</h2>
+      <h2 class="init-header-title" style="padding: 0; margin: 0;">{{ _('Change Category') }}</h2>
       <div></div>
     </div>
 
     <div class="init-settings-content" id="init-channel-cate">
-      <label class="init-field-label">MOVE FROM UNCATEGORISED TO</label>
-      <div class="init-category-card" onclick="selectCategory('Uncategorized')">Uncategorized</div>
-      <div class="init-category-card" onclick="selectCategory('Text channels')">Text channels</div>
-      <div class="init-category-card" onclick="selectCategory('Voice channels')">Voice channels</div>
+      <label class="init-field-label">{{ _('MOVE FROM UNCATEGORISED TO') }}</label>
+      <div class="init-category-card" onclick="selectCategory('Uncategorized')">{{ _('Uncategorized') }}</div>
+      <div class="init-category-card" onclick="selectCategory('Text channels')">{{ _('Text channels') }}</div>
+      <div class="init-category-card" onclick="selectCategory('Voice channels')">{{ _('Voice channels') }}</div>
     </div>
 
   </div>
@@ -13392,9 +13413,9 @@ reactionPopupMessage
       {% endif %}
 
 
-      <div class="confi-title" style="text-align: center;">Category Settings</div>
+      <div class="confi-title" style="text-align: center;">{{ _('Category Settings') }}</div>
 
-      <div class="confi-saveBtn">Save</div>
+      <div class="confi-saveBtn">{{ _('Save') }}</div>
     </header>
 
     <div class="confi-page-container" style="overflow-y: auto !important; overflow: auto; display: flex; flex-direction: column; ">
@@ -13402,14 +13423,14 @@ reactionPopupMessage
       <div class="confi-margin-container">
 
         <div class="confi-margin-contain">
-          <div class="confi-label">Category Name</div>
+          <div class="confi-label">{{ _('Category Name') }}</div>
           <input type="text" class="confi-input" value="announcement"/>
         </div>
 
         <div class="confi-margin-contain" style="display: none">
-          <div class="confi-label" id="pracy-test">Privacy</div>
+          <div class="confi-label" id="pracy-test">{{ _('Privacy') }}</div>
           <div class="confi-card-btn" onclick="openPermissionsCAT(event)" style="margin: 0;">
-            <span>Category Permissions</span>
+            <span>{{ _('Category Permissions') }}</span>
             <svg xmlns="http://www.w3.org/2000/svg" fill="none"
             viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" />
@@ -13428,7 +13449,7 @@ reactionPopupMessage
             <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
             <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></line>
           </svg>
-          <span>Delete Category</span>          
+          <span>{{ _('Delete Category') }}</span>          
         </div>
       </div>
     </div>
@@ -13455,15 +13476,15 @@ reactionPopupMessage
         </svg>
       </div>
 
-      <div class="confi-title">Permissions</div>
+      <div class="confi-title">{{ _('Permissions') }}</div>
 
-      <div class="confi-saveBtn" id="save-more-for-cate">Save</div>
+      <div class="confi-saveBtn" id="save-more-for-cate">{{ _('Save') }}</div>
     </div>
 
     <div class="confi-page-container">
 
       <div class="confi-card-btn addrole" style="margin-top:25px;" onclick="openRoleSheet()">
-        <span>Add Roles</span>
+        <span>{{ _('Add Roles') }}</span>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none"
         viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -13471,25 +13492,25 @@ reactionPopupMessage
       </div>
 
 
-      <div class="confi-label">Roles with Access</div>
+      <div class="confi-label">{{ _('Roles with Access') }}</div>
   
       <div class="inject-them-cate">
         <div class="confi-role-card">
-          <span>Admin</span>
+          <span>{{ _('Admin') }}</span>
         </div>
 
         <div class="confi-role-card">
-          <span>Editor</span>
+          <span>{{ _('Editor') }}</span>
           <span class="confi-remove-btn">×</span>
         </div>
 
         <div class="confi-role-card">
-          <span>Reviewer</span>
+          <span>{{ _('Reviewer') }}</span>
           <span class="confi-remove-btn">×</span>
         </div>
 
         <div class="confi-role-card">
-          <span>Member</span>
+          <span>{{ _('Member') }}</span>
           <span class="confi-remove-btn">×</span>
         </div>
       </div>
@@ -13504,17 +13525,17 @@ reactionPopupMessage
 
   <div id="confi-delete-modal" class="confi-modal-overlay confi-hidden" aria-hidden="true"  style="background-color: rgba(0, 0, 0, 0.315);">
     <div class="confi-modal" role="dialog" aria-modal="true" aria-labelledby="confi-modal-title">
-      <div id="confi-modal-title" class="confi-modal-title">Delete Category?</div>
+      <div id="confi-modal-title" class="confi-modal-title">{{ _('Delete Category?') }}</div>
       <div class="confi-modal-text">
-      Are you sure you want to delete this category?<br>
+      {{ _('Are you sure you want to delete this category?') }}<br>
       <span style="color:var(--danger); font-weight:550; font-size: 13px !important">
-          All channels under this category will uncategorized.
+          {{ _('All channels under this category will uncategorized.') }}
       </span>
       </div>
 
       <div class="confi-modal-actions">
-        <div class="confi-modal-cancel" onclick="closeDeleteModal(event)">Cancel</div>
-        <div class="confi-modal-delete" onclick="confirmDelete(event)">Delete</div>
+        <div class="confi-modal-cancel" onclick="closeDeleteModal(event)">{{ _('Cancel') }}</div>
+        <div class="confi-modal-delete" onclick="confirmDelete(event)">{{ _('Delete') }}</div>
       </div>
     </div>
   </div>
@@ -13527,16 +13548,16 @@ reactionPopupMessage
         <div class="sheet-drag"></div>
       {% endif %}
 
-      <button class="sheet-add-btn" id="sheetAddBtn">Add</button>
+      <button class="sheet-add-btn" id="sheetAddBtn">{{ _('Add') }}</button>
 
-      <div class="sheet-title">Add roles</div>
-      <div class="sheet-subtitle">Text channels</div>
+      <div class="sheet-title">{{ _('Add roles') }}</div>
+      <div class="sheet-subtitle">{{ _('Text channels') }}</div>
 
-      <input type="search" id="serach-role" placeholder="Search Roles" class="sheet-search"/>
+      <input type="search" id="serach-role" placeholder="{{ _('Search Roles') }}" class="sheet-search"/>
 
       <div class="sheet-role-list" id="sheetRoleList"></div>
 
-      <div style="column-rule: var(--subtext); font-style: oblique; display: none; padding: 10px 0px; text-align: center;" class="sheet-not-found">No result found</div>
+      <div style="column-rule: var(--subtext); font-style: oblique; display: none; padding: 10px 0px; text-align: center;" class="sheet-not-found">{{ _('No result found') }}</div>
 
     </div> 
   </div>
@@ -13640,12 +13661,12 @@ reactionPopupMessage
     <div class="server-header">
       <img src="" class="server-icon" style="object-fit: cover;" loading="lazy" decoding="async">
       <div class="server-info">
-        <h2  class="name-chnage" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%;">Freyster's server</h2>
+        <h2  class="name-chnage" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%;">{{ _('Freyster\'s server') }}</h2>
         <div class="status-comm">
           <span class="online"></span> 
           <span Id="Oniline-counter" style="min-width: 10px;"></span>
           <span class="dot"></span>
-          <span class="total-member-count">2 Members</span>
+          <span class="total-member-count">{{ _('2 Members') }}</span>
         </div>
       </div>
     </div>
@@ -13662,13 +13683,13 @@ reactionPopupMessage
 
         </svg>
 
-      </span>Invite
+      </span>{{ _('Invite') }}
     </button>
 
     <button class="action-btn comm-notification"><span class="icon">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="17" height="17" fill="currentColor"><path d="M224 0c-17.7 0-32 14.3-32 32l0 3.2C119 50 64 114.6 64 192l0 21.7c0 48.1-16.4 94.8-46.4 132.4L7.8 358.3C2.7 364.6 0 372.4 0 380.5 0 400.1 15.9 416 35.5 416l376.9 0c19.6 0 35.5-15.9 35.5-35.5 0-8.1-2.7-15.9-7.8-22.2l-9.8-12.2C400.4 308.5 384 261.8 384 213.7l0-21.7c0-77.4-55-142-128-156.8l0-3.2c0-17.7-14.3-32-32-32zM162 464c7.1 27.6 32.2 48 62 48s54.9-20.4 62-48l-124 0z"/>
         </svg> 
-      </span>Notifications</span>             
+      </span>{{ _('Notifications') }}</span>             
     </button>
 
 
@@ -13680,15 +13701,15 @@ reactionPopupMessage
             </g>
           </svg>
         </span>
-        Settings
+        {{ _('Settings') }}
       </a>
     </div>
     
-    <div class="section-card clickable create-category">Create Category</div>
-    <div class="section-card clickable create-channel-comm">Create Channel</div> 
+    <div class="section-card clickable create-category">{{ _('Create Category') }}</div>
+    <div class="section-card clickable create-channel-comm">{{ _('Create Channel') }}</div> 
 
     <div class="nitro-small">
-      Community Emoji
+      {{ _('Community Emoji') }}
     </div>
 
     <div class="server-emoji-box"></div>
@@ -13713,94 +13734,94 @@ reactionPopupMessage
 
 
     <div class="title">
-      Notification Settings
+      {{ _('Notification Settings') }}
     </div>
     <div></div>
   </header>
 
   <div style="padding: 20px;" class="settings-content-mmgge">
     <div class="card" id="muteCard">
-      <div class="section-label" id="replace-withcurrentcommunity">Ambire Wallet Community</div>
+      <div class="section-label" id="replace-withcurrentcommunity">{{ _('Ambire Wallet Community') }}</div>
 
       <!-- MUTE CARD -->
       
         <div class="card-btn" id="muteToggle" aria-expanded="false" tabindex="0">
-          <span>Mute This Community</span>
+          <span>{{ _('Mute This Community') }}</span>
           <svg fill="var(--text)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
             <path d="M9 18l6-6-6-6" />
           </svg>
         </div>
 
         <p class="muted-desc" style="color:var(--subtext); font-size:12px; margin-top:10px;">
-        Muting prevents notifications unless you are mentioned.
+        {{ _('Muting prevents notifications unless you are mentioned.') }}
         </p>
 
       <!-- DROPDOWN -->
       <div class="mute-options" id="muteOptions" aria-hidden="true">
         <div class="mute-option" data-type="duration" data-value="1h" tabindex="0" data-seconds="3600">
-          <span class="mute-left">For 1 Hour</span>
+          <span class="mute-left">{{ _('For 1 Hour') }}</span>
           <span class="checkmark">✔</span>
         </div>
 
         <div class="mute-option" data-type="duration" data-value="1d" tabindex="0" data-seconds="86400">
-          <span class="mute-left">For 1 Day</span>
+          <span class="mute-left">{{ _('For 1 Day') }}</span>
           <span class="checkmark">✔</span>
         </div>
 
         <div class="mute-option" data-type="duration" data-value="1w" tabindex="0" data-seconds="604800">
-          <span class="mute-left">For 1 Week</span>
+          <span class="mute-left">{{ _('For 1 Week') }}</span>
           <span class="checkmark">✔</span>
         </div>
 
         <div class="mute-option" data-type="duration" data-value="until" tabindex="0">
-          <span class="mute-left">Until I Turn It Back On</span>
+          <span class="mute-left">{{ _('Until I Turn It Back On') }}</span>
           <span class="checkmark">✔</span>
         </div>
 
         <!-- Cancel item (hidden initially by JS) -->
         <div class="mute-option cancel" data-type="cancel" tabindex="0">
-          <span class="mute-left">Cancel</span>
+          <span class="mute-left">{{ _('Cancel') }}</span>
           <span class="checkmark">✖</span>
         </div>
       </div>
     </div>
 
     <div style="padding-top: 10px;;">
-      <div class="section-label">Notification Settings</div>
+      <div class="section-label">{{ _('Notification Settings') }}</div>
 
       <div class="card">
         <label class="radio-row">
           <input type="radio" name="notif" value="all" id="all-noti">
           <div>
-            <div class="radio-title">All Messages</div>
-            <div class="radio-sub">Receive all updates, alerts, and messages.</div>
+            <div class="radio-title">{{ _('All Messages') }}</div>
+            <div class="radio-sub">{{ _('Receive all updates, alerts, and messages.') }}</div>
           </div>
         </label>
 
         <label class="radio-row">
           <input type="radio" name="notif" value="mentions" id="mentioned-noti">
           <div>
-            <div class="radio-title">Only Mentions</div>
-            <div class="radio-sub">Only get notified when you're mentioned.</div>
+            <div class="radio-title">{{ _('Only Mentions') }}</div>
+            <div class="radio-sub">{{ _('Only get notified when you\'re mentioned.') }}</div>
           </div>
         </label>
 
         <label class="radio-row">
           <input type="radio" name="notif"  value="none" id="none-noti">
           <div>
-            <div class="radio-title">Nothing</div>
-            <div class="radio-sub">No notifications from this community even when mentioned.</div>
+            <div class="radio-title">{{ _('Nothing') }}</div>
+            <div class="radio-sub">{{ _('No notifications from this community even when mentioned.') }}</div>
           </div>
         </label>
       </div>
 
-      <div class="card" id="quest-id-up">
-        <div class="section-label">Quests Notification Settings</div>
+      <div class="card" id="quest-id-up" style="display: none;">
+        <div class="section-label">{{ _('Quests Notification Settings') }}</div>
 
         <div class="toggle-row">
           <div>
-            <div class="toggle-title">New Quests</div>
-            <div class="toggle-sub">Alerts for newly available quests.</div>
+            <div class="toggle-title">{{ _('New Quests') }}</div>
+            <div class="toggle-sub">{{ _('Alerts for newly available quests.') }}</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="newquest">
@@ -13810,8 +13831,8 @@ reactionPopupMessage
 
         <div class="toggle-row">
           <div>
-            <div class="toggle-title">Rewards</div>
-            <div class="toggle-sub">Get notified when rewards are ready.</div>
+            <div class="toggle-title">{{ _('Rewards') }}</div>
+            <div class="toggle-sub">{{ _('Get notified when rewards are ready.') }}</div>
           </div>
           <label class="switch">
             <input type="checkbox"  id="get-reward">
@@ -13819,7 +13840,7 @@ reactionPopupMessage
           </label>
         </div>
       </div>
-      <button id="themeToggle" style="display: none !important;">Toggle Theme</button>  
+      <button id="themeToggle" style="display: none !important;">{{ _('Toggle Theme') }}</button>  
     </div>
   </div>
 
@@ -19441,7 +19462,7 @@ function updateAdminTicketCard(ticketUuid) {
 
   const action = card.querySelector(".ticket-action");
   if (action) {
-    action.textContent = "View";
+    action.textContent = __t("View");
     action.classList.add("readonly");
   }
 
@@ -19475,7 +19496,7 @@ function markActiveTicketClosed() {
   const input = document.querySelector(".ticket-chat-input");
   if (input) {
     input.disabled = true;
-    input.placeholder = "This ticket is closed";
+    input.placeholder = __t("This ticket is closed");
   }
 }
 
@@ -19513,15 +19534,15 @@ function renderTicketWelcome() {
             d="M14.0079 19.0029L14.0137 17C14.0137 16.4477 14.4625 16 15.0162 16C15.5698 16 16.0187 16.4477 16.0187 17V18.9765C16.0187 19.458 16.0187 19.6988 16.1731 19.8464C16.3275 19.9941 16.5637 19.984 17.0362 19.964C18.8991 19.8852 20.0437 19.6332 20.8504 18.8284C21.6591 18.0218 21.911 16.8766 21.9894 15.0105C22.005 14.6405 22.0128 14.4554 21.9437 14.332C21.8746 14.2085 21.5987 14.0545 21.0469 13.7463C20.4341 13.4041 20.0199 12.7503 20.0199 12C20.0199 11.2497 20.4341 10.5959 21.0469 10.2537C21.5987 9.94554 21.8746 9.79147 21.9437 9.66803C22.0128 9.54458 22.005 9.35954 21.9894 8.98947C21.911 7.12339 21.6591 5.97823 20.8504 5.17157C19.9727 4.29604 18.6952 4.0748 16.5278 4.0189C16.2482 4.01169 16.0187 4.23718 16.0187 4.51618V7C16.0187 7.55228 15.5698 8 15.0162 8C14.4625 8 14.0137 7.55228 14.0137 7L14.0064 4.49855C14.0056 4.22298 13.7814 4 13.5052 4H9.99502C6.21439 4 4.32407 4 3.14958 5.17157C2.34091 5.97823 2.08903 7.12339 2.01058 8.98947C1.99502 9.35954 1.98724 9.54458 2.05634 9.66802C2.12545 9.79147 2.40133 9.94554 2.95308 10.2537C3.56586 10.5959 3.98007 11.2497 3.98007 12C3.98007 12.7503 3.56586 13.4041 2.95308 13.7463C2.40133 14.0545 2.12545 14.2085 2.05634 14.332C1.98724 14.4554 1.99502 14.6405 2.01058 15.0105C2.08903 16.8766 2.34091 18.0218 3.14958 18.8284C4.32407 20 6.21438 20 9.99502 20H13.0054C13.4767 20 13.7124 20 13.8591 19.8541C14.0058 19.7081 14.0065 19.4731 14.0079 19.0029ZM16.0187 13V11C16.0187 10.4477 15.5698 10 15.0162 10C14.4625 10 14.0137 10.4477 14.0137 11V13C14.0137 13.5523 14.4625 14 15.0162 14C15.5698 14 16.0187 13.5523 16.0187 13Z"
             fill="currentColor"/>
         </svg>
-        Support Tickets
+        ${__th("Support Tickets")}
       </h2>
 
       <p class="welcome-text">
-        Welcome! You haven’t opened any tickets yet.
+        ${__th("Welcome! You haven’t opened any tickets yet.")}
       </p>
 
       <button class="open-ticket-btn" id="first-open-ticket">
-        Open your first ticket
+        ${__th("Open your first ticket")}
       </button>
 
       <div>
@@ -19529,7 +19550,7 @@ function renderTicketWelcome() {
           type="button"
           style="background: transparent; outline: none; margin-top: 80px; padding: 0 0 2px; color: inherit; cursor: pointer;" class="closeitnow"
           onclick="CloseticketOption(event)">
-          Close
+          ${__th("Close")}
         </button>
       </div>
     </div>
@@ -19797,13 +19818,13 @@ document.addEventListener("click", async (e) => {
 
   const communityId = CurrentActiveChat.communityId;
   if (!communityId) {
-    showError("No active community");
+    showError(__t("No active community"));
     return;
   }
 
   const originalText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = "Opening ticket...";
+  btn.textContent = __t("Opening ticket...");
 
   try {
     const res = await fetch("/api/tickets/create", {
@@ -20047,14 +20068,14 @@ function renderTicketList(openTickets, closedTickets) {
       </div>
 
       <div class="ticket-section">
-        <h3 class="section-title">Open Tickets</h3>
+        <h3 class="section-title">${__th("Open Tickets")}</h3>
         ${openTickets.length
           ? openTickets.map(renderTicket).join("")
           : buildNoOpenTicketsCTA()}
       </div>
 
       <div class="ticket-section">
-        <h3 class="section-title">Closed Tickets</h3>
+        <h3 class="section-title">${__th("Closed Tickets")}</h3>
         ${closedTickets.length
           ? closedTickets.map(renderTicket).join("")
           : "<p class='ticket-meta'>No closed tickets</p>"}
@@ -20570,23 +20591,23 @@ communitySearchInput.addEventListener("input", (e) => {
 
     <div class="subhit-settings-header {% if not is_mobile %}algn-center{% else %}mobile-alineged{% endif %}">
       {% if is_mobile %}
-      <button class="subhit-back-btn" aria-label="Back" style="display: flex; align-items: center; justify-content: center;">
+      <button class="subhit-back-btn" aria-label="{{ _('Back') }}" style="display: flex; align-items: center; justify-content: center;">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
       </button>
       {% endif %}
-      <h2>Create Category</h2>
+      <h2>{{ _('Create Category') }}</h2>
       <div></div>
     </div>
 
     <div class="subhit-settings-content">
 
-      <label class="subhit-field-label">Category Name</label>
-      <input type="text" id="categoty-create" class="subhit-input-field" placeholder="announce" style="color: currentColor;">
+      <label class="subhit-field-label">{{ _('Category Name') }}</label>
+      <input type="text" id="categoty-create" class="subhit-input-field" placeholder="{{ _('announce') }}" style="color: currentColor;">
 
       <p style="color: var(--subtext); font-size:14px; margin-top:14px;">
-        By making a category private, only select members and roles will be able to view this category. Linked channels in this category will automatically match to this setting.
+        {{ _('By making a category private, only select members and roles will be able to view this category. Linked channels in this category will automatically match to this setting.') }}
       </p>
 
       <!-- PRIVATE CATEGORY TOGGLE -->
@@ -20597,7 +20618,7 @@ communitySearchInput.addEventListener("input", (e) => {
             2 0 0 0 2 2h14a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-2V6a5 
             5 0 0 0-5-5zm-3 8V6a3 3 0 0 1 6 0v3H9z"/>
           </svg>
-          Private Category
+          {{ _('Private Category') }}
         </div>
 
         <div class="subhit-cr-switch" id="cr-privateSwitchCate">
@@ -20608,7 +20629,7 @@ communitySearchInput.addEventListener("input", (e) => {
     </div>
 
     <div class="subhit-settings-footer">
-      <button class="subhit-save-btn">Create</button>
+      <button class="subhit-save-btn">{{ _('Create') }}</button>
     </div>
 
   </div>
@@ -21716,7 +21737,6 @@ const INTENT_THRESHOLD = 8;
 let isDraggingInit = false;
 let isPending = false;
 let startX = 0;
-let startY = 0;   // <-- put back
 let lastX = 0;
 
 function formatTime(sec) {
@@ -21852,7 +21872,7 @@ slider.addEventListener("lostpointercapture", reset);
   // reset visuals
   fill.style.width = "0%";
   thumb.style.left = "0%";
-  display.textContent = "Slowmode is off.";
+  display.textContent = __t("Slowmode is off.");
 
   // reset state
   isDraggingInit = false;
@@ -21916,7 +21936,7 @@ async function saveChannelSettings(e) {
   isSavingChannel = true;
 
   if (saveBtn) {
-    saveBtn.innerText = "Saving...";
+    saveBtn.innerText = __t("Saving...");
     saveBtn.disabled = true;
   }
 
@@ -21932,7 +21952,7 @@ async function saveChannelSettings(e) {
     const newTopic = topicInput?.value.trim() || null;
 
     if (!newName) {
-      alert("Channel name can not be empty");
+      alert(__t("Channel name can not be empty"));
       return;
     }
 
@@ -21975,7 +21995,7 @@ async function saveChannelSettings(e) {
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error || "Update failed");
+      alert(data.error || __t("Update failed"));
       return;
     }
 
@@ -21984,13 +22004,13 @@ async function saveChannelSettings(e) {
 
   } catch (err) {
     console.error(err);
-    alert("Something went wrong");
+    alert(__t("Something went wrong"));
   } finally {
     // ✅ ALWAYS reset (even if error happens)
     isSavingChannel = false;
 
     if (saveBtn) {
-      saveBtn.innerText = originalText || "Save";
+      saveBtn.innerText = originalText || __t("Save");
       saveBtn.disabled = false;
     }
   }
@@ -22716,7 +22736,7 @@ document
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error || "Failed to save permissions");
+      alert(data.error || __t("Failed to save permissions"));
       return;
     }
 
@@ -23244,7 +23264,7 @@ async function crSubmit(e) {
   const originalText = btn?.innerText;
 
   if (btn) {
-    btn.innerText = "Creating...";
+    btn.innerText = __t("Creating...");
     btn.disabled = true;
   }
 
@@ -23258,7 +23278,7 @@ async function crSubmit(e) {
     const communityId = CurrentActiveChat.communityId;
 
     if (!name || !communityId) {
-      showError("Enter Channel Name");
+      showError(__t("Enter Channel Name"));
       return;
     }
 
@@ -23281,7 +23301,7 @@ async function crSubmit(e) {
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error || "Channel creation failed");
+      alert(data.error || __t("Channel creation failed"));
       return;
     }
 
@@ -23311,12 +23331,12 @@ async function crSubmit(e) {
 
   } catch (err) {
     console.error(err);
-    alert("Something went wrong");
+    alert(__t("Something went wrong"));
   } finally {
     isCreatingChannel = false;
 
     if (btn) {
-      btn.innerText = originalText || "Create";
+      btn.innerText = originalText || __t("Create");
       btn.disabled = false;
     }
   }
@@ -23452,7 +23472,7 @@ async function confirmDeleteChannel(event) {
   }
 
   if (!channelUuid || !communityId) {
-    alert("Missing channel data");
+    alert(__t("Missing channel data"));
     return;
   }
 
@@ -23472,7 +23492,7 @@ async function confirmDeleteChannel(event) {
   const data = await res.json();
 
   if (!res.ok) {
-    alert(data.error || "Failed to delete channel");
+    alert(data.error || __t("Failed to delete channel"));
     return;
   }
 
@@ -23838,7 +23858,7 @@ document
   const data = await res.json();
 
   if (!res.ok) {
-    alert(data.error || "Failed to save permissions");
+    alert(data.error || __t("Failed to save permissions"));
     return;
   }
 
@@ -24661,7 +24681,7 @@ function buildChannelCategoryPicker() {
   if (!community) return;
 
   container.innerHTML = `
-    <label class="init-field-label">MOVE CHANNEL TO</label>
+    <label class="init-field-label">${__th("MOVE CHANNEL TO")}</label>
   `;
 
   /* ==========================
@@ -25786,8 +25806,8 @@ function renderImageMessage(files, wrapper, opts = {}) {
           const isFolder = file.webkitRelativePath && file.webkitRelativePath !== "";
 
           docBox.title = isFolder
-          ? "⚠ We can’t preview this folder. Only open it if you trust the sender."
-          : "⚠ We can’t preview this file. Only open it if you trust the sender. Your safety matters.";
+          ? __t("⚠ We can’t preview this folder. Only open it if you trust the sender.")
+          : __t("⚠ We can’t preview this file. Only open it if you trust the sender. Your safety matters.");
 
           const icon = document.createElement("div");
           icon.className = "document-icon";
@@ -25807,7 +25827,7 @@ function renderImageMessage(files, wrapper, opts = {}) {
           sizeEl.className = "document-size";
 
           sizeEl.textContent = isFolder
-              ? "No size (folder)"
+              ? __t("No size (folder)")
               : formatFileSize(file.size);
 
           textWrap.appendChild(nameEl);
@@ -26100,7 +26120,7 @@ function initCopyToast() {
 
   copyToast = document.createElement("div");
   copyToast.id = "copy-toast";
-  copyToast.textContent = "Copied";
+  copyToast.textContent = __t("Copied");
 
   copyToast.style.cssText = `
     position: fixed;
@@ -26465,7 +26485,7 @@ function closeReplyMode() {
     replyPreview.style.display = "none";
 
     mentionToggle.classList.remove("off");
-    mentionState.textContent = "ON";
+    mentionState.textContent = __t("ON");
     activeMessageWrapper = null;
 
     document.querySelectorAll(".message-wrapper.show-btn").forEach(wrapper => {
@@ -26565,7 +26585,7 @@ function applyMentionToggleState(enabled) {
   const mentionState = document.getElementById("mentionState");
   const mentionToggle = document.getElementById("mentionToggle");
 
-  mentionState.textContent = enabled ? "ON" : "OFF";
+  mentionState.textContent = enabled ? __t("ON") : __t("OFF");
 
   if (enabled) {
     mentionToggle.classList.remove("off");
@@ -26704,7 +26724,7 @@ async function applyEditedState(wrapper, text) {
   if (meta && !meta.querySelector(".edited-label")) {
     const edited = document.createElement("span");
     edited.className = "edited-label";
-    edited.textContent = "edited";
+    edited.textContent = __t("edited");
     meta.appendChild(edited);
   }
 }
@@ -27541,7 +27561,7 @@ document.querySelector(".subhit-save-btn")
   const btn = e.currentTarget; // ✅ always correct button
   const originalText = btn.innerText;
 
-  btn.innerText = "Creating...";
+  btn.innerText = __t("Creating...");
   btn.disabled = true;
 
   try {
@@ -27551,7 +27571,7 @@ document.querySelector(".subhit-save-btn")
     const isPrivate = privateSwitch.classList.contains("subhit-cr-on");
 
     if (!name) {
-      alert("Category name required");
+      alert(__t("Category name required"));
       return;
     }
 
@@ -27574,7 +27594,7 @@ document.querySelector(".subhit-save-btn")
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error || "Create failed");
+      alert(data.error || __t("Create failed"));
       return;
     }
 
@@ -27585,11 +27605,11 @@ document.querySelector(".subhit-save-btn")
 
   } catch (err) {
     console.error(err);
-    alert("Something went wrong");
+    alert(__t("Something went wrong"));
   } finally {
     isCreatingCategory = false;
 
-    btn.innerText = originalText || "Create";
+    btn.innerText = originalText || __t("Create");
     btn.disabled = false;
   }
 });
@@ -27846,7 +27866,7 @@ async function confirmDelete(e) {
 
   const data = await res.json();
   if (!res.ok) {
-    alert(data.error || "Delete failed");
+    alert(data.error || __t("Delete failed"));
     return;
   }
 
@@ -28208,8 +28228,8 @@ function createPinnedSystemNotice({
     <div class="system-pin-inner">
       <span class="pin-icon">${PIN_SVG}</span>
       <span class="pin-text">
-        <strong>${username}</strong> pinned a 
-        <span class="go-to-pinned">message</span> at
+        <strong>${username}</strong> ${__th("pinned a")} 
+        <span class="go-to-pinned">${__th("message")}</span> ${__th("at")}
       </span>
     </div>
     <div class="pin-time">${time}</div>
@@ -29431,7 +29451,7 @@ async function scrollToMessageById(msgId) {
   target = await loadMessageContext(msgId);
 
   if (!target) {
-    showError("Couldn't find that message. It may have been deleted.");
+    showError(__t("Couldn't find that message. It may have been deleted."));
     return false;
   }
 
@@ -29671,7 +29691,7 @@ const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 window.appendAudioMessage = async function appendAudioMessage(audioURL, durationText, audioBlob) {
 
   if (audioBlob && audioBlob.size > MAX_AUDIO_BYTES) {
-    showError("Voice message too large. Max is 5 MB.");
+    showError(__t("Voice message too large. Max is 5 MB."));
     fakeVibrate?.play?.();
     if (audioURL?.startsWith("blob:")) URL.revokeObjectURL(audioURL);
     Closeaftersend();
@@ -30154,8 +30174,8 @@ function buildConfirmModal({ title, bodyHTML }) {
       <div class="admin-confirm-title">${title}</div>
       <div class="admin-confirm-body">${bodyHTML}</div>
       <div class="admin-confirm-actions">
-        <button class="admin-confirm-cancel">Cancel</button>
-        <button class="admin-confirm-ok" disabled>Confirm</button>
+        <button class="admin-confirm-cancel">${__th("Cancel")}</button>
+        <button class="admin-confirm-ok" disabled>${__th("Confirm")}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -30205,7 +30225,7 @@ async function showXpConfirmModal(cmd, namesDisplay) {
         pillWrap.className = "sprint-toggle-pill";
         pillWrap.innerHTML = `
           <span class="sprint-toggle-label">
-            Add to ongoing Sprint
+            ${__th("Add to ongoing Sprint")}
           </span>
           <span class="sprint-toggle-switch">
             <span class="sprint-toggle-knob"></span>
@@ -30269,7 +30289,7 @@ async function showTipConfirmModal(cmd, namesDisplay) {
 
     bodyEl.innerHTML = `
       <p>${sentence}</p>
-      <p>Your balance would remain <b>${remaining} ZEC</b>.</p>`;
+      <p>${__th("Your balance would remain")} <b>${remaining} ZEC</b>.</p>`;
 
     confirmBtn.disabled = parseFloat(remaining) < 0;
     confirmBtn.onclick = async () => {
@@ -30286,7 +30306,7 @@ async function showTipConfirmModal(cmd, namesDisplay) {
     };
   } catch (err) {
     console.error("Failed to fetch community balance", err);
-    bodyEl.innerHTML = `<p class="admin-confirm-error">Could not fetch community balance. Try again.</p>`;
+    bodyEl.innerHTML = `<p class="admin-confirm-error">${__th("Could not fetch community balance. Try again.")}</p>`;
   }
 }
 
@@ -31401,7 +31421,7 @@ async function CallforIphone() {
 
             // ❗ FORCE at LEAST flat waveform if empty
             if (recordedHeights.length === 0) {
-                alert("⚠️ No bars recorded, creating fallback bars.");
+                alert(__t("⚠️ No bars recorded, creating fallback bars."));
                 const fallbackBars = getMaxBars();
                 recordedHeights = new Array(fallbackBars).fill(4);
             }
@@ -31525,7 +31545,7 @@ async function ensureMicPermission() {
         if (perm.state === "granted") return true;
 
         if (perm.state === "denied") {
-            alert("Microphone access is blocked. Please allow this site to use your microphone in your browser settings.");
+            alert(__t("Microphone access is blocked. Please allow this site to use your microphone in your browser settings."));
             return false;
         }
 
@@ -31533,7 +31553,7 @@ async function ensureMicPermission() {
         return true;
 
     } catch (err) {
-        alert("Microphone error. Please go to your settings and allow this site to access your microphone.");
+        alert(__t("Microphone error. Please go to your settings and allow this site to access your microphone."));
         return false;
     }
 }
@@ -32225,8 +32245,8 @@ function openCropModal(file, url) {
         </div>
 
         <div class="crop-actions">
-          <button type="button" class="crop-cancel">Cancel</button>
-          <button type="button" class="crop-save">Save</button>
+          <button type="button" class="crop-cancel">${__th("Cancel")}</button>
+          <button type="button" class="crop-save">${__th("Save")}</button>
         </div>
       </div>
     `;
@@ -32501,7 +32521,7 @@ function addImagePreview(file) {
         content.src = currentUrl;
       } catch (err) {
         console.error("Image edit failed:", err);
-        alert("Could not load the image editor. Check your connection and try again.");
+        alert(__t("Could not load the image editor. Check your connection and try again."));
       } finally {
         editBtn.disabled = false;
         editBtn.innerHTML = EDIT_ICON;
@@ -33923,7 +33943,7 @@ window.addEventListener("scroll", () => closeVariantPopup(), true);
 
     var header = document.createElement("div");
     header.className = "emoji-section-header";
-    header.textContent = "Most Used";
+    header.textContent = __t("Most Used");
     section.appendChild(header);
 
     var list = document.createElement("div");
@@ -34699,7 +34719,7 @@ loadEmojiPicker();
 
     var header = document.createElement("div");
     header.className = "emoji-section-header";
-    header.textContent = "Most Used";
+    header.textContent = __t("Most Used");
     section.appendChild(header);
 
     var list = document.createElement("div");
@@ -37516,7 +37536,7 @@ function renderInviteFriend(data) {
 
   const about = document.createElement("p");
   about.className = "ci-about";
-  about.textContent = "You can use this link to invite anyone to this community.";
+  about.textContent = __t("You can use this link to invite anyone to this community.");
 
   const linkWrap = document.createElement("div");
   linkWrap.className = "ci-invite-link-wrap";
@@ -37531,7 +37551,7 @@ function renderInviteFriend(data) {
   const copyBtn = document.createElement("button");
   copyBtn.type = "button";
   copyBtn.className = "ci-copy-btn";
-  copyBtn.textContent = "Copy";
+  copyBtn.textContent = __t("Copy");
   copyBtn.addEventListener("click", () => copyInviteLink(data.invite_link, copyBtn));
 
   linkWrap.append(input, copyBtn);
@@ -37551,7 +37571,7 @@ async function fetchInviteInfo(slug) {
 window.loadInviteFriend = async function (slugArg) {
   const slug = CurrentActiveChat.communitySlug
   if (!slug) {
-    showToast("No active community");
+    showToast(__t("No active community"));
     return;
   }
 
@@ -37576,7 +37596,7 @@ window.loadInviteFriend = async function (slugArg) {
     if (reqId !== inviteReqId) return;
     if (!cached) {
       closeCommunityModal();
-      showToast("Failed to load invite link");
+      showToast(__t("Failed to load invite link"));
     }
   }
 };
@@ -37588,10 +37608,10 @@ function invalidateInvite(slug) {
 
 function copyInviteLink(link, btn) {
   const showCopied = () => {
-    showToast("Invite link copied", "success");
+    showToast(__t("Invite link copied"), "success");
     if (btn) {
       const original = btn.textContent;
-      btn.textContent = "Copied";
+      btn.textContent = __t("Copied");
       btn.disabled = true;
       setTimeout(() => {
         btn.textContent = original;
@@ -37613,7 +37633,7 @@ function copyInviteLink(link, btn) {
 
   navigator.clipboard.writeText(link)
     .then(showCopied)
-    .catch(() => showToast("Failed to copy link"));
+    .catch(() => showToast(__t("Failed to copy link")));
 }
 </script>
 
@@ -38015,7 +38035,7 @@ function typingLabel(names) {
   if (names.length === 1) return `${names[0]} is typing`;
   if (names.length === 2) return `${names[0]} and ${names[1]} are typing`;
   if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]} are typing`;
-  return "Several people are typing";
+  return __t("Several people are typing");
 }
 
 function ensureTypingEl() {
@@ -38071,7 +38091,7 @@ function renderTypingIndicator() {
         <span id="from-chip" class="from-chip" hidden></span>
 
         <div class="search-input-wrap">
-          <input id="search-message-input" type="text" autocomplete="off" placeholder="#general">
+          <input id="search-message-input" type="text" autocomplete="off" placeholder="{{ _('#general') }}">
           <!-- must stay directly AFTER the input (used by the + CSS selector) -->
           <span id="search-fake-placeholder" class="search-fake-placeholder" hidden aria-hidden="true"></span>
         </div>
@@ -38101,25 +38121,25 @@ function renderTypingIndicator() {
 </div>
 
 <div class="filter-dropdown" id="filter-dropdown">
-  <div class="filter-dropdown-title">Filter by</div>
-  <button type="button" class="filter-dropdown-btn" id="filter-username-btn">Username</button>
+  <div class="filter-dropdown-title">{{ _('Filter by') }}</div>
+  <button type="button" class="filter-dropdown-btn" id="filter-username-btn">{{ _('Username') }}</button>
 </div>
  
 <div class="filter-dropdown" id="channel-quiz-dropdown" style="min-width: 220px;">
-  <div class="filter-dropdown-title">Quiz tools</div>
+  <div class="filter-dropdown-title">{{ _('Quiz tools') }}</div>
 
   <div class="channel-quiz-dropdown-content">
 
     <button type="button" class="filter-dropdown-btn" id="channel-quiz-search">
-      Search
+      {{ _('Search') }}
     </button>
 
     <button type="button" class="filter-dropdown-btn" id="channel-schedule-quiz">
-      Schedule Quiz
+      {{ _('Schedule Quiz') }}
     </button>
 
     <button type="button" class="filter-dropdown-btn" id="channel-export">
-      Export
+      {{ _('Export') }}
     </button>
     
   </div>
@@ -38175,7 +38195,7 @@ function renderTypingIndicator() {
       }
       searchingEl = document.createElement("div");
       searchingEl.className = "header-searching";
-      searchingEl.innerHTML = '<span class="searching-row">Searching<span class="dots"><i></i><i></i><i></i></span></span>';
+      searchingEl.innerHTML = '<span class="searching-row">' + __th("Searching") + '<span class="dots"><i></i><i></i><i></i></span></span>';
       chatHeader.appendChild(searchingEl);
     }
 
@@ -38466,7 +38486,7 @@ function renderTypingIndicator() {
     fromChip.style.setProperty("--chip", fromUser.color || "#5865f2");
     const label = document.createElement("span");
     label.className = "from-chip-label";
-    label.textContent = "from:";
+    label.textContent = __t("from:");
     fromChip.replaceChildren(label, document.createTextNode(fromUser.username));
     fromChip.hidden = false;
   }
@@ -39031,7 +39051,7 @@ function openQuizReport() {
   overlay.className = "qz-overlay";
   overlay.innerHTML = `
     <div class="qz-modal">
-      <div class="qz-head"><h3>Quiz report links</h3><button class="qz-x" type="button" data-qr="close">✕</button></div>
+      <div class="qz-head"><h3>${__th("Quiz report links")}</h3><button class="qz-x" type="button" data-qr="close">✕</button></div>
       <div class="qz-body" id="qr-body"></div>
       <div class="qz-foot" id="qr-foot"></div>
     </div>`;
@@ -39060,8 +39080,8 @@ function qrRender() {
         <div class="export-copy"><button class="qz-btn ghost" type="button" data-qr="copy" data-i="${i}">Copy</button></div>
       </div>`).join("");
     foot.innerHTML = `
-      <button class="qz-btn ghost" type="button" data-qr="back">Back</button>
-      <button class="qz-btn" type="button" data-qr="copy-all">Copy all</button>`;
+      <button class="qz-btn ghost" type="button" data-qr="back">${__th("Back")}</button>
+      <button class="qz-btn" type="button" data-qr="copy-all">${__th("Copy all")}</button>`;
     return;
   }
 
@@ -39076,10 +39096,10 @@ function qrRender() {
   body.innerHTML = `
     ${field("start", "Start date")}
     ${field("end", "End date")}
-    <div class="qz-hint">The end date must be at least 1 week after the start date.</div>
+    <div class="qz-hint">${__th("The end date must be at least 1 week after the start date.")}</div>
     <div class="qz-err">${escapeHTML(QR.error)}</div>`;
   foot.innerHTML = `
-    <button class="qz-btn ghost" type="button" data-qr="close">Cancel</button>
+    <button class="qz-btn ghost" type="button" data-qr="close">${__th("Cancel")}</button>
     <button class="qz-btn" type="button" data-qr="create" ${QR.busy ? "disabled" : ""}>${QR.busy ? IsloadingInit : "Get links"}</button>`;
 }
 
@@ -39373,10 +39393,10 @@ function syncQuizAdminCard() {
     wrap.innerHTML = `
       <div class="qz-sched-card">
         <div>
-          <h3>Schedule a quiz</h3>
-          <p>Choose how many questions, set the start time, and add your questions. The quiz starts by itself and every member is notified 10 minutes before.</p>
+          <h3>${__th("Schedule a quiz")}</h3>
+          <p>${__th("Choose how many questions, set the start time, and add your questions. The quiz starts by itself and every member is notified 10 minutes before.")}</p>
         </div>
-        <button class="qz-btn" type="button">Schedule quiz</button>
+        <button class="qz-btn" type="button">${__th("Schedule quiz")}</button>
       </div>
     `;
   } else {
@@ -39389,7 +39409,7 @@ function syncQuizAdminCard() {
     wrap.innerHTML = `
       <div class="qz-sched-card">
         <div>
-          <h3>Quiz scheduled</h3>
+          <h3>${__th("Quiz scheduled")}</h3>
           <p>Starts ${when} · ${n} question${n === 1 ? "" : "s"}.${
             locked ? " Members are being notified, so it can no longer be edited." : ""
           }</p>
@@ -39517,7 +39537,7 @@ function qzSyncDateBtn() {
     });
     txt.style.opacity = "";
   } else {
-    txt.textContent = "Pick date and time";
+    txt.textContent = __t("Pick date and time");
     txt.style.opacity = ".5";
   }
 }
@@ -39824,7 +39844,7 @@ function renderQuizStep() {
   const editing = !!QZ.editingUuid;
 
   if (QZ.step === 1) {
-    title.textContent = editing ? "Edit quiz" : "Schedule quiz";
+    title.textContent = editing ? __t("Edit quiz") : __t("Schedule quiz");
     body.innerHTML = `
       ${editing ? "" : `
       <div>
@@ -39836,7 +39856,7 @@ function renderQuizStep() {
         </div>
       </div>`}
       <div>
-        <span class="qz-label">Start date and time</span>
+        <span class="qz-label">${__th("Start date and time")}</span>
         <div class="qz-field">
           <button class="qz-input qz-date-btn" type="button" id="qz-date-btn" data-qz="date">
             <span id="qz-date-text"></span>
@@ -39856,26 +39876,26 @@ function renderQuizStep() {
             </svg>
           </button>
         </div>
-        <div class="qz-hint">The quiz starts automatically at this time. Members are notified 10 minutes before.</div>
+        <div class="qz-hint">${__th("The quiz starts automatically at this time. Members are notified 10 minutes before.")}</div>
       </div>
       <div class="qz-err" id="qz-err">${escapeHTML(QZ.error)}</div>
     `;
     foot.innerHTML = `
-      <button class="qz-btn ghost" type="button" data-qz="close">Cancel</button>
-      <button class="qz-btn" type="button" data-qz="next">Next</button>
+      <button class="qz-btn ghost" type="button" data-qz="close">${__th("Cancel")}</button>
+      <button class="qz-btn" type="button" data-qz="next">${__th("Next")}</button>
     `;
     qzSyncDateBtn();
     return;
   }
 
-  title.textContent = editing ? "Edit questions" : "Add questions";
+  title.textContent = editing ? __t("Edit questions") : __t("Add questions");
   body.innerHTML = `
     <div>
-      <span class="qz-label">Paste more questions</span>
+      <span class="qz-label">${__th("Paste more questions")}</span>
       <div class="qz-field">
         <textarea class="qz-area" id="qz-paste" placeholder="Who was the first President of the United States?&#10;A. Thomas Jefferson&#10;B. George Washington&#10;C. John Adams&#10;D. Abraham Lincoln"></textarea>
       </div>
-      <div class="qz-hint">Paste with options A to D (no answer needed). We read it and show a preview, then you only pick the correct answer.</div>
+      <div class="qz-hint">${__th("Paste with options A to D (no answer needed). We read it and show a preview, then you only pick the correct answer.")}</div>
       <div class="qz-note" id="qz-note">${escapeHTML(QZ.note)}</div>
     </div>
     <div class="qz-count" id="qz-count"></div>
@@ -39884,12 +39904,12 @@ function renderQuizStep() {
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M13 3C13 2.44772 12.5523 2 12 2C11.4477 2 11 2.44772 11 3V11H3C2.44772 11 2 11.4477 2 12C2 12.5523 2.44772 13 3 13H11V21C11 21.5523 11.4477 22 12 22C12.5523 22 13 21.5523 13 21V13H21C21.5523 13 22 12.5523 22 12C22 11.4477 21.5523 11 21 11H13V3Z" fill="currentColor"/>
       </svg>
-      Type a question
+      ${__th("Type a question")}
     </button></div>
     <div class="qz-err" id="qz-err">${escapeHTML(QZ.error)}</div>
   `;
   foot.innerHTML = `
-    <button class="qz-btn ghost" type="button" data-qz="back">Back</button>
+    <button class="qz-btn ghost" type="button" data-qz="back">${__th("Back")}</button>
     <button class="qz-btn" type="button" data-qz="submit" ${QZ.busy ? "disabled" : ""}>${
       QZ.busy ? IsloadingInit : (editing ? "Save changes" : "Schedule quiz")
     }</button>
@@ -40485,7 +40505,7 @@ async function logoutUser(url) {
     <div class="reaction-filter">🤣</div>
   </div>
 
-  <div class="reaction-name"> <span id="init-main-reaction">🤓</span>:thumbsup</div>
+  <div class="reaction-name"> <span id="init-main-reaction">🤓</span>{{ _(':thumbsup') }}</div>
 
 
 
@@ -40527,7 +40547,7 @@ function renderReactedUsers(users) {
   list.innerHTML = "";
 
   if (!users || !users.length) {
-    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
+    list.innerHTML = `<div style="padding:12px;color:#777;">${__th("No reactions")}</div>`;
     return;
   }
 
@@ -41152,7 +41172,7 @@ function closeReactionModal() {
 <div class="reaction-view-modal" id="reactionViewModal" >
 
   <div class="reaction-view-header">
-    <div class="reaction-view-title">Show all reactions</div>
+    <div class="reaction-view-title">{{ _('Show all reactions') }}</div>
   </div>
 
   <div class="reaction-view-list" id="reactionViewList"></div>
@@ -41172,7 +41192,7 @@ function closeReactionModal() {
 
 
   <div class="desktop-content">
-    <div class="desktop-reaction-title"> <span id="init-main-reaction"></span>:thumbsup</div>
+    <div class="desktop-reaction-title"> <span id="init-main-reaction"></span>{{ _(':thumbsup') }}</div>
 
    <div class="desktop-divider"></div>
 
@@ -41226,7 +41246,7 @@ function renderReactedUsers(users) {
   list.innerHTML = "";
 
   if (!users || !users.length) {
-    list.innerHTML = `<div style="padding:12px;color:#777;">No reactions</div>`;
+    list.innerHTML = `<div style="padding:12px;color:#777;">${__th("No reactions")}</div>`;
     return;
   }
 
@@ -41286,7 +41306,7 @@ function renderReactionViewUsers(users) {
   list.innerHTML = "";
 
   if (!users || !users.length) {
-    list.innerHTML = `<div class="reaction-view-empty" style="padding:12px;color:#777;">No reactions</div>`;
+    list.innerHTML = `<div class="reaction-view-empty" style="padding:12px;color:#777;">${__th("No reactions")}</div>`;
     return;
   }
 

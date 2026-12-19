@@ -5,8 +5,8 @@ function updatePQuestPreview(subquest) {
 
     if (!titleEl || !descEl || !detailsEl) return;
 
-    titleEl.textContent = subquest.name || "Your title here";
-    descEl.textContent  = subquest.description || "Your description here";
+    titleEl.textContent = subquest.name || __t("Your title here");
+    descEl.textContent  = subquest.description || __t("Your description here");
 
     let detailsHTML = "";
 

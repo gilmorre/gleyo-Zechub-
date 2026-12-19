@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-  <title>Community Setup – Step 1</title>
+  <title>{{ _('Community Setup – Step 1') }}</title>
 
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -286,14 +286,14 @@
 
   <div class="container">
     <h2>Hello, {{ user.username }}</h2>
-    <div class="sub-text">Start building your community — we'll guide you.</div>
-    <div class="sub-text">You can always update this later in Settings.</div>
+    <div class="sub-text">{{ _('Start building your community — we\'ll guide you.') }}</div>
+    <div class="sub-text">{{ _('You can always update this later in Settings.') }}</div>
 
     <form class="setup-form" id="setupForm" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <fieldset class="glass-field" id="websiteFieldset">
-        <legend id="websiteLegend">Website</legend>
+        <legend id="websiteLegend">{{ _('Website') }}</legend>
         <input
           id="website"
           type="url"
@@ -302,21 +302,21 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          placeholder="https://yourcommunity.xyz"
+          placeholder="{{ _('https://yourcommunity.xyz') }}"
         >
       </fieldset>
 
       <div id="urlError" class="error-message"></div>
 
       <div class="hint">
-        Grow your community faster by linking your website.
+        {{ _('Grow your community faster by linking your website.') }}
       </div>
 
       <div class="button-row">
-        <a href="{{ url_for('dashboard') }}" class="btn btn-outline" onclick="event.preventDefault(); navigateTo(this.href);">Cancel</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline" onclick="event.preventDefault(); navigateTo(this.href);">{{ _('Cancel') }}</a>
 
         <button id="nextBtn" type="submit" class="btn btn-primary">
-          Next
+          {{ _('Next') }}
         </button>
       </div>
     </form>

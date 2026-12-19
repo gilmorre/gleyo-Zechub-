@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Community Deletion Scheduled</title>
+  <title>{{ _('Community Deletion Scheduled') }}</title>
   <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 
   <style>
@@ -218,17 +218,17 @@
 
 <div class="card">
     <div class="danger-badge">
-    ⚠️ Scheduled for deletion
+    {{ _('⚠️ Scheduled for deletion') }}
     </div>
 
-    <h1>Community Deletion Scheduled</h1>
+    <h1>{{ _('Community Deletion Scheduled') }}</h1>
 
     <div class="community-name">
     {{ community.name }}
     </div>
 
     <p class="muted">
-    This community is marked for permanent deletion.
+    {{ _('This community is marked for permanent deletion.') }}
     </p>
 
     <div class="countdown" id="countdown">
@@ -236,7 +236,7 @@
         <span class="num">
         <span class="digit" id="d-tens">0</span>
         <span class="digit" id="d-units">0</span>
-        </span><span class="label">d</span>
+        </span><span class="label">{{ _('d') }}</span>
     </span>
 
     <span class="sep">:</span>
@@ -245,7 +245,7 @@
         <span class="num">
         <span class="digit" id="h-tens">0</span>
         <span class="digit" id="h-units">0</span>
-        </span><span class="label">h</span>
+        </span><span class="label">{{ _('h') }}</span>
     </span>
 
     <span class="sep">:</span>
@@ -254,7 +254,7 @@
         <span class="num">
         <span class="digit" id="m-tens">0</span>
         <span class="digit" id="m-units">0</span>
-        </span><span class="label">m</span>
+        </span><span class="label">{{ _('m') }}</span>
     </span>
 
     <span class="sep">:</span>
@@ -263,22 +263,22 @@
         <span class="num">
         <span class="digit" id="s-tens">0</span>
         <span class="digit" id="s-units">0</span>
-        </span><span class="label">s</span>
+        </span><span class="label">{{ _('s') }}</span>
     </span>
     </div>
 
 
     <p class="muted">
-    This countdown is shown in your local timezone.
+    {{ _('This countdown is shown in your local timezone.') }}
     </p>
 
     <div class="actions">
     <button class="btn btn-danger" onclick="openUndoCommunityDeleteModal(event)">
-        Undo Deletion
+        {{ _('Undo Deletion') }}
     </button>
 
      <a href="/" class="btn" style="align-items: center; display: flex; justify-content: center;">
-        Go Back
+        {{ _('Go Back') }}
      </a>
     </div>
 </div>

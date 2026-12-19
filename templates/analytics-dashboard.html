@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analytics Dashboard</title>
+<title>{{ _('Analytics Dashboard') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -319,21 +319,21 @@
   <div class="ai-banner" id="aiBanner">
     <div class="ai-banner-icon">🧠</div>
     <div class="ai-banner-body">
-      <div class="ai-banner-title">AI Insight</div>
+      <div class="ai-banner-title">{{ _('AI Insight') }}</div>
       <div class="ai-banner-desc">
-        User activity increased <b>18% this week</b>. Most growth came from quest completions and new signups between 6pm — 9pm.
+        {{ _('User activity increased') }} <b>{{ _('18% this week') }}</b>{{ _('. Most growth came from quest completions and new signups between 6pm — 9pm.') }}
       </div>
     </div>
-    <button class="ai-btn">Ask AI: Why are users growing?</button>
+    <button class="ai-btn">{{ _('Ask AI: Why are users growing?') }}</button>
     <div class="banner-close" id="closeBanner">×</div>
   </div>
 
   <!-- TABS -->
   <nav class="topnav">
-    <button class="tab active" data-tab="users">Users</button>
-    <button class="tab" data-tab="quests">Quests</button>
-    <button class="tab" data-tab="chats">Community Chats</button>
-    <button class="tab" data-tab="ai">AI Mode</button>
+    <button class="tab active" data-tab="users">{{ _('Users') }}</button>
+    <button class="tab" data-tab="quests">{{ _('Quests') }}</button>
+    <button class="tab" data-tab="chats">{{ _('Community Chats') }}</button>
+    <button class="tab" data-tab="ai">{{ _('AI Mode') }}</button>
   </nav>
 
   <!-- USERS PANEL -->
@@ -341,40 +341,40 @@
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-title">Total Users</div>
+        <div class="kpi-title">{{ _('Total Users') }}</div>
         <div class="kpi-value">12,450</div>
         <div class="kpi-trend up">↑ 8.2%</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Active Users</div>
+        <div class="kpi-title">{{ _('Active Users') }}</div>
         <div class="kpi-value">3,842</div>
         <div class="kpi-trend up">↑ 3.1%</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">New Users</div>
+        <div class="kpi-title">{{ _('New Users') }}</div>
         <div class="kpi-value">1,245</div>
         <div class="kpi-trend up">↑ 12%</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Retention</div>
+        <div class="kpi-title">{{ _('Retention') }}</div>
         <div class="kpi-value">68%</div>
         <div class="kpi-trend down">↓ 1.4%</div>
       </div>
     </div>
 
     <div class="card" style="margin-bottom:14px">
-      <div class="card-label">User Growth</div>
-      <div class="chart-ph">Growth chart goes here</div>
+      <div class="card-label">{{ _('User Growth') }}</div>
+      <div class="chart-ph">{{ _('Growth chart goes here') }}</div>
     </div>
 
     <div class="two-col">
       <div class="card">
-        <div class="card-label">Activity</div>
-        <div class="chart-ph">Activity chart goes here</div>
+        <div class="card-label">{{ _('Activity') }}</div>
+        <div class="chart-ph">{{ _('Activity chart goes here') }}</div>
       </div>
       <div class="card">
-        <div class="card-label">User Segments</div>
-        <div class="chart-ph">Segments chart goes here</div>
+        <div class="card-label">{{ _('User Segments') }}</div>
+        <div class="chart-ph">{{ _('Segments chart goes here') }}</div>
       </div>
 
 
@@ -385,39 +385,39 @@
     <div class="two-col">
       <div class="insight-card">
         <span class="insight-icon">🚀</span>
-        <div class="insight-title">Growth Opportunity</div>
-        <div class="insight-text">Users who complete 2 quests within 24h are 3× more likely to stay. Consider adding onboarding incentives.</div>
+        <div class="insight-title">{{ _('Growth Opportunity') }}</div>
+        <div class="insight-text">{{ _('Users who complete 2 quests within 24h are 3× more likely to stay. Consider adding onboarding incentives.') }}</div>
       </div>
       <div class="insight-card">
         <span class="insight-icon">⚠️</span>
-        <div class="insight-title">Risk Alert</div>
-        <div class="insight-text">Retention dropped slightly for new users from mobile devices. Possible onboarding friction detected.</div>
+        <div class="insight-title">{{ _('Risk Alert') }}</div>
+        <div class="insight-text">{{ _('Retention dropped slightly for new users from mobile devices. Possible onboarding friction detected.') }}</div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-label">Recent Users</div>
+      <div class="card-label">{{ _('Recent Users') }}</div>
       <table class="analytics-table">
         <thead>
           <tr>
-            <th>User</th>
-            <th>Joined</th>
-            <th>Quests</th>
-            <th>Status</th>
+            <th>{{ _('User') }}</th>
+            <th>{{ _('Joined') }}</th>
+            <th>{{ _('Quests') }}</th>
+            <th>{{ _('Status') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>JohnDoe</td>
-            <td>Today</td>
+            <td>{{ _('JohnDoe') }}</td>
+            <td>{{ _('Today') }}</td>
             <td>12</td>
-            <td><span class="badge active">Active</span></td>
+            <td><span class="badge active">{{ _('Active') }}</span></td>
           </tr>
           <tr>
-            <td>Alice</td>
-            <td>Yesterday</td>
+            <td>{{ _('Alice') }}</td>
+            <td>{{ _('Yesterday') }}</td>
             <td>4</td>
-            <td><span class="badge idle">Idle</span></td>
+            <td><span class="badge idle">{{ _('Idle') }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -429,8 +429,8 @@
   <div class="panel" id="panel-quests">
     <div class="placeholder-panel">
       <div class="big-icon">⚔️</div>
-      <p>Quests Analytics</p>
-      <span>Coming soon</span>
+      <p>{{ _('Quests Analytics') }}</p>
+      <span>{{ _('Coming soon') }}</span>
     </div>
   </div>
 
@@ -438,8 +438,8 @@
   <div class="panel" id="panel-chats">
     <div class="placeholder-panel">
       <div class="big-icon">💬</div>
-      <p>Community Chats</p>
-      <span>Coming soon</span>
+      <p>{{ _('Community Chats') }}</p>
+      <span>{{ _('Coming soon') }}</span>
     </div>
   </div>
 
@@ -447,8 +447,8 @@
   <div class="panel" id="panel-ai">
     <div class="placeholder-panel">
       <div class="big-icon">🤖</div>
-      <p>AI Mode Analytics</p>
-      <span>Coming soon</span>
+      <p>{{ _('AI Mode Analytics') }}</p>
+      <span>{{ _('Coming soon') }}</span>
     </div>
   </div>
 

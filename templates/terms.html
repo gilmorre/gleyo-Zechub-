@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Terms of Service</title>
+<title>{{ _('Terms of Service') }}</title>
 <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -128,18 +128,18 @@ a:hover {
 </head>
 <body>
 <div class="container">
-  <h1>Terms of Service</h1>
-  <p>By accessing or using Gleyo, you agree to the following terms:</p>
+  <h1>{{ _('Terms of Service') }}</h1>
+  <p>{{ _('By accessing or using Gleyo, you agree to the following terms:') }}</p>
   <ul class="ul-list">
-      <li>You will not use the platform for spam, scams, harassment, abuse, or illegal activity.</li>
-      <li>You are responsible for any content you post, including messages in chat and community areas.</li>
-      <li>All XP, rewards, and achievements must be earned through valid and completed tasks. Fraudulent activity may result in account suspension.</li>
-      <li>Community admins are responsible for the channels and categories they delete. Deleting a channel or category hides it from everyone right away.</li>
-      <li>Deleted channels and categories, with their messages, are kept for 30 days. If one was deleted by mistake, the community owner or an admin can contact support at <a href="mailto:gilmore@gleyo.app">gilmore@gleyo.app</a> within that time and we will restore it.</li>
-      <li>After 30 days, deleted channels and categories are permanently removed and cannot be recovered.</li>
-      <li>We reserve the right to suspend, restrict, or permanently ban accounts that violate these rules.</li>
-      <li>We may modify, update, or discontinue parts of the platform at any time without prior notice.</li>
-      <li>Gleyo is provided “as is” without warranties of uninterrupted or error-free service.</li>
+      <li>{{ _('You will not use the platform for spam, scams, harassment, abuse, or illegal activity.') }}</li>
+      <li>{{ _('You are responsible for any content you post, including messages in chat and community areas.') }}</li>
+      <li>{{ _('All XP, rewards, and achievements must be earned through valid and completed tasks. Fraudulent activity may result in account suspension.') }}</li>
+      <li>{{ _('Community admins are responsible for the channels and categories they delete. Deleting a channel or category hides it from everyone right away.') }}</li>
+      <li>{{ _('Deleted channels and categories, with their messages, are kept for 30 days. If one was deleted by mistake, the community owner or an admin can contact support at') }} <a href="mailto:gilmore@gleyo.app">{{ _('gilmore@gleyo.app') }}</a> {{ _('within that time and we will restore it.') }}</li>
+      <li>{{ _('After 30 days, deleted channels and categories are permanently removed and cannot be recovered.') }}</li>
+      <li>{{ _('We reserve the right to suspend, restrict, or permanently ban accounts that violate these rules.') }}</li>
+      <li>{{ _('We may modify, update, or discontinue parts of the platform at any time without prior notice.') }}</li>
+      <li>{{ _('Gleyo is provided “as is” without warranties of uninterrupted or error-free service.') }}</li>
   </ul>
 </div>
 <script src="{{ url_for('static', filename='js/socket.io.js') }}" defer></script>

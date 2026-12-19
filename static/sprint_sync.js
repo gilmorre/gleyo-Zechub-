@@ -17,10 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const diff = startDate - now;
 
     if (diff <= 0) {
-      countdownTimer.innerHTML = `<div class="countdown-digit"><span class="num">00</span><span class="unit">DAYS</span></div>
-      <div class="countdown-digit"><span class="num">00</span><span class="unit">HRS</span></div>
-      <div class="countdown-digit"><span class="num">00</span><span class="unit">MIN</span></div>
-      <div class="countdown-digit"><span class="num">00</span><span class="unit">SEC</span></div>`;
+      countdownTimer.innerHTML = `<div class="countdown-digit"><span class="num">00</span><span class="unit">${__th("DAYS")}</span></div>
+      <div class="countdown-digit"><span class="num">00</span><span class="unit">${__th("HRS")}</span></div>
+      <div class="countdown-digit"><span class="num">00</span><span class="unit">${__th("MIN")}</span></div>
+      <div class="countdown-digit"><span class="num">00</span><span class="unit">${__th("SEC")}</span></div>`;
       return;
     }
 
@@ -30,17 +30,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const seconds = Math.floor((diff / 1000) % 60);
 
     countdownTimer.innerHTML = `
-      <div class="countdown-digit"><span class="num">${String(days).padStart(2, '0')}</span><span class="unit">DAYS</span></div>
-      <div class="countdown-digit"><span class="num">${String(hours).padStart(2, '0')}</span><span class="unit">HRS</span></div>
-      <div class="countdown-digit"><span class="num">${String(minutes).padStart(2, '0')}</span><span class="unit">MIN</span></div>
-      <div class="countdown-digit"><span class="num">${String(seconds).padStart(2, '0')}</span><span class="unit">SEC</span></div>
+      <div class="countdown-digit"><span class="num">${String(days).padStart(2, '0')}</span><span class="unit">${__th("DAYS")}</span></div>
+      <div class="countdown-digit"><span class="num">${String(hours).padStart(2, '0')}</span><span class="unit">${__th("HRS")}</span></div>
+      <div class="countdown-digit"><span class="num">${String(minutes).padStart(2, '0')}</span><span class="unit">${__th("MIN")}</span></div>
+      <div class="countdown-digit"><span class="num">${String(seconds).padStart(2, '0')}</span><span class="unit">${__th("SEC")}</span></div>
     `;
   }
 
   function syncFields() {
-    previewTitle.textContent = titleInput.value || "Sprint name";
-    previewReward.textContent = rewardInput.value || "Top 3 get $USDT + Gleyo XP";
-    previewDescription.textContent = descInput.value || "Complete daily quests and rise up the leaderboard.";
+    previewTitle.textContent = titleInput.value || __t("Sprint name");
+    previewReward.textContent = rewardInput.value || __t("Top 3 get $USDT + Gleyo XP");
+    previewDescription.textContent = descInput.value || __t("Complete daily quests and rise up the leaderboard.");
 
     if (startDateInput.value && endDateInput.value) {
       const start = new Date(startDateInput.value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });

@@ -105,7 +105,7 @@ function closeModal(id) {
     earlyForm.reset();
     document.getElementById("earlyFeedback").innerText = "";
 
-    selectedText.textContent = "Community Size";
+    selectedText.textContent = __t("Community Size");
     selectedText.classList.remove("active");
     hiddenInput.value = "";
     customSelect.classList.remove("active");
@@ -150,7 +150,7 @@ async function submitForm(form, btn, url, modalId) {
   } catch {
     btn.innerHTML = originalContent;
     btn.disabled = false;
-    showError("Something went wrong.");
+    showError(__t("Something went wrong."));
   }
 }
 

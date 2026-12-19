@@ -83,7 +83,7 @@
 
     saveBtn.disabled = true;
     saveBtn.dataset.saving = '1';
-    saveBtn.textContent = 'Saving...';
+    saveBtn.textContent = __t("Saving...");
     skSetMsg('');
 
     try {
@@ -103,7 +103,7 @@
       const data = await res.json();
 
       if (res.ok && data.ok) {
-        saveBtn.textContent = 'Saved';
+        saveBtn.textContent = __t("Saved");
         skSetMsg('Saved. Thank you!', 'success');
         if (skipBtn) skipBtn.disabled = true;
         setTimeout(skGoNext, SK_GO_NEXT_DELAY);
@@ -117,7 +117,7 @@
     }
 
     delete saveBtn.dataset.saving;
-    saveBtn.textContent = 'Save';
+    saveBtn.textContent = __t("Save");
     skRefresh();
   }
 

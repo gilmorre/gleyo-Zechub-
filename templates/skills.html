@@ -188,7 +188,7 @@
      data-save-url="{{ url_for('skills.skills_page') }}"
      data-next="{{ next_url or '' }}">
 
-  <h1 class="sk-title">What do you do?</h1>
+  <h1 class="sk-title">{{ _('What do you do?') }}</h1>
   <p class="skl-sub">Pick up to {{ max_skills }} skills. We use them to match you with the right communities and campaigns.</p>
 
   <div class="sk-chips" id="skChips">
@@ -202,12 +202,26 @@
   <label class="sk-notify">
     <input type="checkbox" id="skNotify" {% if notify %}checked{% endif %}>
     <span>
-      <span class="sk-notify-title">Email me about campaigns that match my skills</span>
-      <span class="sk-notify-desc">Optional. Only when a new campaign matches your skills, not every time. Communities never see your email address, and you can turn this off anytime.</span>
+      <span class="sk-notify-title">{{ _('Email me about campaigns that match my skills') }}</span>
+      <span class="sk-notify-desc">{{ _('Optional. Only when a new campaign matches your skills, not every time. Communities never see your email address, and you can turn this off anytime.') }}</span>
     </span>
   </label>
 
-  <button type="button" class="sk-save" id="skSaveBtn" disabled>Save</button>
-  <button type="button" class="sk-skip" id="skSkipBtn">Skip for now</button>
+  <button type="button" class="sk-save" id="skSaveBtn" disabled>{{ _('Save') }}</button>
+  <button type="button" class="sk-skip" id="skSkipBtn">{{ _('Skip for now') }}</button>
   <div class="sk-msg" id="skMsg" role="status" aria-live="polite"></div>
 </div>
+
+
+<script type="application/json" id="skills-i18n">
+{{ {
+  "Saving...": _("Saving..."),
+  "Save": _("Save"),
+  "Skills saved": _("Skills saved"),
+  "Saved.": _("Saved."),
+  "Saved. Thank you!": _("Saved. Thank you!"),
+  "You can pick up to {max} skills.": _("You can pick up to {max} skills."),
+  "Could not save. Please try again.": _("Could not save. Please try again."),
+  "Something went wrong. Please try again.": _("Something went wrong. Please try again.")
+} | tojson }}
+</script>

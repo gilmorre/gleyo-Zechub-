@@ -18,7 +18,7 @@ from backend.chat.quiz_models import Quiz, QuizQuestion, QuizAnswer, utcnow, as_
 
 LETTERS = "ABCD"
 REMINDER_MINUTES = 10
-RESULT_PAUSE_SECONDS = 5   
+RESULT_PAUSE_SECONDS = 5
 SITE_URL = "https://gleyo.app"
 
 
@@ -46,9 +46,21 @@ def _chat_url(community, channel):
     return f"/chat/{community.slug}/{channel.uuid}"
 
 
-def _emit_message(community, channel, msg, bot):
+def _reply_preview(parent, bot, text):
+    """Same fields the frontend reads in buildReplyFallback()."""
+    return {
+        "uuid": parent.uuid,
+        "username": bot.username,
+        "avatar": bot.profile_pic,
+        "user_color": "#5865f2",
+        "content": text,
+        "is_deleted": False,
+    }
+
+
+def _emit_message(community, channel, msg, bot, reply_to=None, preview_text=None):
     t0 = _t()
-    socketio.emit("community_notification", {
+    payload = {
         "uuid": msg.uuid,
         "type": "community_publish",
         "channel_uuid": channel.uuid,
@@ -65,9 +77,17 @@ def _emit_message(community, channel, msg, bot):
         "reactions": [],
         "files": [],
         "audio": None,
-    }, room=f"community_{community.id}")
+        "reply_to": reply_to.uuid if reply_to else None,
+        "reply_preview": (
+            _reply_preview(reply_to, bot, preview_text or "") if reply_to else None
+        ),
+        "is_mention": False,
+    }
+    socketio.emit("community_notification", payload, room=f"community_{community.id}")
     _dbg(f"SOCKET EMIT community_notification room=community_{community.id} "
-         f"msg={msg.uuid} content='{msg.content[:30]}' took={_ms(t0)}")
+         f"msg={msg.uuid} reply_to={payload['reply_to']} "
+         f"content='{msg.content[:30]}' took={_ms(t0)}")
+
 
 def _bump_badges(community, channel):
     member_ids = db.session.query(CommunityUserRole.user_id).filter(
@@ -86,15 +106,21 @@ def _bump_badges(community, channel):
             room=f"user_{uid}",
         )
     _dbg(f"BADGE increment channel={channel.id} users={len(readers)}")
-    
-def _bot_post(community, channel, content):
+
+
+def _bot_post(community, channel, content, reply_to=None, preview_text=None):
     t0 = _t()
     bot = get_bot_user()
-    msg = CommunityMessage(channel_id=channel.id, user_id=bot.id, content=content)
+    msg = CommunityMessage(
+        channel_id=channel.id,
+        user_id=bot.id,
+        content=content,
+        reply_to_id=reply_to.id if reply_to else None,   # survives a refresh
+    )
     db.session.add(msg)
     db.session.commit()
     _dbg(f"DB SAVED bot message msg={msg.uuid} content='{content[:30]}' took={_ms(t0)}")
-    _emit_message(community, channel, msg, bot)
+    _emit_message(community, channel, msg, bot, reply_to, preview_text)
     _bump_badges(community, channel)
     _dbg(f"BOT POST total (save + emit) = {_ms(t0)}")
     return msg
@@ -290,11 +316,11 @@ def quiz_next(quiz_id, position):
         else:
             _dbg(f"NEXT FIRED quiz={quiz_id} pos={position}")
 
-        if position > len(quiz.questions):        
+        if position > len(quiz.questions):
             quiz.status = "finished"
             db.session.commit()
             _set_card_status(quiz, community, channel, "finished")
-            _send_quiz_summary(quiz, community, channel) 
+            _send_quiz_summary(quiz, community, channel)
             _dbg(f"QUIZ FINISHED quiz={quiz_id} total step = {_ms(t_all)}")
             return
 
@@ -333,12 +359,17 @@ def _post_question(quiz, community, channel, position):
         "pos": position,
         "total": len(quiz.questions),
         "text": q.text,
-        "options": [o for o in q.options],      
+        "options": [o for o in q.options],
         "posted_ms": int(as_utc(posted).timestamp() * 1000),
         "read_s": quiz_read_seconds(quiz),
         "total_s": quiz.question_seconds,
     }
-    _bot_post(community, channel, "quizq|" + json.dumps(payload))
+    msg = _bot_post(community, channel, "quizq|" + json.dumps(payload))
+
+    # remember the question's chat message so the result can reply to it
+    q.message_uuid = msg.uuid
+    db.session.commit()
+
     _dbg(f"QUESTION {position}/{len(quiz.questions)} live: posted_at -> emitted gap = "
          f"{(utcnow() - as_utc(posted)).total_seconds() * 1000:.0f}ms")
 
@@ -367,4 +398,12 @@ def _post_results(quiz, community, channel, position):
     else:
         lines.append("Nobody answered this one")
 
-    _bot_post(community, channel, "\n".join(lines))
+    # the question message this result answers (None for old questions)
+    parent = (CommunityMessage.query.filter_by(uuid=q.message_uuid).first()
+              if q.message_uuid else None)
+
+    _bot_post(
+        community, channel, "\n".join(lines),
+        reply_to=parent,
+        preview_text=f"Question {position}: {q.text}",
+    )

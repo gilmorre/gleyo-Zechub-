@@ -1,5 +1,28 @@
 (function () {
 
+let I18N_CACHE = null;
+
+function i18nDict() {
+  if (I18N_CACHE) return I18N_CACHE;
+  const el = document.getElementById("reviews-i18n");
+  if (!el) return {};
+  try { I18N_CACHE = JSON.parse(el.textContent); } catch (e) { I18N_CACHE = {}; }
+  return I18N_CACHE;
+}
+
+function __t(str) {
+  const d = i18nDict();
+  return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function __th(str) { return escapeHtml(__t(str)); }
+
 let spinnerUid = 0;
 const GETTING_STARTED_ID = -1;
 let STATIC_REVIEW = null;
@@ -362,7 +385,7 @@ const activitySVGs = {
     const task = document.querySelector(".review-task");
     if (!task) return;
     task.removeAttribute("aria-busy");
-    task.innerHTML = `<div class="rsk-error">Couldn't load this review.<button type="button">Retry</button></div>`;
+    task.innerHTML = `<div class="rsk-error">${__th("Couldn't load this review.")}<button type="button">${__th("Retry")}</button></div>`;
     task.querySelector("button").addEventListener("click", retry);
   }
 
@@ -630,7 +653,7 @@ async function runBulkAction(status) {
     const result = await res.json();
 
     if (!result.success) {
-      showToast(result.error || "Bulk operation failed");
+      showToast(result.error || __t("Bulk operation failed"));
       return;
     }
     let delta = 0;
@@ -689,7 +712,7 @@ async function runBulkAction(status) {
   } catch (err) {
 
     console.error(err);
-    showError("Network error");
+    showError(__t("Network error"));
 
   } finally {
 
@@ -756,7 +779,7 @@ async function initReviewinit() {
               if (!data || data.length === 0) {
                   reviewListEl.innerHTML = `
                       <div style="padding:20px; opacity:0.6;" class="activity-empty">
-                          No reviews yet.
+                          ${__th("No reviews yet.")}
                       </div>`;
                   return;
               }
@@ -802,7 +825,7 @@ async function initReviewinit() {
                               <div class="review-title">
                                   ${item.username}
                                   <span style="color:var(--txt-dim); font-weight:500; font-size: 12.5px">
-                                      claimed
+                                      ${__th("claimed")}
                                   </span>
                               </div>
                               <div class="review-sub">
@@ -835,10 +858,39 @@ async function initReviewinit() {
           .catch(err => {
               reviewListEl.innerHTML = `
                   <div style="padding:20px; color:#e66;">
-                      Failed to load reviews.
+                      ${__th("Failed to load reviews.")}
                   </div>`;
               console.error(err);
           });
+  }
+
+  function placeFixed(trigger, element, alignRight, gap) {
+    const rect = trigger.getBoundingClientRect();
+    element.style.display = "flex";
+
+    const w = element.offsetWidth;
+    const h = element.offsetHeight;
+    const pad = 8;
+
+    let left = alignRight ? rect.right - w : rect.left;
+    let top = rect.bottom + gap;
+
+    left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
+
+    if (top + h > window.innerHeight - pad) {
+      top = Math.max(pad, rect.top - h - gap);
+    }
+
+    element.style.left = left + "px";
+    element.style.top = top + "px";
+  }
+
+  function positionUnderTrigger(trigger, element) {
+    placeFixed(trigger, element, false, 4);
+  }
+
+  function positionPlusUnderTrigger(trigger, element) {
+    placeFixed(trigger, element, true, 5);
   }
 
   function LoadedReviewsinit() {
@@ -944,14 +996,6 @@ async function initReviewinit() {
 
     const mainTriggers = document.querySelectorAll('#show-review-item-dropdown, #plus-show-review-item-dropdown');
     let lastTrigger = null;
-    function positionUnderTrigger(trigger, element) {
-      const rect = trigger.getBoundingClientRect();
-
-      element.style.display = "flex";
-
-      element.style.left = `${rect.left + window.scrollX}px`;
-      element.style.top = `${rect.bottom + window.scrollY}px`;
-    }
 
 
     function positionPlusUnderTrigger(trigger, element) {
@@ -1120,11 +1164,14 @@ async function initReviewinit() {
     reviewChip.addEventListener('click', (e) => {
       e.stopPropagation();
       if (openDropdown && openDropdown !== reviewDropdown) closeOpenDropdown();
-      const rect = reviewChip.getBoundingClientRect();
-      reviewDropdown.style.top = `${rect.bottom + window.scrollY + 4}px`;
-      reviewDropdown.style.left = `${rect.left + window.scrollX}px`;
-      reviewDropdown.style.display = reviewDropdown.style.display === 'flex' ? 'none' : 'flex';
-      openDropdown = reviewDropdown.style.display === 'flex' ? reviewDropdown : null;
+
+      if (reviewDropdown.style.display === 'flex') {
+        reviewDropdown.style.display = 'none';
+        openDropdown = null;
+      } else {
+        positionUnderTrigger(reviewChip, reviewDropdown);
+        openDropdown = reviewDropdown;
+      }
     });
 
     document.addEventListener('click', () => {
@@ -1579,7 +1626,7 @@ async function initReviewinit() {
     const frame = document.createElement("iframe");
     const sep = task.user_input.embed_url.includes("?") ? "&" : "?";
     frame.src = task.user_input.embed_url + sep + "fs=1&rel=0&playsinline=1";
-    frame.title = "Getting started";
+    frame.title = __t("Getting started");
     frame.allow = "encrypted-media; picture-in-picture; fullscreen";
     frame.setAttribute("allowfullscreen", "");
     frame.style.cssText =
@@ -1587,7 +1634,7 @@ async function initReviewinit() {
 
     const expandBtn = document.createElement("button");
     expandBtn.type = "button";
-    expandBtn.title = "Expand to full screen";
+    expandBtn.title = __t("Expand to full screen");
     expandBtn.style.cssText =
       "position:absolute; top:8px; right:8px; z-index:2; width:34px; height:34px;" +
       "border:0; border-radius:8px; cursor:pointer; color:#fff;" +
@@ -1649,7 +1696,7 @@ async function initReviewinit() {
           img.remove();
           const err = document.createElement("div");
           err.className = "img-load-error";
-          err.textContent = "Failed to load image";
+          err.textContent = __t("Failed to load image");
           imgWrap.appendChild(err);
         };
 
@@ -1850,7 +1897,7 @@ async function initReviewinit() {
         makeRow("Amount voted", `${vote.amount ?? "0"} ${vote.token || "ZEC"}`)
       );
     } else {
-      bubble.textContent = "No vote recorded";
+      bubble.textContent = __t("No vote recorded");
     }
 
     card.appendChild(bubble);
@@ -1958,10 +2005,10 @@ async function initReviewinit() {
 
     const visitedText = document.createElement("div");
     if (task.status?.toLowerCase() === "success" && meta.visited) {
-      visitedText.textContent = "Visited";
+      visitedText.textContent = __t("Visited");
       visitedText.style.color = "#4CAF50";
     } else {
-      visitedText.textContent = "Did not visit the required link";
+      visitedText.textContent = __t("Did not visit the required link");
       visitedText.style.color = "#e74c3c";
     }
     visitedText.style.fontSize = "12px";
@@ -1993,7 +2040,7 @@ async function initReviewinit() {
 
           bubble.textContent = formatted;
       } else {
-          bubble.textContent = "No Answer";
+          bubble.textContent = __t("No Answer");
       }
 
       card.appendChild(bubble);
@@ -2026,7 +2073,7 @@ async function initReviewinit() {
       if (old.other) lines.push(`Other. ${old.other}`);
     }
 
-    bubble.textContent = lines.length ? lines.join("\n") : "No Selection";
+    bubble.textContent = lines.length ? lines.join("\n") : __t("No Selection");
     card.appendChild(bubble);
   }
 
@@ -2295,7 +2342,7 @@ async function initReviewinit() {
   function activateFlagMode(flagBtn, failMainBtn) {
       flagBtn.classList.add("active-flag");
       failMainBtn.classList.add("flag-mode-active");
-      failMainBtn.textContent = "Fail with flag";
+      failMainBtn.textContent = __t("Fail with flag");
 
       let svg = flagBtn.querySelector("svg");
       svg.style.color = "rgb(255, 70, 70)";
@@ -2306,7 +2353,7 @@ async function initReviewinit() {
   function deactivateFlagMode(flagBtn, failMainBtn) {
       flagBtn.classList.remove("active-flag");
       failMainBtn.classList.remove("flag-mode-active");
-      failMainBtn.textContent = "Fail";
+      failMainBtn.textContent = __t("Fail");
 
       let svg = flagBtn.querySelector("svg");
       svg.style.color = "";
@@ -2348,7 +2395,7 @@ function appendHistoryBlock(item, reviewData, container) {
 
   const historyBlock = document.createElement("div");
   historyBlock.className = "activity-container";
-  historyBlock.innerHTML = `<h2>History</h2>`;
+  historyBlock.innerHTML = `<h2>${__th("History")}</h2>`;
 
   const claimedHTML = `
     <div class="activity-item">
@@ -2872,7 +2919,7 @@ function openReviewPanels() {
         actionPanel.style.display = "none";
         donePanel.style.display = "flex";
 
-        bottomStatus.textContent = status === "success" ? "Success" : "Failed";
+        bottomStatus.textContent = status === "success" ? __t("Success") : __t("Failed");
 
         const svgIcon = status === "success" 
         ? statusSVGs.success 
@@ -3007,8 +3054,8 @@ function openReviewPanels() {
         }
 
         if (joinDateRow) joinDateRow.textContent = CURRENT_USER_DATA.joinedAt || "—";
-        if (recurrenceRow) recurrenceRow.textContent = CURRENT_USER_DATA.recurrence || "None";
-        if (cooldownRow) cooldownRow.textContent = CURRENT_USER_DATA.cooldown || "None";
+        if (recurrenceRow) recurrenceRow.textContent = CURRENT_USER_DATA.recurrence || __t("None");
+        if (cooldownRow) cooldownRow.textContent = CURRENT_USER_DATA.cooldown || __t("None");
 
         applyUserInfoVisibility(Number(r.completion_id) === GETTING_STARTED_ID);
 
@@ -3037,7 +3084,7 @@ function openReviewPanels() {
     if (popup) {
       popup.focus();
     } else {
-      alert("Please allow popups for this site to open the quest.");
+      alert(__t("Please allow popups for this site to open the quest."));
     }
   });
 
@@ -3240,9 +3287,9 @@ function openReviewPanels() {
       donePanel.style.display = status === "pending" ? "none" : "flex";
 
       bottomStatus.textContent =
-          status === "success" ? "Success" :
-          status === "failed" ? "Failed" :
-          "Pending";
+          status === "success" ? __t("Success") :
+          status === "failed" ? __t("Failed") :
+          __t("Pending");
 
       const svg = status === "success"
           ? statusSVGs.success
@@ -3463,7 +3510,7 @@ undoBtn?.addEventListener('click', async () => {
   console.log("UNDO DATA:", completionId);
 
   if (!completionId || !reviewId) {
-    showError("No review selected!");
+    showError(__t("No review selected!"));
     return;
   }
 
@@ -3486,8 +3533,8 @@ undoBtn?.addEventListener('click', async () => {
 
     if (!response.ok) {
       const text = await response.text();
-      showToast("HTTP Error:", response.status, text);
-      showError("Server error while undoing review.");
+      showToast(__t("HTTP Error:"), response.status, text);
+      showError(__t("Server error while undoing review."));
       return;
     }
 
@@ -3495,13 +3542,13 @@ undoBtn?.addEventListener('click', async () => {
     try {
       result = await response.json();
     } catch (e) {
-      showToast("Invalid JSON:", e);
-      showError("Invalid server response.");
+      showToast(__t("Invalid JSON:"), e);
+      showError(__t("Invalid server response."));
       return;
     }
 
     if (!result.success) {
-      showError(result.error || "Operation failed.");
+      showError(result.error || __t("Operation failed."));
       return;
     }
 
@@ -3544,7 +3591,7 @@ undoBtn?.addEventListener('click', async () => {
     console.error("Network/JS Error:", err);
 
     showError(
-      "An unexpected error occurred. Please check your internet connection."
+      __t("An unexpected error occurred. Please check your internet connection.")
     );
 
   } finally {
@@ -3565,7 +3612,7 @@ undoBtn?.addEventListener('click', async () => {
             const completionId = CURRENT_USER_DATA?.completionId;
             const reviewId = CURRENT_USER_DATA?.reviewId;
 
-            if (!completionId || !reviewId) return alert("No review selected!");
+            if (!completionId || !reviewId) return alert(__t("No review selected!"));
 
             const status = btn.id === 'pass-user' ? 'pass' : 'fail';
             const commentEl = document.getElementById('review-comment');
@@ -3705,7 +3752,7 @@ undoBtn?.addEventListener('click', async () => {
 
             } catch (err) {
               console.error(err);
-              alert('An unexpected error occurred, Please check your internet connection.');
+              alert(__t("An unexpected error occurred, Please check your internet connection."));
             } finally {
               reviewBusy = false;
               setBtnLoading(btn, false);
@@ -4028,7 +4075,7 @@ undoBtn?.addEventListener('click', async () => {
 
     sendBtn.addEventListener("click", async () => {
       statusEl.style.display = "block";
-      statusEl.textContent = "Sending...";
+      statusEl.textContent = __t("Sending...");
       statusEl.className = "status";
 
       try {
@@ -4039,12 +4086,12 @@ undoBtn?.addEventListener('click', async () => {
           statusEl.textContent = data.message;
           statusEl.classList.add("success");
         } else {
-          statusEl.textContent = "Failed to send reviews.";
+          statusEl.textContent = __t("Failed to send reviews.");
           statusEl.classList.add("error");
         }
       } catch(err){
         console.error(err);
-        statusEl.textContent = "Error sending reviews.";
+        statusEl.textContent = __t("Error sending reviews.");
         statusEl.classList.add("error");
       }
     });

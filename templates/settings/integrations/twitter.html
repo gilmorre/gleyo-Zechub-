@@ -157,14 +157,14 @@
   </p>
 
   <div class="linked-card">
-    <img src="https://cdn-icons-png.flaticon.com/128/5969/5969020.png" alt="Twitter">
-    <span>Twitter</span>
+    <img src="https://cdn-icons-png.flaticon.com/128/5969/5969020.png" alt="{{ _('Twitter') }}">
+    <span>{{ _('Twitter') }}</span>
 
     {% if is_connected %}
-      <a href="#" class="buttos" id="twitter-action" data-state="connected">Disconnect</a>
+      <a href="#" class="buttos" id="twitter-action" data-state="connected">{{ _('Disconnect') }}</a>
     {% else %}
       <a href="{{ url_for('community_twitter.community_twitter_login', community_id=community.id, next=url_for('settings_integrations_twitter', community_slug=community.slug)) }}"
-         class="buttos" id="twitter-action" data-state="disconnected">Connect</a>
+         class="buttos" id="twitter-action" data-state="disconnected">{{ _('Connect') }}</a>
     {% endif %}
   </div>
 </div>

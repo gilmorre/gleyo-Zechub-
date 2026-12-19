@@ -219,11 +219,11 @@
            style="background: {{ bg_style | safe }};">
 
         <div class="mmpptt-preview-title" id="preview-title">
-          {{ quest.title if quest else 'Your title here' }}
+          {{ quest.title if quest else _('Your title here') }}
         </div>
 
         <div class="mmpptt-preview-description" id="preview-description">
-          {{ quest.description if quest else 'Your description here' }}
+          {{ quest.description if quest else _('Your description here') }}
         </div>
 
         <div class="mmpptt-progress-bar">
@@ -242,7 +242,7 @@
 
   <button type="button" class="mmpptt-close-rightpp"
     style="position: absolute; bottom: 40px; width: 70%; background-color: transparent; border: 1px solid var(--border); padding: 13px 4px; border-radius: 15px; color: var(--text-main); box-sizing: border-box !important; left: 14%; font-size: 14px; display: none;">
-    Close
+    {{ _('Close') }}
   </button>
 
 </div>

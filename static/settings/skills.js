@@ -6,6 +6,16 @@ function initSkills() {
   const MAX = parseInt(root.dataset.max, 10) || 5;
   const SAVE_URL = root.dataset.saveUrl;
 
+  // Reads this page's own dictionary, so it works however the page was loaded.
+  const T = (text) => {
+    try {
+      const dict = JSON.parse(document.getElementById('skills-i18n')?.textContent || '{}');
+      return dict[text] || text;
+    } catch {
+      return text;
+    }
+  };
+
   const chips = Array.from(root.querySelectorAll('.skl-chip'));
   const countEl = document.getElementById('skCount');
   const saveBtn = document.getElementById('skSaveBtn');
@@ -13,6 +23,13 @@ function initSkills() {
   const msg = document.getElementById('skMsg');
   const notify = document.getElementById('skNotify');
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+  if (!chips.length || !countEl || !saveBtn || !msg || !notify) {
+    console.warn('initSkills: missing elements', {
+      chips: chips.length, countEl, saveBtn, msg, notify
+    });
+    return;
+  }
 
   function goNext() {
     window.location.href = window.__NEXT_URL__ || root.dataset.next || '/settings/general';
@@ -52,7 +69,7 @@ function initSkills() {
     chip.addEventListener('click', () => {
       const on = chip.getAttribute('aria-pressed') === 'true';
       if (!on && selected().length >= MAX) {
-        setMsg('You can pick up to ' + MAX + ' skills.', 'error');
+        setMsg(T('You can pick up to {max} skills.').replace('{max}', MAX), 'error');
         return;
       }
       chip.setAttribute('aria-pressed', on ? 'false' : 'true');
@@ -70,7 +87,7 @@ function initSkills() {
 
   saveBtn.addEventListener('click', async () => {
     saveBtn.disabled = true;
-    saveBtn.textContent = 'Saving...';
+    saveBtn.textContent = T('Saving...');
     setMsg('');
 
     try {
@@ -88,24 +105,24 @@ function initSkills() {
 
       if (res.ok && data.ok) {
         if (onboarding) {
-          setMsg('Saved. Thank you!', 'success');
+          setMsg(T('Saved. Thank you!'), 'success');
           if (skipBtn) skipBtn.disabled = true;
           setTimeout(goNext, 700);
-          return; // keep button disabled while we redirect
+          return;  
         }
 
         savedState = snapshot();
-        if (typeof showSuccess === 'function') showSuccess('Skills saved');
-        else setMsg('Saved.', 'success');
+        if (typeof showSuccess === 'function') showSuccess(T('Skills saved'));
+        else setMsg(T('Saved.'), 'success');
       } else {
-        setMsg((data && data.error) || 'Could not save. Please try again.', 'error');
+        setMsg((data && data.error) || T('Could not save. Please try again.'), 'error');
       }
     } catch (err) {
       console.error('save skills failed:', err);
-      setMsg('Something went wrong. Please try again.', 'error');
+      setMsg(T('Something went wrong. Please try again.'), 'error');
     }
 
-    saveBtn.textContent = 'Save';
+    saveBtn.textContent = T('Save');
     refresh();
   });
 

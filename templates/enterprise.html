@@ -5,9 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 
-    <title>Gleyo enterprise request</title>
+    <title>{{ _('Gleyo enterprise request') }}</title>
+    <script type="application/json" id="account-i18n">
+    {{ {
+    "Editing": _("Editing"),
+    "Save changes": _("Save changes"),
+    "Next": _("Next"),
+    "Edit": _("Edit"),
+    "Step {n} of {total}": _("Step {n} of {total}"),
+    "Company info": _("Company info"),
+    "Contact details": _("Contact details"),
+    "Your requirements": _("Your requirements"),
+    "Review & submit": _("Review & submit"),
+    "Please fill in this field": _("Please fill in this field"),
+    "Enter a valid email address": _("Enter a valid email address"),
+    "Enter a valid website, like acme.com": _("Enter a valid website, like acme.com"),
+    "Company name": _("Company name"),
+    "Website": _("Website"),
+    "Full name": _("Full name"),
+    "Email": _("Email"),
+    "Phone": _("Phone"),
+    "Requirements": _("Requirements"),
+    "Budget": _("Budget"),
+    "Something went wrong. Please try again.": _("Something went wrong. Please try again."),
+    "Network error. Check your connection and try again.": _("Network error. Check your connection and try again.")
+    } | tojson }}
+    </script>
+
+    <script>
+    const __dict = (() => {
+        try { return JSON.parse(document.getElementById("account-i18n")?.textContent || "{}"); }
+        catch { return {}; }
+    })();
+    const __t = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+    </script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Request a custom Gleyo Enterprise plan for your community.">
+    <meta name="description" content="{{ _('Request a custom Gleyo Enterprise plan for your community.') }}">
 
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='heritic.css') }}?v=1">
@@ -365,11 +398,11 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M15 18l-6-6 6-6"/>
                             </svg>
-                            Back
+                            {{ _('Back') }}
                         </button>
                     </div>
                     <div class="top-right">
-                        <a href="#" onclick="history.back(); return false;">Back to plans</a>
+                        <a href="#" onclick="history.back(); return false;">{{ _('Back to plans') }}</a>
                     </div>
                 </div>
 
@@ -377,22 +410,22 @@
                     <div class="royal-card-conatiner-init">
 
                         <div class="success-view" id="successView" hidden>
-                            <img src="{{ url_for('static', filename='request.png') }}" alt="Request submitted" loading="lazy" decoding="async">
-                            <h1 class="interger">Request submitted</h1>
-                            <p>Your reference code</p>
+                            <img src="{{ url_for('static', filename='request.png') }}" alt="{{ _('Request submitted') }}" loading="lazy" decoding="async">
+                            <h1 class="interger">{{ _('Request submitted') }}</h1>
+                            <p>{{ _('Your reference code') }}</p>
                             <div class="ref-code" id="refCode"></div>
-                            <p style="margin-bottom: 24px;">Our team is reviewing your request and will contact you soon.</p>
-                            <a href="/" class="main-login-btn valid-email">Back to Gleyo</a>
+                            <p style="margin-bottom: 24px;">{{ _('Our team is reviewing your request and will contact you soon.') }}</p>
+                            <a href="/" class="main-login-btn valid-email">{{ _('Back to Gleyo') }}</a>
                         </div>
 
                         <div id="formView">
 
                             <div class="enterprise-head">
-                                <h1 class="interger">Enterprise request</h1>
-                                <p>Tell us what you need and we'll put together a plan for your community.</p>
+                                <h1 class="interger">{{ _('Enterprise request') }}</h1>
+                                <p>{{ _('Tell us what you need and we\'ll put together a plan for your community.') }}</p>
                             </div>
 
-                            <div class="stepper" aria-label="Progress">
+                            <div class="stepper" aria-label="{{ _('Progress') }}">
                                 <div class="stepper-bar">
                                     <span class="on"></span>
                                     <span></span>
@@ -400,8 +433,8 @@
                                     <span></span>
                                 </div>
                                 <div class="stepper-meta">
-                                    <span id="stepCount">Step 1 of 4</span>
-                                    <span id="stepTitle">Company info</span>
+                                    <span id="stepCount">{{ _('Step 1 of 4') }}</span>
+                                    <span id="stepTitle">{{ _('Company info') }}</span>
                                 </div>
                             </div>
 
@@ -411,75 +444,75 @@
                                 <div class="step active">
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Company name</legend>
-                                            <input type="text" id="company" name="company" required autocomplete="organization" placeholder="Acme Inc.">
+                                            <legend>{{ _('Company name') }}</legend>
+                                            <input type="text" id="company" name="company" required autocomplete="organization" placeholder="{{ _('Acme Inc.') }}">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Website</legend>
-                                            <input type="url" id="website" name="website" required autocomplete="url" placeholder="acme.com">
+                                            <legend>{{ _('Website') }}</legend>
+                                            <input type="url" id="website" name="website" required autocomplete="url" placeholder="{{ _('acme.com') }}">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="step-actions">
-                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">Next</button>
+                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">{{ _('Next') }}</button>
                                     </div>
                                 </div>
 
                                 <div class="step">
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Full name</legend>
-                                            <input type="text" id="fullname" name="fullname" required autocomplete="name" placeholder="James Carter">
+                                            <legend>{{ _('Full name') }}</legend>
+                                            <input type="text" id="fullname" name="fullname" required autocomplete="name" placeholder="{{ _('James Carter') }}">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Email</legend>
-                                            <input type="email" id="email" name="email" required autocomplete="email" placeholder="james@acme.com">
+                                            <legend>{{ _('Email') }}</legend>
+                                            <input type="email" id="email" name="email" required autocomplete="email" placeholder="{{ _('james@acme.com') }}">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Phone <span class="optional">(optional)</span></legend>
+                                            <legend>{{ _('Phone') }} <span class="optional">{{ _('(optional)') }}</span></legend>
                                             <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="+1 555 000 0000">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="step-actions">
-                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">Next</button>
+                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">{{ _('Next') }}</button>
                                     </div>
                                 </div>
 
                                 <div class="step">
                                     <div class="field">
                                         <fieldset class="email-fieldset area">
-                                            <legend>Your requirements</legend>
-                                            <textarea id="requirements" name="requirements" rows="4" required placeholder="Tell us about your community, expected volume and anything you need."></textarea>
+                                            <legend>{{ _('Your requirements') }}</legend>
+                                            <textarea id="requirements" name="requirements" rows="4" required placeholder="{{ _('Tell us about your community, expected volume and anything you need.') }}"></textarea>
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="field">
                                         <fieldset class="email-fieldset">
-                                            <legend>Budget <span class="optional">(optional)</span></legend>
-                                            <input type="text" id="budget" name="budget" placeholder="e.g. $500 / month">
+                                            <legend>{{ _('Budget') }} <span class="optional">{{ _('(optional)') }}</span></legend>
+                                            <input type="text" id="budget" name="budget" placeholder="{{ _('e.g. $500 / month') }}">
                                         </fieldset>
                                         <p class="field-error" aria-live="polite"></p>
                                     </div>
                                     <div class="step-actions">
-                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">Next</button>
+                                        <button type="button" class="main-login-btn valid-email next-btn" onclick="nextStep()">{{ _('Next') }}</button>
                                     </div>
                                 </div>
 
                                 <div class="step">
-                                    <p class="review-intro">Check your details before you send the request.</p>
+                                    <p class="review-intro">{{ _('Check your details before you send the request.') }}</p>
                                     <div class="review-card" id="reviewList"></div>
                                     <div class="step-actions">
-                                        <button type="submit" id="submitBtn" class="main-login-btn valid-email">Submit request</button>
+                                        <button type="submit" id="submitBtn" class="main-login-btn valid-email">{{ _('Submit request') }}</button>
                                         <p class="field-error submit-error" id="submitError" aria-live="polite"></p>
                                     </div>
                                 </div>
@@ -498,20 +531,20 @@
     <aside class="auth-right" aria-hidden="true">
         <div class="auth-hero" style="--hero-img: url('https://images.unsplash.com/photo-1758518726775-70e538b0d46e?w=1600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8YnVzaW5lc3MlMjBwYXJ0bmVyc2hpcHxlbnwwfHwwfHx8MA%3D%3D');">
             <div class="auth-hero-caption">
-                <h2>Built for communities at scale</h2>
-                <p>Get a plan shaped around your community, with direct support from our team.</p>
+                <h2>{{ _('Built for communities at scale') }}</h2>
+                <p>{{ _('Get a plan shaped around your community, with direct support from our team.') }}</p>
                 <ul class="hero-points">
                     <li>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-                        Unlimited claimed quests
+                        {{ _('Unlimited claimed quests') }}
                     </li>
                     <li>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-                        Dedicated account manager
+                        {{ _('Dedicated account manager') }}
                     </li>
                     <li>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-                        Pay with crypto
+                        {{ _('Pay with crypto') }}
                     </li>
                 </ul>
             </div>
@@ -535,7 +568,12 @@ const formView = document.getElementById('formView');
 const successView = document.getElementById('successView');
 const refCode = document.getElementById('refCode');
 const nextBtns = document.querySelectorAll('.next-btn');
-const titles = ['Company info', 'Contact details', 'Your requirements', 'Review & submit'];
+const titles = [
+  __t('Company info'),
+  __t('Contact details'),
+  __t('Your requirements'),
+  __t('Review & submit')
+];
 const fieldSteps = { company: 0, website: 0, fullname: 1, email: 1, phone: 1, requirements: 2, budget: 2 };
 let currentStep = 0;
 let editing = false;
@@ -543,9 +581,13 @@ let editing = false;
 function showStep(n, focus) {
   steps.forEach((step, i) => step.classList.toggle('active', i === n));
   bars.forEach((bar, i) => bar.classList.toggle('on', editing || i <= n));
-  stepCount.textContent = editing ? 'Editing' : 'Step ' + (n + 1) + ' of ' + steps.length;
+  stepCount.textContent = editing
+    ? __t('Editing')
+    : __t('Step {n} of {total}')
+        .replace('{n}', n + 1)
+        .replace('{total}', steps.length);
   stepTitle.textContent = titles[n];
-  nextBtns.forEach(btn => { btn.textContent = editing ? 'Save changes' : 'Next'; });
+  nextBtns.forEach(btn => { btn.textContent = editing ? __t('Save changes') : __t('Next'); });
   logoLink.classList.toggle('hiding', n > 0 || editing);
   backBtn.classList.toggle('showing', n > 0 || editing);
   if (focus) {
@@ -614,12 +656,12 @@ function validateField(field, finalize) {
   let value = field.value.trim();
 
   if (!value) {
-    setError(field, 'Please fill in this field');
+    setError(field, __t('Please fill in this field'));
     return false;
   }
 
   if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
-    setError(field, 'Enter a valid email address');
+    setError(field, __t('Enter a valid email address'));
     return false;
   }
 
@@ -633,7 +675,7 @@ function validateField(field, finalize) {
       const url = new URL(candidate);
       if (!url.hostname.includes('.')) throw new Error('invalid');
     } catch (e) {
-      setError(field, 'Enter a valid website, like acme.com');
+      setError(field, __t('Enter a valid website, like acme.com'));
       return false;
     }
   }
@@ -644,13 +686,13 @@ function validateField(field, finalize) {
 
 function buildReview() {
   const rows = [
-    ['Company name', form.company.value, 0],
-    ['Website', form.website.value, 0],
-    ['Full name', form.fullname.value, 1],
-    ['Email', form.email.value, 1],
-    ['Phone', form.phone.value, 1],
-    ['Requirements', form.requirements.value, 2],
-    ['Budget', form.budget.value, 2]
+    [__t('Company name'), form.company.value, 0],
+    [__t('Website'), form.website.value, 0],
+    [__t('Full name'), form.fullname.value, 1],
+    [__t('Email'), form.email.value, 1],
+    [__t('Phone'), form.phone.value, 1],
+    [__t('Requirements'), form.requirements.value, 2],
+    [__t('Budget'), form.budget.value, 2]
   ];
 
   reviewList.innerHTML = '';
@@ -675,7 +717,7 @@ function buildReview() {
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'review-edit';
-    edit.textContent = 'Edit';
+    edit.textContent = __t('Edit');
     edit.addEventListener('click', () => goTo(step, true));
 
     row.append(text, edit);
@@ -752,10 +794,10 @@ async function submitRequest() {
     if (data.errors) {
       applyServerErrors(data.errors);
     } else {
-      submitError.textContent = data.error || 'Something went wrong. Please try again.';
+      submitError.textContent = data.error || __t('Something went wrong. Please try again.');
     }
   } catch (err) {
-    submitError.textContent = 'Network error. Check your connection and try again.';
+    submitError.textContent = __t('Network error. Check your connection and try again.');
   }
 
   setBusy(false);

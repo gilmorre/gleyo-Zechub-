@@ -1,4 +1,11 @@
 (function () {
+const __dict = (() => {
+  try { return JSON.parse(document.getElementById("quest-editor-i18n")?.textContent || "{}"); }
+  catch { return {}; }
+})();
+const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+const __th = s => __esc(__t(s));
 let controller = null;
 let __INVITE_USAGE__ = null;
 let taskPickerBound = false;
@@ -153,22 +160,26 @@ function restoreSavedVoteDates() {
 
 function syncSettingsForCoinHolderVote(){
   const active = isCoinHolderVoteActive();
+  const onResultsTab =
+    document.querySelector(".tabs .tab.active")?.dataset.tab === "results";
 
-  ['condition','sprint','max_claims', 'instant_approval'].forEach(key=>{
-    document.querySelectorAll(`[data-setting="${key}"]`).forEach(el=>{
-      el.style.display = active ? 'none' : '';
+  if (!onResultsTab) {
+    ['condition','sprint','max_claims', 'instant_approval'].forEach(key=>{
+      document.querySelectorAll(`[data-setting="${key}"]`).forEach(el=>{
+        el.style.display = active ? 'none' : '';
+      });
     });
-  });
 
-  document.querySelectorAll('.chv-date-setting').forEach(el=>{
-    el.style.display = active ? 'flex' : 'none';
-  });
-  syncInstantApproval();
+    document.querySelectorAll('.chv-date-setting').forEach(el=>{
+      el.style.display = active ? 'flex' : 'none';
+    });
+    syncInstantApproval();
+  }
   validateForm();
 }
 
-const MANUAL_REVIEW_TYPES = ["file-upload"];          // always need the button
-const INPUT_REVIEW_TYPES  = ["url", "text", "numbers"]; // need it only if in-task auto validate is OFF
+const MANUAL_REVIEW_TYPES = ["file-upload"];         
+const INPUT_REVIEW_TYPES  = ["url", "text", "numbers"]; 
 
 function syncInstantApproval() {
   const wrappers = [...document.querySelectorAll('#uniqueItems .container-all-contain-yinit')];
@@ -267,7 +278,7 @@ async function copyInviteLink(btn) {
     await navigator.clipboard.writeText(link);
 
     const originalText = btn.innerText;
-    btn.innerText = "Copied";
+    btn.innerText = __t("Copied");
 
     setTimeout(() => {
       btn.innerText = originalText;
@@ -377,11 +388,10 @@ function showTelegramBotModal(showagain=false) {
   modal.className = "modal-backdrop telegram-bot-modal";
   modal.innerHTML = `
     <div class="modal-glass">
-      <h3 style="font-size: 16px">Add @Gleyo_bot to your group</h3>
+      <h3 style="font-size: 16px">${__th("Add @Gleyo_bot to your group")}</h3>
       <p>
-        For Telegram tasks to work, please make sure you add
-        <strong>@Gleyo_bot</strong> to the group you want users to join,
-        with full permissions. This lets us verify membership properly.
+        ${__th("For Telegram tasks to work, please make sure you add")}
+        <strong>@Gleyo_bot</strong> ${__th("to the group you want users to join, with full permissions. This lets us verify membership properly.")}
       </p>
     </div>
   `;
@@ -729,7 +739,7 @@ window.publishSubquest = publishSubquest
                       if (!noRoleItem) {
                           noRoleItem = document.createElement("li");
                           noRoleItem.className = "role-item disabled";
-                          noRoleItem.textContent = "No roles found";
+                          noRoleItem.textContent = __t("No roles found");
                           noRoleItem.style.display = "none";
                           roleList.appendChild(noRoleItem);
                       }
@@ -853,7 +863,7 @@ window.publishSubquest = publishSubquest
               <line x1="12" y1="15" x2="12" y2="17" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
             </svg>
             <span class="amount-text" style="font-size:.78rem;font-weight:600;">${r.reward_data.amount_per_winner || '—'}</span>
-            <span style="color:#F4B728;font-size:.7rem;font-weight:700;margin-left:3px;">ZEC</span>
+            <span style="color:#F4B728;font-size:.7rem;font-weight:700;margin-left:3px;">${__th("ZEC")}</span>
           `;
           rewardDisplay.style.display = "flex";
           rewardDisplay.style.alignItems = "center";
@@ -868,18 +878,18 @@ window.publishSubquest = publishSubquest
           tokenContainer.style.display = "none";
           tokenContainer.innerHTML = `
             <div class="zec-inline-header">
-              <label class="zec-inline-lbl">ZEC Reward per winner</label>
-              <span class="zec-platform-bal" id="zecPlatBal">Loading…</span>
+              <label class="zec-inline-lbl">${__th("ZEC Reward per winner")}</label>
+              <span class="zec-platform-bal" id="zecPlatBal">${__th("Loading…")}</span>
             </div>
             <div class="zec-amt-row">
               <div class="zec-input-wrap">
                 <div class="zec-badge"> 
-                  ZEC
+                  ${__th("ZEC")}
                 </div>
                 <input type="number" class="amount-input" placeholder="0.00000000"
                       step="0.00000001" min="0" value="${r.reward_data.amount_per_winner || ''}"/>
               </div>
-              <div class="zec-usd-equiv">≈ $0.00 USD</div>
+              <div class="zec-usd-equiv">${__th("≈ $0.00 USD")}</div>
             </div>
             <div class="zec-bal-feedback" style="display:none"></div>
             <input type="hidden" class="hidden-network" name="network" value="Zcash">
@@ -962,7 +972,7 @@ window.publishSubquest = publishSubquest
             const amt = parseFloat(amountInput.value) || 0;
             usdEl.textContent = amt > 0
               ? `≈ $${(amt * widgetZecPrice).toFixed(2)} USD`
-              : `≈ $0.00 USD`;
+              : __t("≈ $0.00 USD");
 
             // balance not loaded yet
             if (platformZecBal === null) {
@@ -973,7 +983,7 @@ window.publishSubquest = publishSubquest
             // empty wallet: say it plainly, even before an amount is typed
             if (platformZecBal <= 0) {
               balFeedback.style.display = 'block';
-              balFeedback.textContent = "Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward.";
+              balFeedback.textContent = __t("Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward.");
               balFeedback.className   = 'zec-bal-feedback zec-bal-err';
               return;
             }
@@ -1356,7 +1366,7 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
 
       if (isRewardOption) {
         if (text === "Token" && hasTokenReward()) {
-          showToast("Only one ZEC reward is allowed per quest");
+          showToast(__t("Only one ZEC reward is allowed per quest"));
           const rd = document.querySelector(".reward-dropdown");
           if (rd) rd.style.display = "none";
           closeAllDropdowns();
@@ -1493,7 +1503,7 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
             if (!noRoleItem) {
               noRoleItem = document.createElement("li");
               noRoleItem.className = "role-item disabled";
-              noRoleItem.textContent = "No roles found";
+              noRoleItem.textContent = __t("No roles found");
               noRoleItem.style.display = "none";
               roleList.appendChild(noRoleItem);
             }
@@ -1683,7 +1693,7 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
               <line x1="12" y1="15" x2="12" y2="17" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
             </svg>
             <span class="amount-text" style="font-size:.78rem;font-weight:600;">—</span>
-            <span style="color:#F4B728;font-size:.7rem;font-weight:700;margin-left:3px;">ZEC</span>
+            <span style="color:#F4B728;font-size:.7rem;font-weight:700;margin-left:3px;">${__th("ZEC")}</span>
           `;
           rewardDisplay.style.display = "flex";
           rewardDisplay.style.alignItems = "center";
@@ -1698,18 +1708,18 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
           tokenContainer.style.display = "none";
           tokenContainer.innerHTML = `
             <div class="zec-inline-header">
-              <label class="zec-inline-lbl">ZEC Reward per winner</label>
-              <span class="zec-platform-bal" id="zecPlatBal">Loading…</span>
+              <label class="zec-inline-lbl">${__th("ZEC Reward per winner")}</label>
+              <span class="zec-platform-bal" id="zecPlatBal">${__th("Loading…")}</span>
             </div>
             <div class="zec-amt-row">
               <div class="zec-input-wrap">
                 <div class="zec-badge"> 
-                  ZEC
+                  ${__th("ZEC")}
                 </div>
                 <input type="number" class="amount-input" placeholder="0.00000000"
                       step="0.00000001" min="0"/>
               </div>
-              <div class="zec-usd-equiv">≈ $0.00 USD</div>
+              <div class="zec-usd-equiv">${__th("≈ $0.00 USD")}</div>
             </div>
             <div class="zec-bal-feedback" style="display:none"></div>
             <input type="hidden" class="hidden-network" name="network" value="Zcash">
@@ -1797,7 +1807,7 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
             const amt = parseFloat(amountInput.value) || 0;
             usdEl.textContent = amt > 0
               ? `≈ $${(amt * widgetZecPrice).toFixed(2)} USD`
-              : `≈ $0.00 USD`;
+              : __t("≈ $0.00 USD");
 
             // balance not loaded yet
             if (platformZecBal === null) {
@@ -1808,7 +1818,7 @@ document.querySelectorAll(".reward-dropdown .option").forEach(option => {
             // empty wallet: say it plainly, even before an amount is typed
             if (platformZecBal <= 0) {
               balFeedback.style.display = 'block';
-              balFeedback.textContent = "Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward.";
+              balFeedback.textContent = __t("Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward.");
               balFeedback.className   = 'zec-bal-feedback zec-bal-err';
               return;
             }
@@ -2061,7 +2071,7 @@ if (settingsContainer && tabs2.length > 0) {
 
   function setActiveTab(tabName) {
     tabs2.forEach(t =>
-      t.classList.toggle("active", t.textContent.toLowerCase().includes(tabName))
+      t.classList.toggle("active", t.dataset.tab === tabName)
     );
 
     movePill();
@@ -2073,6 +2083,7 @@ if (settingsContainer && tabs2.length > 0) {
     } else {
       showPropertyRows();
       resultsView.style.display = "none";
+      syncSettingsForCoinHolderVote(); 
 
       if (!initialized) {
         initRewardSection();
@@ -2115,8 +2126,7 @@ if (settingsContainer && tabs2.length > 0) {
 
   tabs2.forEach(tab => {
     tab.addEventListener("click", () => {
-      const txt = tab.textContent.trim().toLowerCase();
-      setActiveTab(txt.includes("results") ? "results" : "properties");
+      setActiveTab(tab.dataset.tab);
     });
   });
 }
@@ -2296,7 +2306,7 @@ function renderSavedCondition(cond) {
   newBlock.innerHTML = `
     <div class="conditionsec condition-actions" style="font-size:14px;font-weight:bold"> 
       <div class="conditon-wrapper condition-item">
-        <span class="conditionDisplay" style="gap:3px;">
+        <span class="conditionDisplay" data-type="${cond.condition_type}" style="gap:3px;">
           ${conditionIcons[cond.condition_type] || '<i class="fa-solid fa-circle-check"></i>'}
           ${cond.condition_type}
         </span>
@@ -2340,7 +2350,7 @@ function renderSavedCondition(cond) {
     const inputEl = dropdownEl.querySelector("input");
     const valueText = newBlock.querySelector(".valueText");
     const typeSpan = newBlock.querySelector(".conitiontype span"); 
-    inputEl.placeholder = "Enter level";
+    inputEl.placeholder = __t("Enter level");
     inputEl.min = 1;
     
 
@@ -2866,6 +2876,7 @@ function callingTriggerArialAsp() {
 document.querySelectorAll(".condition .option").forEach(option => {
   option.addEventListener("click", (e) => {
         e.stopPropagation();
+        const optType = option.dataset.type;
 
         const containerParent = document.getElementById("conditionContainerParent");
         containerParent.style.display = "flex";
@@ -2907,6 +2918,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
         `;
 
         const displaySpan = newBlock.querySelector(".conditionDisplay");
+        displaySpan.dataset.type = optType;
         const iconEl = option.querySelector("svg");
         if (iconEl) {
           const clone = iconEl.cloneNode(true);
@@ -2920,8 +2932,8 @@ document.querySelectorAll(".condition .option").forEach(option => {
         const typeSpan = newBlock.querySelector(".conitiontype span");
         const valueText = newBlock.querySelector(".valueText");
 
-        if (["Level", "Followers"].includes(option.textContent.trim())) {
-          const type = option.textContent.trim(); 
+        if (["Level", "Followers"].includes(optType)) {
+          const type = optType; 
           // default operator arrow (less-than)
           typeSpan.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="con-svg" fill="currentColor">
           <path d="M22.36 2.63c.35.76.02 1.67-.74 2.02L5.09 12l16.53 7.35c.76.35 1.1 1.26.74 2.02s-1.26 1.1-2.02.74L1.42 13.56c-.54-.25-.89-.79-.89-1.38s.35-1.13.89-1.38l18.94-8.74c.76-.35 1.67-.02 2.02.74z"/>
@@ -2936,12 +2948,12 @@ document.querySelectorAll(".condition .option").forEach(option => {
           const dropdownEl = newBlock.querySelector(".level-dropdown");
           const inputEl = dropdownEl.querySelector("input");
           if (type === "Level") {
-            inputEl.placeholder = "Enter level";
+            inputEl.placeholder = __t("Enter level");
             inputEl.min = 1;
           }
 
           if (type === "Followers") {
-            inputEl.placeholder = "Enter follower count";
+            inputEl.placeholder = __t("Enter follower count");
             inputEl.min = 0;
           }
 
@@ -3000,7 +3012,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
         }
 
         // Handle Discord Role (dropdown with roleSelectTemplate)
-        if (option.textContent.trim() === "Role") {
+        if (optType === "Role") {
           // Default operator → NOT EQUAL SVG
           typeSpan.innerHTML = notEqualSvg;
 
@@ -3011,7 +3023,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
           if (!discordConnected) {
             valueText.innerHTML = `
               <i class="fab fa-discord" style="color:#5865F2; font-size:14px; margin-right:4px;"></i>
-              <span style="color:#999;">Discord Required</span>
+              <span style="color:#999;">${__th("Discord Required")}</span>
             `;
             setTimeout(showDiscordPopup, 50);
 
@@ -3077,7 +3089,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
           });
         }
 
-        if (option.textContent.trim() === "Date") {
+        if (optType === "Date") {
 
           const container = newBlock.querySelector(".condition-value .valueDisplay");
           const typeSpan = newBlock.querySelector(".conitiontype span"); 
@@ -3114,7 +3126,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
 
 
 
-      if (option.textContent.trim() === "Quest") {
+      if (optType === "Quest") {
       typeSpan.innerHTML = notEqualSvg;
 
         const dropdownClone = questSelectTemplate.content.cloneNode(true);
@@ -3269,7 +3281,7 @@ document.querySelectorAll(".condition .option").forEach(option => {
     div.style.display = "none";
 
     div.innerHTML = `
-      <h2>Reward Method</h2>
+      <h2>${__th("Reward Method")}</h2>
       <div class="tab-buttons">
         <div class="contents1" data-target="subcontent1">
           <svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#4285f4">
@@ -3328,34 +3340,34 @@ document.querySelectorAll(".condition .option").forEach(option => {
       </div>
 
       <div class="subcontent1">
-        <p>Everyone who completes the quest gets this reward.</p>
+        <p>${__th("Everyone who completes the quest gets this reward.")}</p>
       </div>
 
       <div class="subcontent2">
-        <p>First to finish get this reward. After that, you can still complete the quest but won't get this reward.</p>
+        <p>${__th("First to finish get this reward. After that, you can still complete the quest but won't get this reward.")}</p>
         <fieldset class="reno-fieldset">
-          <legend>Max Supply</legend>
+          <legend>${__th("Max Supply")}</legend>
           <input type="number">
         </fieldset>
       </div>
 
       <div class="subcontent3">
-        <p>Complete quest to enter a raffle. Winners picked when quest ends or reaches max participants.</p>
+        <p>${__th("Complete quest to enter a raffle. Winners picked when quest ends or reaches max participants.")}</p>
         <fieldset class="reno-fieldset">
-          <legend>Number of rewards</legend>
+          <legend>${__th("Number of rewards")}</legend>
           <input type="number">
         </fieldset>
       </div>
 
       <div class="subcontent4">
-        <p>All users who have successfully completed this quest will be subject to votes from other community members.</p>
+        <p>${__th("All users who have successfully completed this quest will be subject to votes from other community members.")}</p>
         <fieldset class="reno-fieldset">
-          <legend>Number of rewards</legend>
+          <legend>${__th("Number of rewards")}</legend>
           <input type="number">
         </fieldset>
       </div>
 
-      <button class="piicki">OK</button>
+      <button class="piicki">${__th("OK")}</button>
     `;
 
     const container = document.getElementById("inject-main-card");
@@ -4165,7 +4177,7 @@ if (data?.error_code === "RECURRENCE_BLOCKED") {
 
 // 🚫 MAX CLAIM REACHED
 if (!data.success && data.error_code === "MAX_CLAIM_REACHED") {
-  showError(data.toast || "Max number of claims reached");
+  showError(data.toast || __t("Max number of claims reached"));
   disableClaimButton();
   return; 
 }
@@ -6274,7 +6286,7 @@ function hookFileUploadTasks(root = document) {
 
     // 🚨 If zero selected → show error (but allow it)
     if (activeTypes.length === 0) {
-      showError("Please select at least one file type.");
+      showError(__t("Please select at least one file type."));
     }
 
     // Store exactly what user selected (even empty)
@@ -6315,13 +6327,13 @@ function hookFileUploadTasks(root = document) {
     if (isNaN(val)) {
       uploader.dataset.fileCount = 0;
       fileInput.removeAttribute("multiple");
-      showError("File count cannot be empty.");
+      showError(__t("File count cannot be empty."));
       return;
     }
 
     // 🚨 If 0 → show error but DO NOT auto-correct
     if (val === 0) {
-      showError("You must allow at least 1 file.");
+      showError(__t("You must allow at least 1 file."));
     }
 
     // Hard cap only (optional safety)
@@ -6373,7 +6385,7 @@ async function handleVisitLinkUpdate(input, value){
   }
 
   if(titleEl){
-    titleEl.textContent = "Loading preview...";
+    titleEl.textContent = __t("Loading preview...");
   }
 
   if(descEl){
@@ -6413,7 +6425,7 @@ async function handleVisitLinkUpdate(input, value){
     }
 
     if(titleEl){
-      titleEl.textContent = data.title || "Visit link";
+      titleEl.textContent = data.title || __t("Visit link");
     }
 
     if(descEl){
@@ -6425,7 +6437,7 @@ async function handleVisitLinkUpdate(input, value){
     console.error("Visit link error:", err);
 
     // error state
-    if(titleEl) titleEl.textContent = "Failed to load preview";
+    if(titleEl) titleEl.textContent = __t("Failed to load preview");
     if(descEl) descEl.textContent = "";
     if(errorEl) errorEl.style.display = "block";
     input.dataset.valid = "false";
@@ -6922,7 +6934,7 @@ function syncTwitterCardFace(wrapper){
           href="${profileLink || '#'}"
           target="_blank"
           style="background: #e05526db">
-          Follow on X
+          ${__th("Follow on X")}
         </a>
       `;
   }
@@ -7000,7 +7012,7 @@ function showExclusiveTaskModal(reason) {
 
   modal.innerHTML = `
     <div class="modal-glass">
-      <h3 style="font-size:16px">Task type not allowed</h3>
+      <h3 style="font-size:16px">${__th("Task type not allowed")}</h3>
       <p>${msg}</p>
     </div>
   `;
@@ -7036,7 +7048,7 @@ async function validateZecAddress(input, wrapper) {
 
   input.dataset.valid = "pending";
   if (spinnerEl) {
-    spinnerEl.textContent = "Validating shielded address…";
+    spinnerEl.textContent = __t("Validating shielded address…");
     spinnerEl.style.display = "inline-block";
   }
   if (errorEl) errorEl.style.display = "none";
@@ -7056,7 +7068,7 @@ async function validateZecAddress(input, wrapper) {
     } else {
       input.dataset.valid = "false";
       if (errorEl) {
-        errorEl.textContent = "Invalid shielded address";
+        errorEl.textContent = __t("Invalid shielded address");
         errorEl.style.display = "block";
       }
     }
@@ -7064,7 +7076,7 @@ async function validateZecAddress(input, wrapper) {
     console.error("ZEC address validation failed:", err);
     input.dataset.valid = "false";
     if (errorEl) {
-      errorEl.textContent = "Invalid shielded address";
+      errorEl.textContent = __t("Invalid shielded address");
       errorEl.style.display = "block";
     }
   } finally {
@@ -7180,7 +7192,7 @@ function syncCoinHolderPreview(wrapper) {
   const taskId = wrapper.dataset.taskId;
 
   if (!blocks.length) {
-    previewBox.innerHTML = `<p class="chv-empty">No projects added yet</p>`;
+    previewBox.innerHTML = `<p class="chv-empty">${__th("No projects added yet")}</p>`;
     return;
   }
 
@@ -9243,15 +9255,14 @@ function showTwitterInviteTrackingModal() {
 
   modal.innerHTML = `
     <div class="modal-glass">
-      <h3 style="font-size:16px">Set up X tracking first</h3>
+      <h3 style="font-size:16px">${__th("Set up X tracking first")}</h3>
       <p>
-        This option matches invited users against people tagged in one of your
-        community's X (Twitter) posts. To unlock it, add a <strong>URL task</strong> 
-        pointing to an X post and turn on 
-        <strong>"Track invites from mentions"</strong> in that task's settings.
+        ${__th("This option matches invited users against people tagged in one of your community's X (Twitter) posts. To unlock it, add a")} <strong>${__th("URL task")}</strong> 
+        ${__th("pointing to an X post and turn on")} 
+        <strong>${__th("\"Track invites from mentions\"")}</strong> ${__th("in that task's settings.")}
       </p>
       <p style="margin-top:10px; opacity:.75;">
-        Once that's live, come back here and this toggle will be available.
+        ${__th("Once that's live, come back here and this toggle will be available.")}
       </p>
     </div>
   `;
@@ -9349,7 +9360,7 @@ function collectConditions() {
     const valueEl = block.querySelector('.valueText');
     const uuidEl = block.querySelector('.selected-subquest-uuid');
 
-    const condition_type = typeEl?.textContent.trim() || '';
+    const condition_type = typeEl?.dataset.type || typeEl?.textContent.trim() || '';
 
     let operator = null;
     if (operatorEl) {
@@ -9930,13 +9941,11 @@ async function buildSubquestPayload() {
 
   const subquest_desc = await serializeDescription();
 
-  const recurrence =
-    document.querySelector('.custom-dropdown.recurrence-label .selected span')
-      ?.textContent.trim() || 'None';
+  const recSpan = document.querySelector('.custom-dropdown.recurrence-label .selected span');
+  const recurrence = recSpan?.dataset.value || recSpan?.textContent.trim() || 'None';
 
-  const cooldown =
-    document.querySelector('.custom-drop .selected span')
-      ?.textContent.trim() || 'None';
+  const cdSpan = document.querySelector('.custom-drop .selected span');
+  const cooldown = cdSpan?.dataset.value || cdSpan?.textContent.trim() || 'None';
 
   const maxClaimInput =
     document.querySelector('.number-input-wrapper input');
@@ -10028,8 +10037,8 @@ function showCoinHolderPreviewBlockedModal() {
 
   modal.innerHTML = `
     <div class="modal-glass">
-      <h3 style="font-size:16px">Preview not available</h3>
-      <p>Coin Holder Vote tasks can't be previewed — publish the quest to see it live.</p>
+      <h3 style="font-size:16px">${__th("Preview not available")}</h3>
+      <p>${__th("Coin Holder Vote tasks can't be previewed — publish the quest to see it live.")}</p>
     </div>
   `;
 
@@ -10086,7 +10095,7 @@ async function previewSubquest() {
 
   } catch (err) {
     console.error(err);
-    showToast("Preview failed");
+    showToast(__t("Preview failed"));
   } finally {
     text.style.display = '';
     spinner.style.display = 'none';
@@ -10124,11 +10133,11 @@ async function publishSubquest() {
       loadMainSettingsSection(path);
       return; // navigating away — no need to restore button state
     } else {
-      showToast(data.error || "Publish failed");
+      showToast(data.error || __t("Publish failed"));
     }
   } catch (err) {
     console.error(err);
-    showToast("Publish failed");
+    showToast(__t("Publish failed"));
   } finally {
     text.style.display = '';
     spinner.style.display = 'none';
@@ -10206,20 +10215,20 @@ async function saveDraftSubquest() {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      showToast("Saved as draft", "success");
+      showToast(__t("Saved as draft"), "success");
       document.getElementById('draftMenu').classList.remove('open');
       const path = `/${payload.communitySlug}/quest/admin`;
       loadMainSettingsSection(path);
     } else {
-      showToast(data.error || "Save draft failed");
+      showToast(data.error || __t("Save draft failed"));
     }
   } catch (err) {
     console.error(err);
-    showToast("Save draft failed");
+    showToast(__t("Save draft failed"));
   } finally {
     // restore text, hide spinner
     draftText.style.display = '';
-    draftText.textContent = 'Save as Draft';
+    draftText.textContent = __t("Save as Draft");
     spinner.style.display = 'none';
     menuItem.classList.remove('loading');   // ← and this
     menuItem.disabled = false;
@@ -10502,7 +10511,7 @@ function validateForm() {
   --------------------------- */
   document.querySelectorAll(".condition-block").forEach((block, i) => {
     const typeEl = block.querySelector(".conditionDisplay");
-    const type = typeEl?.textContent.trim();
+    const type = typeEl?.dataset.type || typeEl?.textContent.trim();
 
     let val = "";
       const valEl = block.querySelector(".valueText");
@@ -12208,7 +12217,7 @@ function bindToolbar(block){
     const selectedURL = range.toString().trim();
 
     if(!looksLikeURL(selectedURL)){
-      alert("Selected text must be a valid URL");
+      alert(__t("Selected text must be a valid URL"));
       return;
     }
 
@@ -12556,9 +12565,9 @@ function bindToolbar(block){
 
     linkModal.innerHTML = `
       <div class="modal-glass">
-        <h3>Insert link</h3>
+        <h3>${__th("Insert link")}</h3>
         <p>
-          Enter a display name for 
+          ${__th("Enter a display name for")} 
           <em style="opacity:.8;">(${url})</em>
         </p>
 
@@ -12579,8 +12588,8 @@ function bindToolbar(block){
         />
 
         <div class="modal-actions">
-          <button id="linkCancelBtn">Cancel</button>
-          <button id="linkInsertBtn">Insert</button>
+          <button id="linkCancelBtn">${__th("Cancel")}</button>
+          <button id="linkInsertBtn">${__th("Insert")}</button>
         </div>
       </div>
     `;
@@ -12898,10 +12907,13 @@ const streakToggle = document.getElementById("streakToggle");
 document.querySelectorAll(".options .option").forEach(opt => {
   opt.addEventListener("click", (e) => {
     e.stopPropagation();
-    const value = opt.innerText.trim();
+    const value = opt.dataset.value || opt.innerText.trim();
+    const label = opt.innerText.trim();
 
     if (opt.closest(".options.recurrence")) {
-      recurrenceTrigger.querySelector("span").innerText = value;
+      const s = recurrenceTrigger.querySelector("span");
+      s.innerText = label;
+      s.dataset.value = value;
 
       // streak only for Daily
       if (value === "Daily") {
@@ -12913,7 +12925,9 @@ document.querySelectorAll(".options .option").forEach(opt => {
     }
 
     if (opt.closest(".options.cooldown")) {
-      cooldownTrigger.querySelector("span").innerText = value;
+      const s = cooldownTrigger.querySelector("span");
+      s.innerText = label;
+      s.dataset.value = value;
     }
 
     closeAllMenus();
@@ -12964,7 +12978,7 @@ async function Initgrounderarial() {
 
   if (selectedSprint) {
     sprintListBtn.textContent = `Sprint: ${selectedSprint.name}`;
-    if (selectBtn) selectBtn.textContent = "Undo";
+    if (selectBtn) selectBtn.textContent = __t("Undo");
   }
 
   sprintListBtn.addEventListener("click", (e) => {
@@ -13005,11 +13019,11 @@ async function Initgrounderarial() {
 
 
         sprintListBtn.textContent = `Sprint: ${selectedSprint.name}`;
-        selectBtn.textContent = "Undo";
+        selectBtn.textContent = __t("Undo");
       } else {
         selectedSprint = null;
         sprintListBtn.innerHTML = `<i class="fas fa-plus"></i> Add to sprint`;
-        selectBtn.textContent = "Select";
+        selectBtn.textContent = __t("Select");
       }
 
       smartPositionDropdown(sprintListBtn, sprintModal);

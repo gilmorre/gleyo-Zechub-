@@ -1,4 +1,4 @@
-<title>Leaderboard</title>
+<title>{{ _('Leaderboard') }}</title>
 <style>
 
 @media (max-width: 991px) {
@@ -1545,6 +1545,38 @@ body.no-scroll {
   {% endif %}
 {% endfor %}
 
+<script id="leaderboard-i18n" type="application/json">
+{{ {
+  "Starting in:": _("Starting in:"),
+  "Ends in:": _("Ends in:"),
+  "PM": _("PM"),
+  "AM": _("AM"),
+  "Okay": _("Okay"),
+  "Eyedropper API not supported in this browser.": _("Eyedropper API not supported in this browser."),
+  "Could not load sprint planner.": _("Could not load sprint planner."),
+  "Failed to load sprint planner.": _("Failed to load sprint planner."),
+  "Fill in every reward rank and keep the total within your wallet balance.": _("Fill in every reward rank and keep the total within your wallet balance."),
+  "Something went wrong.": _("Something went wrong."),
+  "Sprint created successfully.": _("Sprint created successfully."),
+  "Network error. Please try again.": _("Network error. Please try again."),
+  "User not found on the leaderboard.": _("User not found on the leaderboard."),
+  "Failed to load": _("Failed to load"),
+  "Export leaderboard": _("Export leaderboard"),
+  "Close": _("Close"),
+  "Cancel": _("Cancel"),
+  "Export": _("Export"),
+  "Sending…": _("Sending…"),
+  "Nothing to export yet.": _("Nothing to export yet."),
+  "Something went wrong. Please try again.": _("Something went wrong. Please try again."),
+  "Export sent to your email.": _("Export sent to your email."),
+  "Reward ranks": _("Reward ranks"),
+  "Wallet balance": _("Wallet balance"),
+  "Your community wallet is empty, so reward ranks can't be set yet. You can still save this sprint, then add funds.": _("Your community wallet is empty, so reward ranks can't be set yet. You can still save this sprint, then add funds."),
+  "Add funds": _("Add funds"),
+  "+ Add rank range": _("+ Add rank range")
+} | tojson }}
+</script>
+
 <div class="main-wrapper{% if community.is_paid %} badged{% else%}{%endif%}">
 
     {% if ns.live or ns.upcoming %}
@@ -1555,11 +1587,11 @@ body.no-scroll {
           <div class="switch-pill"></div>
 
           <button class="switch-tab active" data-mode="all">
-            All time
+            {{ _('All time') }}
           </button>
 
           <button class="switch-tab" data-mode="sprint">
-            Sprint
+            {{ _('Sprint') }}
           </button>
         </div>
 
@@ -1573,14 +1605,14 @@ body.no-scroll {
         <div class="info-content">
           <div class="contain-container" style="margin: 0;">
             <div class="title-row" style="width: 100%; justify-content: space-between;">
-              <h1 id="previewTitle" class="sprint-title">All Time</h1>
+              <h1 id="previewTitle" class="sprint-title">{{ _('All Time') }}</h1>
 
               {% if can_manage_sprints %}
               <button type="button" id="exportBtn" class="export-btn" data-scope="all">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M5.25589 16C3.8899 15.0291 3 13.4422 3 11.6493C3 9.20008 4.8 6.9375 7.5 6.5C8.34694 4.48637 10.3514 3 12.6893 3C15.684 3 18.1317 5.32251 18.3 8.25C19.8893 8.94488 21 10.6503 21 12.4969C21 14.0582 20.206 15.4339 19 16.2417M12 21V11M12 21L9 18M12 21L15 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                Export
+                {{ _('Export') }}
               </button>
               {% endif %}
             </div>
@@ -1595,7 +1627,7 @@ body.no-scroll {
             </span>
 
             <span class="participants-count">
-              0 participants
+              {{ _('0 participants') }}
             </span>
           </div>
 
@@ -1615,50 +1647,50 @@ body.no-scroll {
       <div class="info-bottom">
         <div class="participants-section">
           <div class="empty-message" style="display: none;">
-            <h2>Ready, set, go!</h2>
-            <p>The leaderboard is waiting for its first champion. Be the one to make your mark and lead the charge. 🚀 Your moment begins now.</p>
+            <h2>{{ _('Ready, set, go!') }}</h2>
+            <p>{{ _('The leaderboard is waiting for its first champion. Be the one to make your mark and lead the charge. 🚀 Your moment begins now.') }}</p>
           </div>
           <ul class="participants-list" style="display: none; width: 100%;">
             <li class="participant-item">
-              <img class="participant-avatar" src="" alt="Aisha">
+              <img class="participant-avatar" src="" alt="{{ _('Aisha') }}">
               <div class="participant-info">
                 <span class="participant-name"></span>
                 <span class="participant-xp"></span>
               </div>
             </li>
             <li class="participant-item">
-              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=32" alt="Daniel">
+              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=32" alt="{{ _('Daniel') }}">
               <div class="participant-info">
-                <span class="participant-name">Daniel</span>
-                <span class="participant-xp">1,105 XP</span>
+                <span class="participant-name">{{ _('Daniel') }}</span>
+                <span class="participant-xp">{{ _('1,105 XP') }}</span>
               </div>
             </li>
             <li class="participant-item">
-              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=45" alt="Fatima">
+              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=45" alt="{{ _('Fatima') }}">
               <div class="participant-info">
-                <span class="participant-name">Fatima</span>
-                <span class="participant-xp">980 XP</span>
+                <span class="participant-name">{{ _('Fatima') }}</span>
+                <span class="participant-xp">{{ _('980 XP') }}</span>
               </div>
             </li>
             <li class="participant-item">
-              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=18" alt="Michael">
+              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=18" alt="{{ _('Michael') }}">
               <div class="participant-info">
-                <span class="participant-name">Michael</span>
-                <span class="participant-xp">860 XP</span>
+                <span class="participant-name">{{ _('Michael') }}</span>
+                <span class="participant-xp">{{ _('860 XP') }}</span>
               </div>
             </li>
             <li class="participant-item">
-              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=27" alt="Zainab">
+              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=27" alt="{{ _('Zainab') }}">
               <div class="participant-info">
-                <span class="participant-name">Zainab</span>
-                <span class="participant-xp">745 XP</span>
+                <span class="participant-name">{{ _('Zainab') }}</span>
+                <span class="participant-xp">{{ _('745 XP') }}</span>
               </div>
             </li>
             <li class="participant-item">
-              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=53" alt="Chris">
+              <img class="participant-avatar" src="https://i.pravatar.cc/40?img=53" alt="{{ _('Chris') }}">
               <div class="participant-info">
-                <span class="participant-name">Chris</span>
-                <span class="participant-xp">620 XP</span>
+                <span class="participant-name">{{ _('Chris') }}</span>
+                <span class="participant-xp">{{ _('620 XP') }}</span>
               </div>
             </li>
           </ul>
@@ -1677,14 +1709,14 @@ body.no-scroll {
 
         <div class="cta-card live">
           <div>
-            Sprint is Live
+            {{ _('Sprint is Live') }}
           </div>
           <p>{{ ns.live.title }} is in progress now!</p>
           <a href="/{{ community.slug }}/leaderboard/{{ ns.live.uuid }}" class="divers"
               data-path="/{{ community.slug }}/leaderboard/{{ ns.live.uuid }}"
               onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)"
           >
-            View Sprint
+            {{ _('View Sprint') }}
           </a>
         </div>
 
@@ -1692,7 +1724,7 @@ body.no-scroll {
 
         <div class="cta-card sooner">
           <div>
-            Sprint Starts Soon
+            {{ _('Sprint Starts Soon') }}
           </div>
           <p>
             {{ ns.upcoming.title }} will begin on
@@ -1702,23 +1734,23 @@ body.no-scroll {
             data-path="/{{ community.slug }}/leaderboard/{{ ns.upcoming.uuid }}"
             onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)"
           >
-            View Sprint
+            {{ _('View Sprint') }}
           </a>
         </div>
 
       {% elif can_manage_sprints %}
 
         <div class="cta-card">
-          <h3>✨ Plan a Sprint</h3>
-          <p>Mobilize your community and build momentum together.</p>
-          <div class="divers" onclick="createSprint()">Start Planning</div>
+          <h3>{{ _('✨ Plan a Sprint') }}</h3>
+          <p>{{ _('Mobilize your community and build momentum together.') }}</p>
+          <div class="divers" onclick="createSprint()">{{ _('Start Planning') }}</div>
         </div>
 
       {% else %}
 
         <div class="cta-card idle">
-          <h3>No sprint yet</h3>
-          <p>Check back soon — this community hasn't started a sprint.</p>
+          <h3>{{ _('No sprint yet') }}</h3>
+          <p>{{ _('Check back soon — this community hasn\'t started a sprint.') }}</p>
         </div>
 
       {% endif %}
@@ -1731,12 +1763,12 @@ body.no-scroll {
       {% for sprint in past_sprints %}
         <div class="cta-carden">
           <div class="cardendec">
-            <p><strong>{{ sprint.title }}</strong> has ended.</p>
+            <p><strong>{{ sprint.title }}</strong> {{ _('has ended.') }}</p>
             <a href="/{{ community.slug }}/leaderboard/{{ sprint.uuid }}"
               data-path="/{{ community.slug }}/leaderboard/{{ sprint.uuid }}"
               onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)"
             >
-              View Results
+              {{ _('View Results') }}
             </a>
           </div>
         </div>

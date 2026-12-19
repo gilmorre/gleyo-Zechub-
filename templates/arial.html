@@ -1,7 +1,62 @@
 <title>{{ subquest.name }}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"  defer></script>
-
+<script type="application/json" id="quest-editor-i18n">
+{{ {
+  "Copied": _("Copied"),
+  "Add @Gleyo_bot to your group": _("Add @Gleyo_bot to your group"),
+  "For Telegram tasks to work, please make sure you add": _("For Telegram tasks to work, please make sure you add"),
+  "to the group you want users to join, with full permissions. This lets us verify membership properly.": _("to the group you want users to join, with full permissions. This lets us verify membership properly."),
+  "No roles found": _("No roles found"),
+  "ZEC Reward per winner": _("ZEC Reward per winner"),
+  "Loading…": _("Loading…"),
+  "Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward.": _("Insufficient funds. Your platform balance is 0 ZEC. Top up to fund this reward."),
+  "Only one ZEC reward is allowed per quest": _("Only one ZEC reward is allowed per quest"),
+  "Enter level": _("Enter level"),
+  "Enter follower count": _("Enter follower count"),
+  "Discord Required": _("Discord Required"),
+  "Reward Method": _("Reward Method"),
+  "Everyone who completes the quest gets this reward.": _("Everyone who completes the quest gets this reward."),
+  "First to finish get this reward. After that, you can still complete the quest but won't get this reward.": _("First to finish get this reward. After that, you can still complete the quest but won't get this reward."),
+  "Max Supply": _("Max Supply"),
+  "Complete quest to enter a raffle. Winners picked when quest ends or reaches max participants.": _("Complete quest to enter a raffle. Winners picked when quest ends or reaches max participants."),
+  "Number of rewards": _("Number of rewards"),
+  "All users who have successfully completed this quest will be subject to votes from other community members.": _("All users who have successfully completed this quest will be subject to votes from other community members."),
+  "OK": _("OK"),
+  "Max number of claims reached": _("Max number of claims reached"),
+  "Please select at least one file type.": _("Please select at least one file type."),
+  "File count cannot be empty.": _("File count cannot be empty."),
+  "You must allow at least 1 file.": _("You must allow at least 1 file."),
+  "Loading preview...": _("Loading preview..."),
+  "Visit link": _("Visit link"),
+  "Failed to load preview": _("Failed to load preview"),
+  "Follow on X": _("Follow on X"),
+  "Task type not allowed": _("Task type not allowed"),
+  "Validating shielded address…": _("Validating shielded address…"),
+  "Invalid shielded address": _("Invalid shielded address"),
+  "No projects added yet": _("No projects added yet"),
+  "Set up X tracking first": _("Set up X tracking first"),
+  "This option matches invited users against people tagged in one of your community's X (Twitter) posts. To unlock it, add a": _("This option matches invited users against people tagged in one of your community's X (Twitter) posts. To unlock it, add a"),
+  "URL task": _("URL task"),
+  "pointing to an X post and turn on": _("pointing to an X post and turn on"),
+  "in that task's settings.": _("in that task's settings."),
+  "Once that's live, come back here and this toggle will be available.": _("Once that's live, come back here and this toggle will be available."),
+  "Preview not available": _("Preview not available"),
+  "Coin Holder Vote tasks can't be previewed — publish the quest to see it live.": _("Coin Holder Vote tasks can't be previewed — publish the quest to see it live."),
+  "Preview failed": _("Preview failed"),
+  "Publish failed": _("Publish failed"),
+  "Saved as draft": _("Saved as draft"),
+  "Save draft failed": _("Save draft failed"),
+  "Save as Draft": _("Save as Draft"),
+  "Selected text must be a valid URL": _("Selected text must be a valid URL"),
+  "Insert link": _("Insert link"),
+  "Enter a display name for": _("Enter a display name for"),
+  "Cancel": _("Cancel"),
+  "Insert": _("Insert"),
+  "Undo": _("Undo"),
+  "Select": _("Select")
+} | tojson }}
+</script>
 <style>
  
 
@@ -4928,8 +4983,8 @@ body .quest-content {
     <header> 
 
       <div class="quest-header">
-        <div class="logo">✨ Quest Creator</div>
-          <button id="sidePanelToggle" aria-label="Toggle Quest Settings">
+        <div class="logo">{{ _('✨ Quest Creator') }}</div>
+          <button id="sidePanelToggle" aria-label="{{ _('Toggle Quest Settings') }}">
             <span class="bar-quest bar-top hide-side-q"></span>
             <span class="bar-quest bar-bottom hide-side-q"></span>
 
@@ -4951,7 +5006,7 @@ body .quest-content {
           </span>
 <div style="display: flex; gap: 5px;">
   <button class="preview-desktop preview-btn" id="previewBtn" onclick="previewSubquest()">
-    <span class="preview-btn-text" id="previewBtnText">Preview</span>
+    <span class="preview-btn-text" id="previewBtnText">{{ _('Preview') }}</span>
     <svg class="draft-spinner" id="previewSpinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
       <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
       <path d="M21 12a9 9 0 0 0-9-9"></path>
@@ -4961,7 +5016,7 @@ body .quest-content {
   <div class="publish-btn-group" id="publishBtnGroup">
     <button class="publish-btn" id="publishBtn">
       <span class="publish-btn-label" id="publishBtnLabel" onclick="publishSubquest();">
-        <span class="publish-btn-text" id="publishBtnText">Publish</span>
+        <span class="publish-btn-text" id="publishBtnText">{{ _('Publish') }}</span>
         <svg class="draft-spinner" id="publishSpinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
           <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
           <path d="M21 12a9 9 0 0 0-9-9"></path>
@@ -5001,11 +5056,11 @@ body .quest-content {
     <main class="quest-main">
       <div class="kontainer">
         <div class="task-builder">
-          <input type="text" id="hintname" placeholder="Untitle quest" autocomplete="off" class="quest-title geninput" value="{{ subquest.name }}"/>
+          <input type="text" id="hintname" placeholder="{{ _('Untitle quest') }}" autocomplete="off" class="quest-title geninput" value="{{ subquest.name }}"/>
 
   
             <div class="main-text-area">
-                <div class="text-block" id="first-text-block" contenteditable="true" data-placeholder="Tell adventurers what they must do to complete this quest.."></div>
+                <div class="text-block" id="first-text-block" contenteditable="true" data-placeholder="{{ _('Tell adventurers what they must do to complete this quest..') }}"></div>
 
                 
                 <svg version="1.0" class="image-picker" id="pickMedia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512.000000 512.000000" preserveAspectRatio="xMidYMid meet" fill="currentColor">
@@ -5049,8 +5104,8 @@ body .quest-content {
 
               </div>
               <div class="add-text">
-                <div class="title">Add task <span>(0 / 5)</span></div>
-                <small>Question, visit link, file upload...</small>
+                <div class="title">{{ _('Add task') }} <span>(0 / 5)</span></div>
+                <small>{{ _('Question, visit link, file upload...') }}</small>
               </div>
             </button>
           </div>
@@ -5073,18 +5128,18 @@ body .quest-content {
           <div class="tabs">
             <div class="tab-pill"></div>
 
-            <button class="tab active">
+            <button class="tab active" data-tab="properties">
               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
                 <path d="M8.5 3.75a3.25 3.25 0 0 0-3.154 2.5H3a.75.75 0 0 0 0 1.5h2.346a3.246 3.246 0 1 0 3.154-4Zm0 5A1.75 1.75 0 1 1 10.25 7 1.752 1.752 0 0 1 8.5 8.75ZM14.25 7A.75.75 0 0 1 15 6.25h6a.75.75 0 0 1 0 1.5h-6a.75.75 0 0 1-.75-.75ZM21 16.25h-2.346a3.25 3.25 0 1 0 0 1.5H21a.75.75 0 0 0 0-1.5Zm-5.5 2.5A1.75 1.75 0 1 1 17.25 17a1.752 1.752 0 0 1-1.75 1.75ZM9.75 17a.75.75 0 0 1-.75.75H3a.75.75 0 0 1 0-1.5h6a.75.75 0 0 1 .75.75Z"/>
               </svg>
-              Properties
+              {{ _('Properties') }}
             </button>
 
-            <button class="tab">
+            <button class="tab" data-tab="results">
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0574C22.75 14.3658 22.75 16.1748 22.5603 17.5863C22.366 19.031 21.9607 20.1711 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.03933 20.1711 1.63399 19.031 1.43975 17.5863C1.24998 16.1748 1.24999 14.3658 1.25 12.0574V11.9426C1.24999 9.63423 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63423 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 14.3782 2.75159 16.0864 2.92637 17.3864C3.09825 18.6648 3.42514 19.4355 3.9948 20.0052C4.56445 20.5749 5.33517 20.9018 6.61358 21.0736C7.91356 21.2484 9.62177 21.25 12 21.25C14.3782 21.25 16.0864 21.2484 17.3864 21.0736C18.6648 21.0018 19.4355 20.5749 20.0052 20.0052C20.5749 19.4355 20.9018 18.6648 21.0736 17.3864C21.2484 16.0864 21.25 14.3782 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62177 2.75 7.91356 2.75159 6.61358 2.92637ZM15.3588 8.64124C15.6517 8.93414 15.6517 9.40901 15.3588 9.7019L10.9822 14.0784L13.4142 14.0784C13.8284 14.0784 14.1642 14.4142 14.1642 14.8284C14.1642 15.2426 13.8284 15.5784 13.4142 15.5784L9.17157 15.5784C8.75736 15.5784 8.42157 15.2426 8.42157 14.8284V10.5858C8.42157 10.1716 8.75736 9.83579 9.17157 9.83579C9.58579 9.83579 9.92157 10.1716 9.92157 10.5858V13.0178L14.2981 8.64124C14.591 8.34835 15.0659 8.34835 15.3588 8.64124Z" fill="currentColor"/>
               </svg>
-              Results
+              {{ _('Results') }}
             </button>
           </div>
           <div class="hide-settings-info" data-tooltip="Close Quest Settings">
@@ -5101,12 +5156,14 @@ body .quest-content {
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
               </svg>
-              Recurrence
+              {{ _('Recurrence') }}
             </label>
 
             <div class="custom-dropdown recurrence-label">
               <div class="selected">
-                <span>{{ subquest.recurrence or 'None' }}</span>
+                {% set rec = subquest.recurrence or 'None' %}
+                {% set rec_labels = {'None': _('None'), 'Daily': _('Daily'), 'Weekly': _('Weekly'), 'Monthly': _('Monthly')} %}
+                <span data-value="{{ rec }}">{{ rec_labels.get(rec, rec) }}</span>
                 <span class="arro">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <polyline
@@ -5132,8 +5189,8 @@ body .quest-content {
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
                 </svg>
 
-                Streak
-                <span class="streak-xp-pill">+ XP/interval</span>
+                {{ _('Streak') }}
+                <span class="streak-xp-pill">{{ _('+ XP/interval') }}</span>
               </label>
 
               <label class="streak-toggle" style="margin: 0;">
@@ -5151,11 +5208,13 @@ body .quest-content {
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
 
-              Cooldown
+              {{ _('Cooldown') }}
             </label>
             <div class="custom-drop">
               <div class="selected">
-                <span>{{ subquest.cooldown or 'None' }}</span>
+                {% set cd = subquest.cooldown or 'None' %}
+                {% set cd_labels = {'None': _('None'), '1 minutes': _('1 minutes'), '5 minutes': _('5 minutes'), '15 minutes': _('15 minutes'), '30 minutes': _('30 minutes'), '1 hour': _('1 hour'), '1 Week': _('1 Week'), '1 month': _('1 month'), 'No retry': _('No retry')} %}
+                <span data-value="{{ cd }}">{{ cd_labels.get(cd, cd) }}</span>
                 <span class="arro">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <polyline
@@ -5181,7 +5240,7 @@ body .quest-content {
               <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 256 256" enable-background="new 0 0 256 256" xml:space="preserve" width="14" height="14">
               <g><g><path fill="currentColor" d="M69,10c-19.5,0-35.4,15.9-35.4,35.4c0,4.1,0.9,8.1,2.2,11.8h-2.2c-13,0-23.6,10.6-23.6,23.6V128h106.2V57.2h23.6V128H246V80.8c0-13-10.6-23.6-23.6-23.6h-2.2c1.3-3.7,2.2-7.7,2.2-11.8c0-19.5-15.9-35.4-35.4-35.4c-16.7,0-32.9,11.4-45.3,23.6h-27.3C101.9,21.4,85.7,10,69,10z M69,33.6c10.6,0,24.1,11.3,35,23.6H69c-6.5,0-11.8-5.3-11.8-11.8S62.5,33.6,69,33.6z M187,33.6c6.5,0,11.8,5.3,11.8,11.8s-5.3,11.8-11.8,11.8h-35C162.6,45.3,176.2,33.6,187,33.6z M10,151.6v70.8c0,13,10.6,23.6,23.6,23.6h82.6v-94.4H10z M139.8,151.6V246h82.6c13,0,23.6-10.6,23.6-23.6v-70.8H139.8z"/></g></g>
               </svg>
-              Reward
+              {{ _('Reward') }}
             </label>
 
             <div id="rewardContainerParent" style="display: none; flex-direction: column; gap: 10px; display: flex; margin-bottom: 20px;">
@@ -5190,7 +5249,7 @@ body .quest-content {
 
 
             <div class="reward-space-conatiner">
-              <button style="display: none; white-space: nowrap;"  id="clearAllRewards" class="clear-all-btn" title="Clear All Rewards" >
+              <button style="display: none; white-space: nowrap;"  id="clearAllRewards" class="clear-all-btn" title="{{ _('Clear All Rewards') }}" >
               <svg width="15" height="15" class="triggerDeletePopup" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <!-- Trash lid -->
                 <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
@@ -5204,7 +5263,7 @@ body .quest-content {
                 <!-- Two vertical bars -->
                 <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
                 <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
-              </svg> Clear All
+              </svg> {{ _('Clear All') }}
               </button>
 
 
@@ -5215,7 +5274,7 @@ body .quest-content {
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="margin-right: 4px;">
                     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
-                  Add a Reward
+                  {{ _('Add a Reward') }}
                 </div>
 
 
@@ -5240,7 +5299,7 @@ body .quest-content {
                 <line x1="15.25" y1="2.5" x2="15.25" y2="5.5" />
                 <line x1="6" y1="9" x2="18" y2="9" />
               </svg>
-              Vote Start
+              {{ _('Vote Start') }}
             </label>
 
             <div class="custom-drop chv-start-date-trigger" {% if subquest.vote_start_date_display %}data-utc-value="{{ subquest.vote_start_date_display }}"{% endif %}>
@@ -5267,7 +5326,7 @@ body .quest-content {
                 <line x1="15.25" y1="2.5" x2="15.25" y2="5.5" />
                 <line x1="6" y1="9" x2="18" y2="9" />
               </svg>
-              Vote End
+              {{ _('Vote End') }}
             </label>
 
             <div class="custom-drop chv-end-date-trigger" {% if subquest.vote_end_date_display %}data-utc-value="{{ subquest.vote_end_date_display }}"{% endif %}>
@@ -5297,7 +5356,7 @@ body .quest-content {
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
-              Condition
+              {{ _('Condition') }}
             </label>
 
 
@@ -5307,7 +5366,7 @@ body .quest-content {
 
             <div style="display: flex !important;  gap: 50px;">
 
-            <button id="clearAllCondition" class="clear-all-btn" title="Clear All Condition" style="white-space: nowrap;">
+            <button id="clearAllCondition" class="clear-all-btn" title="{{ _('Clear All Condition') }}" style="white-space: nowrap;">
               <svg width="15" height="15" class="triggerDeletePopup" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <!-- Trash lid -->
                 <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
@@ -5321,7 +5380,7 @@ body .quest-content {
                 <!-- Two vertical bars -->
                 <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
                 <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
-              </svg> Clear All
+              </svg> {{ _('Clear All') }}
             </button>
 
 
@@ -5330,7 +5389,7 @@ body .quest-content {
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#27ae60" style="vertical-align:middle;">
                   <path d="M12 5v14m7-7H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                Add condition
+                {{ _('Add condition') }}
               </div>
 
 
@@ -5345,7 +5404,7 @@ body .quest-content {
             <svg xmlns="http://www.w3.org/2000/svg"  width="14" height="14"  fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75 2.25 12l4.179 2.25m0-4.5 5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0 4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0-5.571 3-5.571-3" />
             </svg>
-              Module
+              {{ _('Module') }}
             </label>
             <div class="modulepanate">{{ quest.title }}</div>
           </div> 
@@ -5355,13 +5414,13 @@ body .quest-content {
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061A1.125 1.125 0 0 1 3 16.811V8.69ZM12.75 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061a1.125 1.125 0 0 1-1.683-.977V8.69Z" />
               </svg>
-              Sprint
+              {{ _('Sprint') }}
             </div>
             <div class="shift sprint-list" data-initr="{{ subquest.sprint_id }}">
               {% if subquest.sprint_name %}
                 Sprint: {{ subquest.sprint_name }}
               {% else %}
-                Add to sprint
+                {{ _('Add to sprint') }}
               {% endif %}
             </div>
           </div> 
@@ -5377,7 +5436,7 @@ body .quest-content {
 
                 <line x1="0" y1="10" x2="40" y2="40" stroke="white" stroke-width="3" />
               </svg>            
-              Claim limit
+              {{ _('Claim limit') }}
             </label>
 
             <div class="number-input-wrapper">
@@ -5427,7 +5486,7 @@ body .quest-content {
 
               </svg>
 
-              <span class="toggle-label" style="position: relative; left: 25px">Instant Approval</span>
+              <span class="toggle-label" style="position: relative; left: 25px">{{ _('Instant Approval') }}</span>
               </div>
 
               <div class="toggle-switch {{ 'on' if subquest.autovalidation else '' }}"
@@ -5459,14 +5518,14 @@ body .quest-content {
             type="search" 
             class="serachesing" 
             style="background-color: transparent; border: none;" 
-            placeholder="Search role..." 
+            placeholder="{{ _('Search role...') }}" 
           />
         </div>
         <div class="role-divider"></div>
 
         <!-- Placeholder for roles -->
         <ul class="role-list">
-          <li class="role-item disabled">Loading roles...</li>
+          <li class="role-item disabled">{{ _('Loading roles...') }}</li>
         </ul>
       </div>
     </div>
@@ -5475,8 +5534,8 @@ body .quest-content {
 
   <template id="customTemplate">
     <div class="custombody" style="font-size: 12px; font-weight: bold;">
-      <div style="color: var(--text-muted); opacity: 1; font-weight: 520; margin-bottom: 5px;">Brief description of the reward</div>
-      <textarea class="customtext" placeholder="A ticket for an upcoming event"></textarea>
+      <div style="color: var(--text-muted); opacity: 1; font-weight: 520; margin-bottom: 5px;">{{ _('Brief description of the reward') }}</div>
+      <textarea class="customtext" placeholder="{{ _('A ticket for an upcoming event') }}"></textarea>
     </div>
   </template>
 
@@ -5491,7 +5550,7 @@ body .quest-content {
             <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
             <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <input type="search" class="searchQuest" style="background-color: transparent; border: none;" placeholder="Search quest..." />
+          <input type="search" class="searchQuest" style="background-color: transparent; border: none;" placeholder="{{ _('Search quest...') }}" />
         </div>
         <div class="quest-divider"></div>
           <ul class="quest-list">
@@ -5512,7 +5571,7 @@ body .quest-content {
                 </li>
               {% endif %}
             {% else %}
-              <li class="quest-item disabled">No quests found</li>
+              <li class="quest-item disabled">{{ _('No quests found') }}</li>
             {% endfor %}
           </ul>
 
@@ -5528,7 +5587,7 @@ body .quest-content {
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="search" class="searchQuest" style="background-color: transparent; border: none;" placeholder="Search quest..." />
+        <input type="search" class="searchQuest" style="background-color: transparent; border: none;" placeholder="{{ _('Search quest...') }}" />
       </div>
       <div class="quest-divider"></div>
         <ul class="quest-list">
@@ -5549,7 +5608,7 @@ body .quest-content {
               </li>
             {% endif %}
           {% else %}
-            <li class="quest-item disabled">No quests found</li>
+            <li class="quest-item disabled">{{ _('No quests found') }}</li>
           {% endfor %}
         </ul>
 
@@ -5561,10 +5620,10 @@ body .quest-content {
 
 
   <div class="options recurrence">
-    <div class="option">None</div>
-    <div class="option">Daily</div>
-    <div class="option">Weekly</div>
-    <div class="option">Monthly</div>
+    <div class="option" data-value="None">{{ _('None') }}</div>
+    <div class="option" data-value="Daily">{{ _('Daily') }}</div>
+    <div class="option" data-value="Weekly">{{ _('Weekly') }}</div>
+    <div class="option" data-value="Monthly">{{ _('Monthly') }}</div>
   </div>
 
 
@@ -5584,34 +5643,34 @@ body .quest-content {
         </svg>
 
       </span>
-      <h3>Select Sprint</h3>
+      <h3>{{ _('Select Sprint') }}</h3>
       {% if current_sprint %}
-        <p>Latest Ongoing Sprint: <strong style="color: var(--text-muted) !important; font-weight: 550; font-size: 13px !important;">{{ current_sprint.title }}</strong></p>
+        <p>{{ _('Latest Ongoing Sprint:') }} <strong style="color: var(--text-muted) !important; font-weight: 550; font-size: 13px !important;">{{ current_sprint.title }}</strong></p>
         <button id="selectSprintBtn" 
                 data-sprint-id="{{ current_sprint.id }}" 
                 data-sprint-name="{{ current_sprint.title }}">
           {% if subquest.sprint_id == current_sprint.id %}
-            Undo
+            {{ _('Undo') }}
           {% else %}
-            Select
+            {{ _('Select') }}
           {% endif %}
         </button>
       {% else %}
-        <p>No ongoing sprint for this community.</p>
+        <p>{{ _('No ongoing sprint for this community.') }}</p>
       {% endif %}
     </div>
   </div>
 
   <div class="options cooldown">
-    <div class="option">None</div>
-    <div class="option">1 minutes</div>
-    <div class="option">5 minutes</div>
-    <div class="option">15 minutes</div>
-    <div class="option">30 minutes</div>
-    <div class="option">1 hour</div>
-    <div class="option">1 Week</div>
-    <div class="option">1 month</div>
-    <div class="option">No retry</div>
+    <div class="option" data-value="None">{{ _('None') }}</div>
+    <div class="option" data-value="1 minutes">{{ _('1 minutes') }}</div>
+    <div class="option" data-value="5 minutes">{{ _('5 minutes') }}</div>
+    <div class="option" data-value="15 minutes">{{ _('15 minutes') }}</div>
+    <div class="option" data-value="30 minutes">{{ _('30 minutes') }}</div>
+    <div class="option" data-value="1 hour">{{ _('1 hour') }}</div>
+    <div class="option" data-value="1 Week">{{ _('1 Week') }}</div>
+    <div class="option" data-value="1 month">{{ _('1 month') }}</div>
+    <div class="option" data-value="No retry">{{ _('No retry') }}</div>
   </div>
 
 
@@ -5622,7 +5681,7 @@ body .quest-content {
     <svg viewBox="0 0 24 24" width="15" height="15"    xmlns="http://www.w3.org/2000/svg" stroke="#297bff" fill="#297bff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px;">
       <path d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />
     </svg>
-      XP
+      {{ _('XP') }}
     </div>
 
     <!-- Token -->
@@ -5633,7 +5692,7 @@ body .quest-content {
     <path transform="scale(0.046875)" d="M128 96l0-16c0-44.2 86-80 192-80S512 35.8 512 80l0 16c0 30.6-41.3 57.2-102 70.7-2.4-2.8-4.9-5.5-7.4-8-15.5-15.3-35.5-26.9-56.4-35.5-41.9-17.5-96.5-27.1-154.2-27.1-21.9 0-43.3 1.4-63.8 4.1-.2-1.3-.2-2.7-.2-4.1zM432 353l0-46.2c15.1-3.9 29.3-8.5 42.2-13.9 13.2-5.5 26.1-12.2 37.8-20.3l0 15.4c0 26.8-31.5 50.5-80 65zm0-96l0-33c0-4.5-.4-8.8-1-13 15.5-3.9 30-8.6 43.2-14.2s26.1-12.2 37.8-20.3l0 15.4c0 26.8-31.5 50.5-80 65zM0 240l0-16c0-44.2 86-80 192-80s192 35.8 192 80l0 16c0 44.2-86 80-192 80S0 284.2 0 240zm384 96c0 44.2-86 80-192 80S0 380.2 0 336l0-15.4c11.6 8.1 24.5 14.7 37.8 20.3 41.9 17.5 96.5 27.1 154.2 27.1s112.3-9.7 154.2-27.1c13.2-5.5 26.1-12.2 37.8-20.3l0 15.4zm0 80.6l0 15.4c0 44.2-86 80-192 80S0 476.2 0 432l0-15.4c11.6 8.1 24.5 14.7 37.8 20.3 41.9 17.5 96.5 27.1 154.2 27.1s112.3-9.7 154.2-27.1c13.2-5.5 26.1-12.2 37.8-20.3z"/>
     </svg>
 
-    Token
+    {{ _('Token') }}
     </div>
     
     <!-- Role -->
@@ -5641,7 +5700,7 @@ body .quest-content {
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="#5865F2" viewBox="0 0 24 24" style="margin-right: 5px;">
         <path d="M20.318 4.36a19.8 19.8 0 0 0-4.885-1.517.075.075 0 0 0-.078.038c-.212.375-.445.866-.609 1.25a18.3 18.3 0 0 0-5.487 0 12 12 0 0 0-.618-1.25.075.075 0 0 0-.078-.038 19.9 19.9 0 0 0-4.885 1.517.06.06 0 0 0-.031.027C.534 9.036-.32 13.57.1 18.048q.005.033.032.056a19.9 19.9 0 0 0 5.992 3.03.075.075 0 0 0 .084-.028q.695-.945 1.227-1.994a.075.075 0 0 0-.016-.089l-.027-.017a13.5 13.5 0 0 1-1.872-.892.075.075 0 0 1-.03-.1l.022-.028q.191-.143.372-.292a.075.075 0 0 1 .077-.01c3.928 1.794 8.181 1.794 12.062 0a.075.075 0 0 1 .08.01q.181.149.372.292a.075.075 0 0 1-.006.127 12 12 0 0 1-1.873.891.075.075 0 0 0-.045.045.075.075 0 0 0 .004.062c.36.697.773 1.363 1.226 1.994a.075.075 0 0 0 .084.028 19.8 19.8 0 0 0 6.001-3.03.075.075 0 0 0 .032-.056c.501-5.176-.839-9.673-3.55-13.658a.045.045 0 0 0-.03-.029m-12.297 10.96c-1.184 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419m7.974 0c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.177 1.095 2.157 2.419 0 1.333-.947 2.419-2.157 2.419"/>
       </svg>
-      Role
+      {{ _('Role') }}
     </div>
 
     <!-- Custom -->
@@ -5652,7 +5711,7 @@ body .quest-content {
         <path d="M11 4H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-7"/>
         <path d="M18.2 2.8a2 2 0 0 1 2.8 2.8L12 14.8l-3.5.9.9-3.5L18.2 2.8z"/>
       </svg>
-      Custom
+      {{ _('Custom') }}
     </div>
 
 
@@ -5662,35 +5721,35 @@ body .quest-content {
 
   <div class="condition">
     <!-- Quest -->
-    <div class="option" style="font-size: 13px !important; display: flex; gap: 5px !important">
+    <div class="option" data-type="Quest" style="font-size: 13px !important; display: flex; gap: 5px !important">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="#f39c12"style="margin-right: 5px;">
         <g transform="scale(0.0416667)">
           <path d="M0 112C0 70.5 31.6 36.4 72 32.4l0-.4 280 0c53 0 96 43 96 96l0 176-176 0c-39.8 0-72 32.2-72 72l0 60c0 24.3-19.7 44-44 44s-44-19.7-44-44l0-228-64 0c-26.5 0-48-21.5-48-48l0-48zM236.8 480c7.1-13.1 11.2-28.1 11.2-44l0-60c0-13.3 10.7-24 24-24l248 0c13.3 0 24 10.7 24 24l0 24c0 44.2-35.8 80-80 80l-227.2 0zM80 80c-17.7 0-32 14.3-32 32l0 48 64 0 0-48c0-17.7-14.3-32-32-32z"/>
         </g>
       </svg>
-      Quest
+      {{ _('Quest') }}
     </div>
 
     <!-- Level -->
-    <div class="option"  style="font-size: 13px !important; display: flex; gap: 5px !important">
+    <div class="option" data-type="Level"  style="font-size: 13px !important; display: flex; gap: 5px !important">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" style="color:#3498db; margin-right: 5px">
         <g transform="scale(0.046875)">
           <path fill="currentColor" d="M256 0c4.6 0 9.2 1 13.4 2.9L457.8 82.8c22 9.3 38.4 31 38.3 57.2-.5 99.2-41.3 280.7-213.6 363.2-16.7 8-36.1 8-52.8 0-172.4-82.5-213.1-264-213.6-363.2-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.9 1 251.4 0 256 0zm0 66.8l0 378.1c138-66.8 175.1-214.8 176-303.4l-176-74.6 0 0z"/>
         </g>
       </svg>
-      Level
+      {{ _('Level') }}
     </div>
 
     <!-- Role -->
-    <div class="option"  style="font-size: 13px !important; display: flex; gap: 5px !important">
+    <div class="option" data-type="Role"  style="font-size: 13px !important; display: flex; gap: 5px !important">
       <svg xmlns="http://www.w3.org/2000/svg"width="15" height="15" viewBox="0 0 24 24" fill="#5865F2" style="margin-right: 5px;">
         <path d="M20.318 4.36a19.8 19.8 0 0 0-4.885-1.517.075.075 0 0 0-.078.038c-.212.375-.445.866-.609 1.25a18.3 18.3 0 0 0-5.487 0 12 12 0 0 0-.618-1.25.075.075 0 0 0-.078-.038 19.9 19.9 0 0 0-4.885 1.517.06.06 0 0 0-.031.027C.534 9.036-.32 13.57.1 18.048q.005.033.032.056a19.9 19.9 0 0 0 5.992 3.03.075.075 0 0 0 .084-.028q.695-.945 1.227-1.994a.075.075 0 0 0-.016-.089l-.027-.017a13.5 13.5 0 0 1-1.872-.892.075.075 0 0 1-.03-.1l.022-.028q.191-.143.372-.292a.075.075 0 0 1 .077-.01c3.928 1.794 8.181 1.794 12.062 0a.075.075 0 0 1 .08.01q.181.149.372.292a.075.075 0 0 1-.006.127 12 12 0 0 1-1.873.891.075.075 0 0 0-.045.045.075.075 0 0 0 .004.062c.36.697.773 1.363 1.226 1.994a.075.075 0 0 0 .084.028 19.8 19.8 0 0 0 6.001-3.03.075.075 0 0 0 .032-.056c.501-5.176-.839-9.673-3.55-13.658a.045.045 0 0 0-.03-.029m-12.297 10.96c-1.184 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419m7.974 0c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.177 1.095 2.157 2.419 0 1.333-.947 2.419-2.157 2.419"/>
       </svg>
-      Role
+      {{ _('Role') }}
     </div>
 
     <!-- Date -->
-    <div class="option" style="font-size: 13px !important; display: flex; gap: 5px !important">
+    <div class="option" data-type="Date" style="font-size: 13px !important; display: flex; gap: 5px !important">
       <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" width="15" height="15"
           stroke="currentColor" stroke-width="2" style="color:#e74c3c; margin-right: 5px;"
           stroke-linecap="round" stroke-linejoin="round">
@@ -5705,7 +5764,7 @@ body .quest-content {
         <circle cx="12" cy="16.5" r="0.4" fill="currentColor"/>
         <circle cx="16" cy="16.5" r="0.4" fill="currentColor"/>
       </svg>
-      Date
+      {{ _('Date') }}
     </div> 
   </div>
 
@@ -5738,15 +5797,15 @@ body .quest-content {
 
   <template id="levelDropdownTemplate">
     <div class="level-dropdown">
-      <input type="number" placeholder="Enter level">
+      <input type="number" placeholder="{{ _('Enter level') }}">
     </div>
   </template>
 
   <!-- Custom Popup Modal -->
   <div class="custom-popup-modal" id="discordPopup">
     <div class="custom-popup-content">
-      <h3>Discord Connection Required</h3>
-      <p>To unlock this reward, link your Discord server in <a href="{{ url_for('settings_integrations_discord', community_slug=community_slug) }}" target="_blank" class="target-link-into" style="text-decoration: none; color: curentColor; border-bottom: 1px solid currentColor ;">Settings</a></p>
+      <h3>{{ _('Discord Connection Required') }}</h3>
+      <p>{{ _('To unlock this reward, link your Discord server in') }} <a href="{{ url_for('settings_integrations_discord', community_slug=community_slug) }}" target="_blank" class="target-link-into" style="text-decoration: none; color: curentColor; border-bottom: 1px solid currentColor ;">{{ _('Settings') }}</a></p>
     </div>
   </div>
 
@@ -5774,7 +5833,7 @@ body .quest-content {
         
         <!-- Left Column -->
         <div class="task-column">
-          <div class="section-title">Actions</div>
+          <div class="section-title">{{ _('Actions') }}</div>
           <div data-file="visit_link" class="task-item"><span class="icon blue"><svg fill="#fff" stroke="#fff" width="12" height="12" viewBox="0 0 54.971 54.971" xmlns="http://www.w3.org/2000/svg">
             <g transform="translate(1,1) scale(0.96)">
               <path d="M51.173,3.801c-5.068-5.068-13.315-5.066-18.384,0l-9.192,9.192c-0.781,0.781-0.781,2.047,0,2.828
@@ -5790,7 +5849,7 @@ body .quest-content {
                 c3.481,0,6.746-1.348,9.192-3.795l7.778-7.778c0.781-0.781,0.781-2.047,0-2.828S27.913,39.789,27.132,40.57z"
                 stroke="#fff" stroke-width="2"/>
             </g>
-          </svg></span><div class="task-text"><div class="task-title">Visit link</div><div class="task-desc">Check out a specific link</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('Visit link') }}</div><div class="task-desc">{{ _('Check out a specific link') }}</div></div></div>
           {% if can_add_invite_task %}
           <div data-file="invite" data-community="{{ community.slug }}" class="task-item">
             <span class="icon green">
@@ -5799,8 +5858,8 @@ body .quest-content {
               </svg>
             </span>
             <div class="task-text">
-              <div class="task-title">Invites</div>
-              <div class="task-desc">Invite people to join the community</div>
+              <div class="task-title">{{ _('Invites') }}</div>
+              <div class="task-desc">{{ _('Invite people to join the community') }}</div>
             </div>
           </div>
           {% endif %}
@@ -5815,7 +5874,7 @@ body .quest-content {
               c-0.272,1.07,0.373,2.16,1.442,2.434c0.167,0.043,0.334,0.063,0.497,0.063c0.894,0,1.706-0.603,1.937-1.505l6-23.498
               C22.727,5.193,22.081,4.104,21.012,3.831z"/>
             </svg>
-          </span><div class="task-text"><div class="task-title">API</div><div class="task-desc">Trigger an action on another platform</div></div></div>
+          </span><div class="task-text"><div class="task-title">{{ _('API') }}</div><div class="task-desc">{{ _('Trigger an action on another platform') }}</div></div></div>
           <div data-file="partnership_arial" class="task-item"><span class="icon green"><svg xmlns="http://www.w3.org/2000/svg" fill="#ffffff" viewBox="0 0 24 24" width="16" height="16">
             <path transform="scale(0.0375)" d="
               M300.9 149.2
@@ -5863,14 +5922,14 @@ body .quest-content {
               C127.8 307.6 126.9 270.7 148.6 246.6
               z
             "/>
-          </svg></span><div class="task-text"><div class="task-title">Partnership</div><div class="task-desc">Verify user joined a partner community</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('Partnership') }}</div><div class="task-desc">{{ _('Verify user joined a partner community') }}</div></div></div>
           <div data-file="partnership_quest" class="task-item"><span class="icon violet">
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#fff" width="16" height="16" >
               <path d="M3 5.5L8 4v15l-5 1.5V5.5z"  />
               <path d="M9 4l6 1.5v15L9 19V4z" />
               <path d="M16 5.5l5-1.5v15l-5 1.5V5.5z"/>
             </svg>
-          </span><div class="task-text"><div class="task-title">Partnership Quest</div><div class="task-desc">Verify a claimed quest in a partner community</div></div></div>
+          </span><div class="task-text"><div class="task-title">{{ _('Partnership Quest') }}</div><div class="task-desc">{{ _('Verify a claimed quest in a partner community') }}</div></div></div>
           <div data-file="proof_of_humanity" class="task-item"><span class="icon purple">
             <svg class="icon-fix" fill="#fff" stroke="#fff" viewBox="0 0 24 24" width="16px" height="16px"
               xmlns="http://www.w3.org/2000/svg">
@@ -5893,9 +5952,9 @@ body .quest-content {
                 l5.389-1.807l1.808,5.39L85.455,33.885z"></path>
             </g>
           </svg>
-        </span><div class="task-text"><div class="task-title">Proof of humanity</div><div class="task-desc">Click to verify identity</div></div></div>
+        </span><div class="task-text"><div class="task-title">{{ _('Proof of humanity') }}</div><div class="task-desc">{{ _('Click to verify identity') }}</div></div></div>
           
-          <div class="section-title bottom">Social</div>
+          <div class="section-title bottom">{{ _('Social') }}</div>
 
 
           <div data-file="github" class="task-item">
@@ -5905,13 +5964,13 @@ body .quest-content {
               </svg>
             </span>
             <div class="task-text">
-              <div class="task-title">GitHub</div>
-              <div class="task-desc">Fork & star a repository</div>
+              <div class="task-title">{{ _('GitHub') }}</div>
+              <div class="task-desc">{{ _('Fork & star a repository') }}</div>
             </div>
           </div>
           <div  data-file="rankingup"  class="task-item"><span class="icon violet"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-discord" viewBox="0 0 24 24">
             <path d="M20.318 4.36a19.8 19.8 0 0 0-4.885-1.517.075.075 0 0 0-.078.038c-.212.375-.445.866-.609 1.25a18.3 18.3 0 0 0-5.487 0 12 12 0 0 0-.618-1.25.075.075 0 0 0-.078-.038 19.9 19.9 0 0 0-4.885 1.517.06.06 0 0 0-.031.027C.534 9.036-.32 13.57.1 18.048q.005.033.032.056a19.9 19.9 0 0 0 5.992 3.03.075.075 0 0 0 .084-.028q.695-.945 1.227-1.994a.075.075 0 0 0-.016-.089l-.027-.017a13.5 13.5 0 0 1-1.872-.892.075.075 0 0 1-.03-.1l.022-.028q.191-.143.372-.292a.075.075 0 0 1 .077-.01c3.928 1.794 8.181 1.794 12.062 0a.075.075 0 0 1 .08.01q.181.149.372.292a.075.075 0 0 1-.006.127 12 12 0 0 1-1.873.891.075.075 0 0 0-.045.045.075.075 0 0 0 .004.062c.36.697.773 1.363 1.226 1.994a.075.075 0 0 0 .084.028 19.8 19.8 0 0 0 6.001-3.03.075.075 0 0 0 .032-.056c.501-5.176-.839-9.673-3.55-13.658a.045.045 0 0 0-.03-.029m-12.297 10.96c-1.184 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419m7.974 0c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.177 1.095 2.157 2.419 0 1.333-.947 2.419-2.157 2.419"/>
-          </svg></span><div class="task-text"><div class="task-title">Discord</div><div class="task-desc">Join a Discord server</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('Discord') }}</div><div class="task-desc">{{ _('Join a Discord server') }}</div></div></div>
 
           {% if twitter_state == 'ok' %}
             <div data-file="twitter" class="task-item">
@@ -5921,8 +5980,8 @@ body .quest-content {
                 </svg>
               </span>
               <div class="task-text">
-                <div class="task-title">Twitter</div>
-                <div class="task-desc">Tweet, retweet, reply, like, follow or join a Twitter Space</div>
+                <div class="task-title">{{ _('Twitter') }}</div>
+                <div class="task-desc">{{ _('Tweet, retweet, reply, like, follow or join a Twitter Space') }}</div>
               </div>
             </div>
           {% else %}
@@ -5933,12 +5992,12 @@ body .quest-content {
                 </svg>
               </span>
               <div class="task-text">
-                <div class="task-title">Twitter</div>
+                <div class="task-title">{{ _('Twitter') }}</div>
                 <div class="task-desc">
                   {% if twitter_state == 'upgrade' %}
-                    <a href="/community/{{ community.slug }}/settings/billing" target="_blank" rel="noopener noreferrer" class="task-link">Upgrade your plan</a> to use Twitter tasks
+                    <a href="/community/{{ community.slug }}/settings/billing" target="_blank" rel="noopener noreferrer" class="task-link">{{ _('Upgrade your plan') }}</a> {{ _('to use Twitter tasks') }}
                   {% else %}
-                    Connect your X account in <a href="/community/{{ community.slug }}/settings/integrations/twitter" class="task-link">settings</a> to use Twitter tasks
+                    {{ _('Connect your X account in') }} <a href="/community/{{ community.slug }}/settings/integrations/twitter" class="task-link">{{ _('settings') }}</a> {{ _('to use Twitter tasks') }}
                   {% endif %}
                 </div>
               </div>
@@ -5951,13 +6010,13 @@ body .quest-content {
               fill="currentColor" 
               viewBox="0 0 24 24">
             <path d="M24 12A12 12 0 1 1 0 12a12 12 0 0 1 24 0m-11.568-3.141q-1.752.729-7 3.015-.85.337-.893.662c-.045.364.412.509 1.035.705l.263.083c.612.2 1.437.432 1.864.44q.585.015 1.302-.48 4.903-3.309 5.061-3.345c.075-.018.18-.039.249.024s.063.18.056.212c-.045.194-1.841 1.861-2.769 2.725-.29.27-.495.46-.537.504a12 12 0 0 1-.282.279c-.57.549-.996.96.022 1.632.491.324.883.589 1.274.857.426.292.852.58 1.404.944q.21.138.404.28c.497.354.945.672 1.496.621.32-.03.652-.33.821-1.23.398-2.125 1.179-6.729 1.36-8.627a2.1 2.1 0 0 0-.02-.473.51.51 0 0 0-.171-.326.8.8 0 0 0-.465-.14c-.45.008-1.144.249-4.476 1.635"/>
-            </svg></span><div class="task-text"><div class="task-title">Telegram</div><div class="task-desc">Join a Telegram channel</div></div>
+            </svg></span><div class="task-text"><div class="task-title">{{ _('Telegram') }}</div><div class="task-desc">{{ _('Join a Telegram channel') }}</div></div>
           </div>
           <div data-file="tiktok" class="task-item" style="display:  none !important;"><span class="icon tiktok">
             <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="#fff" width="16" height="16" >
               <path d="M16.708 0.027c1.745-0.027 3.48-0.011 5.213-0.027 0.105 2.041 0.839 4.12 2.333 5.563 1.491 1.479 3.6 2.156 5.652 2.385v5.369c-1.923-0.063-3.855-0.463-5.6-1.291-0.76-0.344-1.468-0.787-2.161-1.24-0.009 3.896 0.016 7.787-0.025 11.667-0.104 1.864-0.719 3.719-1.803 5.255-1.744 2.557-4.771 4.224-7.88 4.276-1.907 0.109-3.812-0.411-5.437-1.369-2.693-1.588-4.588-4.495-4.864-7.615-0.032-0.667-0.043-1.333-0.016-1.984 0.24-2.537 1.495-4.964 3.443-6.615 2.208-1.923 5.301-2.839 8.197-2.297 0.027 1.975-0.052 3.948-0.052 5.923-1.323-0.428-2.869-0.308-4.025 0.495-0.844 0.547-1.485 1.385-1.819 2.333-0.276 0.676-0.197 1.427-0.181 2.145 0.317 2.188 2.421 4.027 4.667 3.828 1.489-0.016 2.916-0.88 3.692-2.145 0.251-0.443 0.532-0.896 0.547-1.417 0.131-2.385 0.079-4.76 0.095-7.145 0.011-5.375-0.016-10.735 0.025-16.093z"/>
             </svg>
-          </span><div class="task-text"><div class="task-title">TikTok</div><div class="task-desc">Post a TikTok video</div></div></div>
+          </span><div class="task-text"><div class="task-title">{{ _('TikTok') }}</div><div class="task-desc">{{ _('Post a TikTok video') }}</div></div></div>
 
           
           
@@ -5968,8 +6027,8 @@ body .quest-content {
               </svg>
             </span>
             <div class="task-text">
-              <div class="task-title">Youtube</div>
-              <div class="task-desc">Like,comment or subcribe</div>
+              <div class="task-title">{{ _('Youtube') }}</div>
+              <div class="task-desc">{{ _('Like,comment or subcribe') }}</div>
             </div>
           </div>
         </div>
@@ -5978,12 +6037,12 @@ body .quest-content {
 
         <!-- Right Column -->
         <div class="task-column">
-          <div class="section-title">Answers</div>
+          <div class="section-title">{{ _('Answers') }}</div>
           <div data-file="selector" class="task-item"><span class="icon pink"><svg viewBox="0 0 24 24" fill="none" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
             <path d="M13.5 3H12H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H12M13.5 3L19 8.625M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19M19 8.625V11.8125" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M17.5 21L17.5 15M17.5 15L20 17.5M17.5 15L15 17.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          </span><div class="task-text"><div class="task-title">File upload</div><div class="task-desc">Upload an image or file</div></div></div>
+          </span><div class="task-text"><div class="task-title">{{ _('File upload') }}</div><div class="task-desc">{{ _('Upload an image or file') }}</div></div></div>
 
             <div data-file="puzzle" class="task-item">
               <span class="icon purple-puzzle">
@@ -6001,17 +6060,17 @@ body .quest-content {
               </span>
 
               <div class="task-text">
-                <div class="task-title">Puzzle</div>
-                <div class="task-desc">Solve a riddle or enter a secret code</div>
+                <div class="task-title">{{ _('Puzzle') }}</div>
+                <div class="task-desc">{{ _('Solve a riddle or enter a secret code') }}</div>
               </div>
             </div>
 
           <div data-file="quizpoll" class="task-item"><span class="icon" style="background-color: var(--accent-poll);"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <path d="M6 3.6C4.7 3.6 3.6 4.7 3.6 6V18C3.6 19.3 4.7 20.4 6 20.4H18C19.3 20.4 20.4 19.3 20.4 18V6C20.4 4.7 19.3 3.6 18 3.6H6zM8.1 10.8C8.6 10.8 9 11.3 9 11.7V16.2C9 16.7 8.6 17.1 8.1 17.1C7.6 17.1 7.2 16.7 7.2 16.2V11.7C7.2 11.3 7.6 10.8 8.1 10.8zM15 14C15 13.2 15.4 12.8 16 12.8C16.6 12.8 17 13.2 17 14V16.2C17 16.7 16.6 17.1 16 17.1C15.4 17.1 15 16.7 15 16.2V14zM12 7.2C12.4 7.2 12.9 7.6 12.9 8.1V16.2C12.9 16.7 12.4 17.1 12 17.1C11.6 17.1 11.1 16.7 11.1 16.2V8.1C11.1 7.6 11.6 7.2 12 7.2z"/>
-          </svg></span><div class="task-text"><div class="task-title">Poll</div><div class="task-desc">Vote in a poll</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('Poll') }}</div><div class="task-desc">{{ _('Vote in a poll') }}</div></div></div>
           <div data-file="quiz" class="task-item"><span class="icon" style="background-color: var(--accent-quiz);"><svg xmlns="http://www.w3.org/2000/svg" fill="#fff"  width="16" height="16" viewBox="0 0 24 24">
             <path transform="scale(0.0375)" d="M184 120C184 89.1 209.1 64 240 64L264 64C281.7 64 296 78.3 296 96L296 544C296 561.7 281.7 576 264 576L232 576C202.2 576 177.1 555.6 170 528C169.3 528 168.7 528 168 528C123.8 528 88 492.2 88 448C88 430 94 413.4 104 400C84.6 385.4 72 362.2 72 336C72 305.1 89.6 278.2 115.2 264.9C108.1 252.9 104 238.9 104 224C104 179.8 139.8 144 184 144L184 120zM456 120L456 144C500.2 144 536 179.8 536 224C536 239 531.9 253 524.8 264.9C550.5 278.2 568 305 568 336C568 362.2 555.4 385.4 536 400C546 413.4 552 430 552 448C552 492.2 516.2 528 472 528C471.3 528 470.7 528 470 528C462.9 555.6 437.8 576 408 576L376 576C358.3 576 344 561.7 344 544L344 96C344 78.3 358.3 64 376 64L400 64C430.9 64 456 89.1 456 120z"/>
-          </svg></span><div class="task-text"><div class="task-title">Quiz</div><div class="task-desc">Answer a quiz with multiple choices</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('Quiz') }}</div><div class="task-desc">{{ _('Answer a quiz with multiple choices') }}</div></div></div>
           <div data-file="textform" class="task-item"><span class="icon yellow"><svg fill="#fff" width="16" height="16"  viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <g transform="translate(0,0) scale(0.0629)">
               <path d="M34.249,246.497l63.655,25.155V5.1c0-2.818,2.29-5.094,5.103-5.1h51.022c2.811,0.006,5.096,2.282,5.096,5.094v266.559 
@@ -6022,24 +6081,24 @@ body .quest-content {
                 M314.653,200.095l-9.91-23.779c-1.412-3.374-2.571-6.58-3.599-9.677c-1.144,3.429-2.266,6.528-3.405,9.476l-9.948,23.974h26.862V200.095z 
                 M340.509,267.006h-83.718V282.3h56.287l-61.786,73.763v10.518h90.071v-15.289h-62.305l61.438-73.472v-10.813H340.509z"/>
             </g>
-          </svg></i></span><div class="task-text"><div class="task-title">Text</div><div class="task-desc">Answer in text form</div></div></div>
+          </svg></i></span><div class="task-text"><div class="task-title">{{ _('Text') }}</div><div class="task-desc">{{ _('Answer in text form') }}</div></div></div>
           <div data-file="nums" class="task-item"><span class="icon" style="background-color: var(--accent-numbers);"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="17" height="17" stroke-width="1.5" stroke="currentColor" class="size-6">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.242 5.992h12m-12 6.003H20.24m-12 5.999h12M4.117 7.495v-3.75H2.99m1.125 3.75H2.99m1.125 0H5.24m-1.92 2.577a1.125 1.125 0 1 1 1.591 1.59l-1.83 1.83h2.16M2.99 15.745h1.125a1.125 1.125 0 0 1 0 2.25H3.74m0-.002h.375a1.125 1.125 0 0 1 0 2.25H2.99" />
-            </svg></span><div class="task-text"><div class="task-title">Number</div><div class="task-desc">Provide a numeric answer</div></div></div>
+            </svg></span><div class="task-text"><div class="task-title">{{ _('Number') }}</div><div class="task-desc">{{ _('Provide a numeric answer') }}</div></div></div>
           <div data-file="url" class="task-item"><span class="icon red"><svg fill="none" stroke="#fff" width="17" height="17" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <g transform="scale(0.125)">
               <path d="M84 128.6H54.6C36.6 128.6 22 114 22 96c0-9 3.7-17.2 9.6-23.1 5.9-5.9 14.1-9.6 23.1-9.6H84m24 65.3h29.4
                 c9 0 17.2-3.7 23.1-9.6 5.9-5.9 9.6-14.1 9.6-23.1 0-18-14.6-32.6-32.6-32.6H108M67.9 96h56.2"
                 stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
             </g>
-          </svg></span><div class="task-text"><div class="task-title">URL</div><div class="task-desc">Provide a link</div></div></div>
+          </svg></span><div class="task-text"><div class="task-title">{{ _('URL') }}</div><div class="task-desc">{{ _('Provide a link') }}</div></div></div>
             <div data-file="ratings" class="task-item"><span class="icon green">        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"
             width="16"
             height="16">
           <g transform="scale(0.0375)">
             <path d="M144 224C161.7 224 176 238.3 176 256L176 512C176 529.7 161.7 544 144 544L96 544C78.3 544 64 529.7 64 512L64 256C64 238.3 78.3 224 96 224L144 224zM334.6 80C361.9 80 384 102.1 384 129.4L384 133.6C384 140.4 382.7 147.2 380.2 153.5L352 224L512 224C538.5 224 560 245.5 560 272C560 291.7 548.1 308.6 531.1 316C548.1 323.4 560 340.3 560 360C560 383.4 543.2 402.9 521 407.1C525.4 414.4 528 422.9 528 432C528 454.2 513 472.8 492.6 478.3C494.8 483.8 496 489.8 496 496C496 522.5 474.5 544 448 544L360.1 544C323.8 544 288.5 531.6 260.2 508.9L248 499.2C232.8 487.1 224 468.7 224 449.2L224 262.6C224 247.7 227.5 233 234.1 219.7L290.3 107.3C298.7 90.6 315.8 80 334.6 80z"/>
           </g>
-        </svg></span><div class="task-text"><div class="task-title">Opinion Scale</div><div class="task-desc">Rate on an opinion scale</div></div></div>
+        </svg></span><div class="task-text"><div class="task-title">{{ _('Opinion Scale') }}</div><div class="task-desc">{{ _('Rate on an opinion scale') }}</div></div></div>
 
 
           <div data-file="stars" class="task-item"><span class="icon green">
@@ -6047,15 +6106,15 @@ body .quest-content {
             <svg viewBox="0 0 24 24" width="16" height="16"   xmlns="http://www.w3.org/2000/svg" stroke="#fff" fill="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />
             </svg>
-          </span><div class="task-text"><div class="task-title">Opinion Scale</div><div class="task-desc">Rate on an opinion scale</div></div></div>
+          </span><div class="task-text"><div class="task-title">{{ _('Opinion Scale') }}</div><div class="task-desc">{{ _('Rate on an opinion scale') }}</div></div></div>
           <div data-file="coin_holder_vote" class="task-item">
             <span class="icon" style="background-color:#F3B724;">
               <svg xmlns="http://www.w3.org/2000/svg" width="23" height="23"  xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" x="0px" y="0px" viewBox="0 0 24 30" style="enable-background:new 0 0 24 24;" fill=""xml:space="preserve"><g><g><path d="M23.697,3.04l-7-3c-0.205-0.088-0.446-0.028-0.587,0.147l-2,2.5c-0.095,0.118-0.131,0.272-0.098,0.42    c0.031,0.141,0.123,0.257,0.248,0.326L7.978,5.789C7.451,5.987,7,6.362,6.711,6.844l-2.076,3.46    c-0.442,0.737-0.477,1.636-0.092,2.404L4.689,13H2.5C2.224,13,2,13.224,2,13.5V23H0.5C0.224,23,0,23.224,0,23.5S0.224,24,0.5,24    h17c0.276,0,0.5-0.224,0.5-0.5S17.776,23,17.5,23H16v-7c0-0.038-0.014-0.071-0.021-0.106c0.938-0.635,2.01-1.615,2.945-3.129    c1.589-2.57,2.482-4.639,2.849-5.57l0.056,0.028c0.214,0.107,0.443,0.16,0.672,0.16c0.273,0,0.545-0.075,0.787-0.226    C23.734,6.882,24,6.405,24,5.881V3.499C24,3.299,23.881,3.119,23.697,3.04z M15,23H3v-9h2.507c0.012,0,0.024,0.001,0.037,0h3.964    c-0.451,0.274-1.005,0.619-1.706,1.065c-0.533,0.339-0.898,0.865-1.028,1.483c-0.131,0.618-0.01,1.249,0.343,1.777    c0.447,0.673,1.184,1.039,1.938,1.039c0.408,0,0.822-0.108,1.197-0.331l3.436-2.061c0.197-0.048,0.68-0.187,1.312-0.502V23z     M8.362,11.737c0.765-0.328,1.788-0.922,2.307-1.527c0.399,0.234,1.027,0.535,1.812,0.689c-0.558,0.691-1.118,1.531-1.355,2.126    C11.085,13.014,11.045,13,11,13H8.946C8.84,12.503,8.595,12.064,8.362,11.737z M18.076,12.239    c-1.972,3.19-4.646,3.767-4.672,3.772c-0.056,0.012-0.111,0.033-0.16,0.062L9.74,18.175c-0.61,0.367-1.396,0.19-1.792-0.404    c-0.2-0.301-0.269-0.661-0.195-1.014c0.075-0.352,0.283-0.653,0.587-0.846c2.687-1.711,3.172-1.899,3.162-1.91    c0.277,0,0.499-0.2,0.499-0.476c0.051-0.313,0.962-1.777,1.855-2.67c0.143-0.143,0.186-0.358,0.108-0.545    c-0.077-0.187-0.26-0.309-0.462-0.309c-1.556,0-2.676-0.881-2.687-0.89c-0.15-0.119-0.351-0.175-0.525-0.091    c-0.174,0.083-0.28,0.227-0.28,0.419C9.833,9.868,7.914,10.953,7.5,11c-0.206,0-0.389,0.125-0.464,0.317    c-0.075,0.192-0.025,0.41,0.126,0.55c0.006,0.006,0.53,0.504,0.744,1.133H5.808l-0.369-0.74c-0.231-0.461-0.211-1,0.055-1.442    l2.076-3.46c0.174-0.29,0.444-0.514,0.76-0.633l7.142-2.678l5.403,2.701C20.544,7.593,19.661,9.674,18.076,12.239z M23,5.883    c0,0.252-0.166,0.381-0.237,0.425s-0.262,0.134-0.486,0.022l-7-3.5l1.376-1.719L23,3.831V5.883z"/></g></g><text x="0" y="39" fill="currentColor" font-size="5px" font-weight="bold" font-family="'Helvetica Neue', Helvetica, Arial-Unicode, Arial, Sans-serif">
               </svg> 
             </span>
             <div class="task-text">
-              <div class="task-title">Coin Holder Vote</div>
-              <div class="task-desc">Holders spend ZEC to vote for a project</div>
+              <div class="task-title">{{ _('Coin Holder Vote') }}</div>
+              <div class="task-desc">{{ _('Holders spend ZEC to vote for a project') }}</div>
             </div>
           </div>          
         </div>
@@ -6070,7 +6129,7 @@ body .quest-content {
 
       <div class="preview-box-arra">
         <div class="preview-header-arriall">
-          <span>Quest Preview</span>
+          <span>{{ _('Quest Preview') }}</span>
           <button class="preview-cancel" onclick="closePreview()">✕</button>
         </div>
 
@@ -6083,7 +6142,7 @@ body .quest-content {
 
 <div class="draft-menu" id="draftMenu">
   <button class="draft-menu-item" id="draftMenuItem" onclick="saveDraftSubquest();">
-    <span id="draftMenuText">Save as Draft</span>
+    <span id="draftMenuText">{{ _('Save as Draft') }}</span>
     <svg id="draftSpinner" class="draft-spinner" width="14" height="14" viewBox="0 0 24 24" style="display:none;">
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="42" stroke-dashoffset="15"></circle>
     </svg>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bot Protection</title>
+  <title>{{ _('Bot Protection') }}</title>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,28 +16,25 @@
 
 <div class="royal-card-conatiner-init">
 
-  <h1 class="interger">Enable Bot Protection</h1>
+  <h1 class="interger">{{ _('Enable Bot Protection') }}</h1>
 
   <p class="subtext">
-    Decide how tight you want your bot defenses.
-    You can always update this later in Settings.
+    {{ _('Decide how tight you want your bot defenses. You can always update this later in Settings.') }}
   </p>
 
   <div class="choice-wrapper">
 
     <div class="choice-box" data-option="bot">
-      <h3>Top-Tier Security</h3>
+      <h3>{{ _('Top-Tier Security') }}</h3>
       <p>
-        Require users to connect a verified shielded ZEC wallet.
-        Strong protection backed by Zcash's native privacy guarantees.
+        {{ _('Require users to connect a verified shielded ZEC wallet. Strong protection backed by Zcash\'s native privacy guarantees.') }}
       </p>
     </div>
 
     <div class="choice-box" data-option="social">
-      <h3>Standard Protection</h3>
+      <h3>{{ _('Standard Protection') }}</h3>
       <p>
-        Require users to connect both Discord and Twitter accounts.
-        This can be turned off anytime in Settings.
+        {{ _('Require users to connect both Discord and Twitter accounts. This can be turned off anytime in Settings.') }}
       </p>
     </div>
 
@@ -55,11 +52,11 @@
       <a href="/{{ community_slug }}/setup1"
         class="secondary-btn"
         onclick="event.preventDefault(); navigateTo(this.href);">
-        Back
+        {{ _('Back') }}
       </a>
 
       <button class="main-login-btn" onclick="submitNext()">
-        Next
+        {{ _('Next') }}
       </button>
     </div>
 

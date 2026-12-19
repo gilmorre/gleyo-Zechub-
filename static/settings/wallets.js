@@ -47,7 +47,7 @@ async function disconnectZec() {
 
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Disconnecting...";
+    btn.textContent = __t("Disconnecting...");
   }
 
 
@@ -129,7 +129,7 @@ async function disconnectZec() {
 
     if(btn){
       btn.disabled = false;
-      btn.textContent = "Disconnect Zcash";
+      btn.textContent = __t("Disconnect Zcash");
     }
 
   }

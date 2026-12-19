@@ -1,9 +1,31 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='invite_teams.css') }}?v2">
+
+<!-- Translations + URLs for invite_team.js (static JS can't run Jinja) -->
+<div id="team-i18n" hidden
+  data-role-admin="{{ _('Admin') }}"
+  data-role-editor="{{ _('Editor') }}"
+  data-role-reviewer="{{ _('Reviewer') }}"
+  data-role-member="{{ _('Member') }}"
+  data-role-ban="{{ _('Banned') }}"
+  data-copy-link="{{ _('Copy invite link') }}"
+  data-generating="{{ _('Generating...') }}"
+  data-sending="{{ _('Sending...') }}"
+  data-network-error="{{ _('Network error') }}"
+  data-copied="{{ _('Copied!') }}"
+  data-members="{{ _('Members') }}"
+  data-joined="{{ _('Joined') }}"
+  data-inviter-id="{{ current_user.id }}"
+  data-inviter-username="{{ current_user.username }}"
+  data-role-updated="{{ _('Role updated to') }}"
+  data-invite-sent="{{ _('Invitation link sent to') }}"
+  data-sprint-img="{{ url_for('static', filename='sprint.png') }}"
+></div>
+
 <div class="team-wrapper">
   <div class="team-container">
       <div class="team-header">
-        <h1>Members</h1>
-        <p>Manage members and their permissions</p>
+        <h1>{{ _('Members') }}</h1>
+        <p>{{ _('Manage members and their permissions') }}</p>
       </div>
       <div class="team-search-box-main mob" style="padding-top: 10px;backdrop-filter: blur(14px);">
         <div class="team-search-box">
@@ -13,7 +35,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" class="input-style" placeholder="Search by name">
+        <input type="text" class="input-style" placeholder="{{ _('Search by name') }}">
         </div>
       </div>
 
@@ -23,7 +45,7 @@
       </svg>
         <span>
           {% if team_cap == 1 %}
-            You're on the Free plan, which only includes the community creator on the team. Upgrade to Standard to add admins, editors and reviewers. You can still invite regular members.
+            {{ _('You\'re on the Free plan, which only includes the community creator on the team. Upgrade to Standard to add admins, editors and reviewers. You can still invite regular members.') }}
           {% else %}
             You've reached your plan's limit of {{ team_cap }} team members. Upgrade to add more. You can still invite regular members.
           {% endif %}
@@ -37,7 +59,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" class="input-style" placeholder="Search by name">
+          <input type="text" class="input-style" placeholder="{{ _('Search by name') }}">
         </div>
 
 
@@ -46,7 +68,7 @@
             <rect x="9" y="9" width="13" height="13" rx="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
-          Copy invite link
+          {{ _('Copy invite link') }}
         </button>
 
 
@@ -57,7 +79,7 @@
           </svg>
 
 
-          Send invites
+          {{ _('Send invites') }}
         </button>
 
 
@@ -77,7 +99,7 @@
       <div class="all-team-conatiner">
 
         <div class="team-members-list">
-          <h3 style="color: var(--text-main);">{{ total_members }} Members</h3>
+          <h3 style="color: var(--text-main);">{{ total_members }} {{ _('Members') }}</h3>
 
           {% for _ in range(4) %}
           <div class="team-member skeleton-row">
@@ -102,7 +124,7 @@
       <div class="send-invite-email">
 
         <div class="invite-together">
-          <h3 style="color: var(--text-main);">Send invite</h3>
+          <h3 style="color: var(--text-main);">{{ _('Send invite') }}</h3>
           <svg class="modal-close-icon" viewBox="0 0 24 24"
               stroke="currentColor" stroke-width="2" fill="none"
               stroke-linecap="round" stroke-linejoin="round">
@@ -110,11 +132,11 @@
             <line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
         </div>
-          <textarea id="invite-emails" class="invitee-email" placeholder="example@gmail.com"name="" id=""></textarea>
+          <textarea id="invite-emails" class="invitee-email" placeholder="{{ _('example@gmail.com') }}"name="" id=""></textarea>
 
-        <div class="invite-as">invite as</div>
-          <div class="invite-user">
-            <span >{{ 'Member' if team_locked else 'Editor' }}</span> 
+        <div class="invite-as">{{ _('invite as') }}</div>
+          <div class="invite-user" data-selected-role="{{ 'member' if team_locked else 'editor' }}">
+            <span>{{ _('Member') if team_locked else _('Editor') }}</span> 
             <svg xmlns="http://www.w3.org/2000/svg" class="chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
@@ -128,7 +150,7 @@
             </svg>
 
 
-            Send invite link
+            {{ _('Send invite link') }}
           </button>
       </div>
     </div>
@@ -139,7 +161,7 @@
       <div class="link-invite-box">
 
         <div class="invite-header">
-          <h3 style="color: var(--text-main)">Copy invite link</h3>
+          <h3 style="color: var(--text-main)">{{ _('Copy invite link') }}</h3>
           <svg class="modal-close-icon-link" viewBox="0 0 24 24"
               stroke="currentColor" stroke-width="2" fill="none"
               stroke-linecap="round" stroke-linejoin="round">
@@ -148,12 +170,12 @@
           </svg>
         </div>
 
-        <p style="margin: 0; margin-bottom: 3px;" class="invite-info">The invite link will be valid for 7 days or until used 3 times.</p>
+        <p style="margin: 0; margin-bottom: 3px;" class="invite-info">{{ _('The invite link will be valid for 7 days or until used 3 times.') }}</p>
 
         <div class="invite-user-select">
-          <div class="invite-as">Invite as</div>
+          <div class="invite-as">{{ _('Invite as') }}</div>
           <div class="invite-user-dropdown" data-selected-role="{{ 'member' if team_locked else 'editor' }}">
-            <span>{{ 'Member' if team_locked else 'Editor' }}</span>
+            <span>{{ _('Member') if team_locked else _('Editor') }}</span>
             <svg xmlns="http://www.w3.org/2000/svg" class="chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
@@ -166,7 +188,7 @@
             <rect x="9" y="9" width="13" height="13" rx="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
-          Copy invite link
+          {{ _('Copy invite link') }}
         </button>
       </div>
     </div>
@@ -176,18 +198,18 @@
 </div>
 
 <div class="team-role-dropdown">
-  <div data-link="admin" class="{% if team_locked %}locked{% endif %}">Admin</div>
-  <div data-link="editor" class="{% if team_locked %}locked{% endif %}">Editor</div>
-  <div data-link="reviewer" class="{% if team_locked %}locked{% endif %}">Reviewer</div>
-  <div data-link="member">Member</div>
+  <div data-link="admin" class="{% if team_locked %}locked{% endif %}">{{ _('Admin') }}</div>
+  <div data-link="editor" class="{% if team_locked %}locked{% endif %}">{{ _('Editor') }}</div>
+  <div data-link="reviewer" class="{% if team_locked %}locked{% endif %}">{{ _('Reviewer') }}</div>
+  <div data-link="member">{{ _('Member') }}</div>
 </div>
 
 
 <div class="team-role-invite">
-  <div data-invite="admin" class="{% if team_locked %}locked{% endif %}">Admin</div>
-  <div data-invite="editor" class="{% if team_locked %}locked{% endif %}">Editor</div>
-  <div data-invite="reviewer" class="{% if team_locked %}locked{% endif %}">Reviewer</div>
-  <div data-invite="member">Member</div>
+  <div data-invite="admin" class="{% if team_locked %}locked{% endif %}">{{ _('Admin') }}</div>
+  <div data-invite="editor" class="{% if team_locked %}locked{% endif %}">{{ _('Editor') }}</div>
+  <div data-invite="reviewer" class="{% if team_locked %}locked{% endif %}">{{ _('Reviewer') }}</div>
+  <div data-invite="member">{{ _('Member') }}</div>
 </div>
 
 <div id="toast" class="toast" style="
@@ -202,20 +224,20 @@
 
 
 <div class="team-role-filter" id="teamRoleFilter">
-  <div data-filter="all">All</div>
-  <div data-filter="admin">Admin</div>
-  <div data-filter="editor">Editor</div>
-  <div data-filter="reviewer">Reviewer</div>
-  <div data-filter="member">Member</div>
-  <div data-filter="ban">Ban</div>
+  <div data-filter="all">{{ _('All') }}</div>
+  <div data-filter="admin">{{ _('Admin') }}</div>
+  <div data-filter="editor">{{ _('Editor') }}</div>
+  <div data-filter="reviewer">{{ _('Reviewer') }}</div>
+  <div data-filter="member">{{ _('Member') }}</div>
+  <div data-filter="ban">{{ _('Ban') }}</div>
 </div>
  
 
 
  <div id="roleDropdown" class="team-role-menu" style="display:none; position: fixed;">
-  <div data-role="admin" class="{% if team_locked %}locked{% endif %}">Admin</div>
-  <div data-role="editor" class="{% if team_locked %}locked{% endif %}">Editor</div>
-  <div data-role="reviewer" class="{% if team_locked %}locked{% endif %}">Reviewer</div>
-  <div data-role="member">Member</div>
-  <div data-role="ban" class="ban" style="color:#f66;">Ban</div>
+  <div data-role="admin" class="{% if team_locked %}locked{% endif %}">{{ _('Admin') }}</div>
+  <div data-role="editor" class="{% if team_locked %}locked{% endif %}">{{ _('Editor') }}</div>
+  <div data-role="reviewer" class="{% if team_locked %}locked{% endif %}">{{ _('Reviewer') }}</div>
+  <div data-role="member">{{ _('Member') }}</div>
+  <div data-role="ban" class="ban" style="color:#f66;">{{ _('Ban') }}</div>
 </div>

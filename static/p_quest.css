@@ -1437,7 +1437,7 @@ background-color: var(--bg-app);
    DROPDOWN (GLASS UI)
 ================================ */
 .quest-filter-dropdown{
-  background: rgba(20, 25, 40, 0.35);   /* transparent */
+  background: rgba(20, 25, 40, 0.35);  
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 0.9px solid rgba(255,255,255,0.08);
@@ -1447,12 +1447,7 @@ background-color: var(--bg-app);
   color: var(--text-main) !important;
   display:flex;
   flex-direction:column;
-  gap:10px;
-
-  box-shadow:
-    0 20px 50px rgba(0,0,0,.45),
-    inset 0 0 0 1px rgba(255,255,255,.04);
-
+  gap:10px; 
   animation: filterPop .18s ease-out;
 }
 
@@ -1905,8 +1900,7 @@ background-color: var(--bg-app);
   height: calc(100dvh - 94px - var(--join-banner-height));          
  
 }
-
-
+ 
 
 .tasks-list, .logic-social{
   flex: 0 0 auto;

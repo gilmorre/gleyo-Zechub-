@@ -401,13 +401,13 @@ function inject() {
   <div id="zec-view-list" class="zec-view zec-active">
     <div class="zec-err" id="zec-err-bar"></div>
     <div class="zec-head">
-      <h2>Connect ZEC Wallet</h2>
+      <h2>${__th("Connect ZEC Wallet")}</h2>
       <button class="zec-close" id="zec-close-btn">&#215;</button>
     </div>
-    <div class="zec-sub">Native Zcash · shielded privacy</div>
+    <div class="zec-sub">${__th("Native Zcash · shielded privacy")}</div>
 
     <div class="zec-addr-wrap">
-      <label class="zec-addr-label">Your Shielded Zcash Address</label>
+      <label class="zec-addr-label">${__th("Your Shielded Zcash Address")}</label>
       <input
         class="zec-addr-input"
         id="zec-user-address"
@@ -419,16 +419,16 @@ function inject() {
       <div class="zec-addr-err" id="zec-addr-err"></div>
       <div class="zec-addr-ok" id="zec-addr-ok"></div>
       <a class="zec-guide-link" href="${WALLET_GUIDE_URL}" target="_blank" rel="noopener">
-        Don't have a wallet? Get one with Zodl →
+        ${__th("Don't have a wallet? Get one with Zodl →")}
       </a>
     </div>
 
     <div class="zec-note">
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.1"/><path d="M6 4v3M6 7.5v.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
-      Paste your shielded (u1...) address above. This is where your ZEC rewards will be sent.
+      ${__th("Paste your shielded (u1...) address above. This is where your ZEC rewards will be sent.")}
     </div>
 
-    <button class="zec-connect-submit" id="zec-connect-submit-btn">Connect</button>
+    <button class="zec-connect-submit" id="zec-connect-submit-btn">${__th("Connect")}</button>
   </div>
 
   <!-- CONNECTING VIEW -->
@@ -437,16 +437,16 @@ function inject() {
       <div class="zec-ring-outer"></div>
       <div class="zec-ring"></div>
     </div>
-    <div class="zec-conn-status" id="zec-conn-status">Validating address…</div>
-    <button class="zec-cancel" id="zec-cancel-btn">Cancel</button>
+    <div class="zec-conn-status" id="zec-conn-status">${__th("Validating address…")}</div>
+    <button class="zec-cancel" id="zec-cancel-btn">${__th("Cancel")}</button>
   </div>
 
   <!-- DONE VIEW -->
   <div id="zec-view-done" class="zec-view">
     <div class="zec-done-wrap">
       <div class="zec-done-icon">⚡</div>
-      <div class="zec-done-title">Wallet Connected!</div>
-      <div class="zec-done-sub" id="zec-done-sub">Wallet connected successfully.</div>
+      <div class="zec-done-title">${__th("Wallet Connected!")}</div>
+      <div class="zec-done-sub" id="zec-done-sub">${__th("Wallet connected successfully.")}</div>
     </div>
   </div>
 
@@ -477,7 +477,7 @@ function bindEvents() {
     if (!val) { errEl.textContent = ''; okEl.textContent = ''; return; }
 
     if (!val.startsWith('u1')) {
-      errEl.textContent = 'Must start with u1 (Unified)';
+      errEl.textContent = __t("Must start with u1 (Unified)");
       okEl.textContent = '';
       return;
     }
@@ -496,10 +496,10 @@ function bindEvents() {
         });
         const data = await res.json();
         if (data.valid) {
-          okEl.textContent = '✓ Valid shielded address';
+          okEl.textContent = __t("✓ Valid shielded address");
           errEl.textContent = '';
         } else {
-          errEl.textContent = data.error || 'Invalid address';
+          errEl.textContent = data.error || __t("Invalid address");
           okEl.textContent = '';
         }
       } catch (_) {}
@@ -534,18 +534,18 @@ async function submitConnect() {
   const userAddress = addrInput ? addrInput.value.trim() : '';
 
   if (!userAddress) {
-    if (addrErr) addrErr.textContent = 'Please enter your shielded Zcash address first.';
+    if (addrErr) addrErr.textContent = __t("Please enter your shielded Zcash address first.");
     addrInput && addrInput.focus();
     return;
   }
 
   if (!userAddress.startsWith('u1')) {
-    if (addrErr) addrErr.textContent = 'Must start with u1 (Unified)';
+    if (addrErr) addrErr.textContent = __t("Must start with u1 (Unified)");
     addrInput && addrInput.focus();
     return;
   }
 
-  document.getElementById('zec-conn-status').textContent = 'Validating and connecting…';
+  document.getElementById('zec-conn-status').textContent = __t("Validating and connecting…");
   showView('zec-view-connecting');
 
   try {
@@ -561,7 +561,7 @@ async function submitConnect() {
 
     if (!res.ok || !data.success) {
       showView('zec-view-list');
-      if (addrErr) addrErr.textContent = data.error || 'Could not connect wallet.';
+      if (addrErr) addrErr.textContent = data.error || __t("Could not connect wallet.");
       return;
     }
 
@@ -577,7 +577,7 @@ async function submitConnect() {
 // ── Confirmed — update UI in place ───────────────────
 
 function onConnected(wallet) {
-  document.getElementById('zec-done-sub').textContent = 'Wallet connected successfully.';
+  document.getElementById('zec-done-sub').textContent = __t("Wallet connected successfully.");
   showView('zec-view-done');
 
   setTimeout(() => {

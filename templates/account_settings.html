@@ -2,12 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Account Settings</title>
+<title>{{ _('Account Settings') }}</title>
+<script type="application/json" id="account-i18n">
+{{ {
+  "General": _("General"),
+  "Security": _("Security"),
+  "Linked Accounts": _("Linked Accounts"),
+  "Skills": _("Skills"),
+  "Wallet": _("Wallet"),
+  "Back to {label}": _("Back to {label}"),
+  "Access granted": _("Access granted"),
+  "Account locked": _("Account locked"),
+  "Enter your 6-digit passcode": _("Enter your 6-digit passcode"),
+  "Wrong — {n} attempt left": _("Wrong — {n} attempt left"),
+  "Wrong — {n} attempts left": _("Wrong — {n} attempts left"),
+  "Sending...": _("Sending..."),
+  "Sent": _("Sent"),
+  "Failed to send email": _("Failed to send email"),
+  "Code verified! Redirecting...": _("Code verified! Redirecting..."),
+  "Disconnecting...": _("Disconnecting..."),
+  "Not connected": _("Not connected"),
+  "Connect": _("Connect"),
+  "Disconnect": _("Disconnect"),
+  "Account disconnected successfully": _("Account disconnected successfully"),
+  "Failed to disconnect account": _("Failed to disconnect account"),
+  "Wrong code — try again": _("Wrong code — try again"),
+  "Enter the 6-digit code from your authenticator app.": _("Enter the 6-digit code from your authenticator app."),
+  "Change email": _("Change email"),
+  "Enter your new email address": _("Enter your new email address"),
+  "Cancel": _("Cancel"),
+  "Continue": _("Continue"),
+  "Email already taken": _("Email already taken"),
+  "That’s already your email": _("That’s already your email"),
+  "Please log in again": _("Please log in again"),
+  "Failed to send verification code": _("Failed to send verification code"),
+  "Verify email": _("Verify email"),
+  "Enter the 6-digit code sent to": _("Enter the 6-digit code sent to"),
+  "Didn’t receive any code?": _("Didn’t receive any code?"),
+  "Resend": _("Resend"),
+  "Verify": _("Verify"),
+  "New code sent": _("New code sent"),
+  "Wait {n}s": _("Wait {n}s"),
+  "Code expired. Please resend.": _("Code expired. Please resend."),
+  "Save changes": _("Save changes"),
+  "Saving...": _("Saving..."),
+  "Emoji not allowed in username": _("Emoji not allowed in username"),
+  "Username can only contain letters, numbers and underscores": _("Username can only contain letters, numbers and underscores"),
+  "Failed to update profile": _("Failed to update profile"),
+  "Only image files are allowed": _("Only image files are allowed"),
+  "Banner must be a PNG, JPG or WebP image": _("Banner must be a PNG, JPG or WebP image"),
+  "Banner must be under {n}MB": _("Banner must be under {n}MB"),
+  "Banner must be at least {w}×{h}px": _("Banner must be at least {w}×{h}px"),
+  "Couldn’t read that image": _("Couldn’t read that image"),
+  "Delete account": _("Delete account"),
+  "To protect your account, we’ll first verify this action with a one-time code sent to your email address.": _("To protect your account, we’ll first verify this action with a one-time code sent to your email address."),
+  "After verification, your account will be scheduled for deletion and permanently removed after": _("After verification, your account will be scheduled for deletion and permanently removed after"),
+  "30 days": _("30 days"),
+  "During this period, you won’t be able to access your account. All your messages in community chats will be deleted. If you change your mind within 30 days, you can contact our support team to request account restoration.": _("During this period, you won’t be able to access your account. All your messages in community chats will be deleted. If you change your mind within 30 days, you can contact our support team to request account restoration."),
+  "Account deletion scheduled": _("Account deletion scheduled"),
+  "Your account has been scheduled for deletion and will be permanently removed after": _("Your account has been scheduled for deletion and will be permanently removed after"),
+  "You can contact support within this period if you change your mind.": _("You can contact support within this period if you change your mind."),
+  "Close": _("Close"),
+  "Confirm account deletion": _("Confirm account deletion"),
+  "to confirm account deletion.": _("to confirm account deletion."),
+  "your email address": _("your email address"),
+  "Deleting...": _("Deleting..."),
+  "Delete": _("Delete"),
+  "Failed to delete account. Try again.": _("Failed to delete account. Try again.")
+} | tojson }}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
-<link rel="stylesheet" href="{{ url_for('static', filename='accountsettings.css') }}?v=12">
-<script src="{{ url_for('static', filename='settings/account_setting.js') }}?v=8" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='accountsettings.css') }}?v=13">
+<script src="{{ url_for('static', filename='settings/account_setting.js') }}?v=1" defer></script>
 
 <style>
   @keyframes skshimmer {
@@ -59,7 +127,7 @@
 
 
 
-  <h1 id="chngaer-this">Account Settings</h1>
+  <h1 id="chngaer-this">{{ _('Account Settings') }}</h1>
 </header>
 
 <div class="settings-layout">
@@ -75,7 +143,7 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"/>
         </svg>
-        <span>Back to home</span>
+        <span>{{ _('Back to home') }}</span>
       </a>
 
       <div class="sidebar-title">{{ user.username }}</div>
@@ -84,7 +152,7 @@
         href="/settings/general"
         data-path="/settings/general"
         onclick="event.preventDefault(); loadSettingsSection(this.dataset.path)">
-        General
+        {{ _('General') }}
       </a>
 
 
@@ -99,7 +167,7 @@
           <path d="M32.83,17.92l3.64,7.37a.16.16,0,0,0,.1.08l8.14,1.18a.13.13,0,0,1,.07.23L38.9,32.51a.12.12,0,0,0,0,.12l1.39,8.1a.14.14,0,0,1-.2.15l-7.27-3.83a.15.15,0,0,0-.13,0l-7.27,3.83a.14.14,0,0,1-.2-.15l1.39-8.1a.15.15,0,0,0,0-.12l-5.88-5.73a.13.13,0,0,1,.07-.23l8.13-1.18a.15.15,0,0,0,.11-.08l3.63-7.37A.13.13,0,0,1,32.83,17.92Z" stroke-linecap="round"/>
         </svg>
 
-        Security
+        {{ _('Security') }}
       </a>
 
 
@@ -135,7 +203,7 @@
 
 
 
-        Linked Accounts
+        {{ _('Linked Accounts') }}
       </a>
 
       <a class="nav-item"
@@ -145,7 +213,7 @@
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M3 12H21M7 12V14M17 12V14M8 7H7.8C6.11984 7 5.27976 7 4.63803 7.32698C4.07354 7.6146 3.6146 8.07354 3.32698 8.63803C3 9.27976 3 10.1198 3 11.8V16.2C3 17.8802 3 18.7202 3.32698 19.362C3.6146 19.9265 4.07354 20.3854 4.63803 20.673C5.27976 21 6.11984 21 7.8 21H16.2C17.8802 21 18.7202 21 19.362 20.673C19.9265 20.3854 20.3854 19.9265 20.673 19.362C21 18.7202 21 17.8802 21 16.2V11.8C21 10.1198 21 9.27976 20.673 8.63803C20.3854 8.07354 19.9265 7.6146 19.362 7.32698C18.7202 7 17.8802 7 16.2 7H16M8 7V6C8 5.06812 8 4.60218 8.15224 4.23463C8.35523 3.74458 8.74458 3.35523 9.23463 3.15224C9.60218 3 10.0681 3 11 3H13C13.9319 3 14.3978 3 14.7654 3.15224C15.2554 3.35523 15.6448 3.74458 15.8478 4.23463C16 4.60218 16 5.06812 16 6V7M8 7H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        Skills
+        {{ _('Skills') }}
       </a>
       
       <a class="nav-item"
@@ -160,7 +228,7 @@
           <path fill-rule="evenodd" clip-rule="evenodd" d="M19 14C19 14.5523 18.5523 15 18 15C17.4477 15 17 14.5523 17 14C17 13.4477 17.4477 13 18 13C18.5523 13 19 13.4477 19 14Z" fill="currentColor"/>
         </svg>
 
-        Wallets
+        {{ _('Wallets') }}
       </a>
 
       <a href="{{ url_for('logout') }}" class="nav-item rednav"  style="font-size: 14px;" onclick="event.preventDefault(); logoutUser(this.href)">
@@ -170,7 +238,7 @@
         <polyline points="16 17 21 12 16 7"/>
         <line x1="21" y1="12" x2="9" y2="12"/>
         </svg>
-        Logout
+        {{ _('Logout') }}
       </a>
     </aside>
     
@@ -187,13 +255,13 @@
 
   <div class="modal-backdrop" id="ticketConfirmModal"  >
   <div class="modal-card">
-    <h4 id="modalTitle">Disable tickets</h4>
+    <h4 id="modalTitle">{{ _('Disable tickets') }}</h4>
     <p id="modalMessage"></p>
 
     <div class="modal-actions">
-      <button class="btn-secondary" id="modalCancel">Cancel</button>
+      <button class="btn-secondary" id="modalCancel">{{ _('Cancel') }}</button>
       <button class="btn-danger active" id="modalConfirm">
-        Confirm
+        {{ _('Confirm') }}
       </button>
     </div>
   </div>
@@ -228,15 +296,15 @@
         <div class="attempt-pip" id="pip2"></div><div class="attempt-pip" id="pip3"></div>
         <div class="attempt-pip" id="pip4"></div>
       </div>
-      <div><div class="greeting">Welcome back</div><div class="title">Enter Passcode</div></div>
-      <div class="subtitle" id="subtitle">Enter your 6-digit passcode</div>
+      <div><div class="greeting">{{ _('Welcome back') }}</div><div class="title">{{ _('Enter Passcode') }}</div></div>
+      <div class="subtitle" id="subtitle">{{ _('Enter your 6-digit passcode') }}</div>
       <div class="dots" id="dots">
         <div class="dot"></div><div class="dot"></div><div class="dot"></div>
         <div class="dot"></div><div class="dot"></div><div class="dot"></div>
       </div>
       <div class="locked-banner" id="lockedBanner">
         <div class="locked-timer" id="lockedTimer">0:30</div>
-        <div class="locked-msg">Too many attempts — try again in</div>
+        <div class="locked-msg">{{ _('Too many attempts — try again in') }}</div>
       </div>
       <div class="pad" id="pad">
         <button class="key" data-val="1"><span class="key-num">1</span></button>
@@ -257,7 +325,7 @@
           </span>
         </button>
       </div>
-      <a class="forgot" id="forgotBtn" href="#">Forgot passcode?</a>
+      <a class="forgot" id="forgotBtn" href="#">{{ _('Forgot passcode?') }}</a>
     </div>
 
     <div class="screen" id="successScreen">
@@ -266,30 +334,34 @@
           <path d="M14 27l9 9 16-18" stroke="#4fffa0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-      <div class="success-title">Unlocked</div>
-      <div class="success-sub">Welcome back.<br/>You're all set.</div>
+      <div class="success-title">{{ _('Unlocked') }}</div>
+      <div class="success-sub">{{ _('Welcome back.') }}<br/>{{ _('You\'re all set.') }}</div>
     </div>
 
     <div class="screen" id="forgotScreen">
       <div class="screen-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
-          <rect x="3" y="11" width="18" height="11" rx="2"/>
-          <path d="M7 11V7a5 5 0 0110 0v4"/>
-          <circle cx="12" cy="16" r="1" fill="#c9b8ff" stroke="none"/>
-        </svg>
+      <svg viewBox="-0.5 0 25 25" width="28" height="28"  fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9.00977 21.39H19.0098C20.0706 21.39 21.0881 20.9685 21.8382 20.2184C22.5883 19.4682 23.0098 18.4509 23.0098 17.39V7.39001C23.0098 6.32915 22.5883 5.31167 21.8382 4.56152C21.0881 3.81138 20.0706 3.39001 19.0098 3.39001H7.00977C5.9489 3.39001 4.93148 3.81138 4.18134 4.56152C3.43119 5.31167 3.00977 6.32915 3.00977 7.39001V12.39" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M1.00977 18.39H11.0098" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M1.00977 15.39H5.00977" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22.209 5.41992C16.599 16.0599 9.39906 16.0499 3.78906 5.41992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
       </div>
-      <div class="screen-title">Forgot your passcode?</div>
-      <div class="screen-sub">Choose a recovery method below.</div>
+      <div class="screen-title">{{ _('Forgot your passcode?') }}</div>
+      <div class="screen-sub">{{ _('Choose a recovery method below.') }}</div>
       <div class="opt-list">
         <div class="opt-row" id="goEmail">
           <div class="opt-ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 8l10 6 10-6"/>
-            </svg>
+              <svg viewBox="-0.5 0 25 25" width="28" height="28"  fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9.00977 21.39H19.0098C20.0706 21.39 21.0881 20.9685 21.8382 20.2184C22.5883 19.4682 23.0098 18.4509 23.0098 17.39V7.39001C23.0098 6.32915 22.5883 5.31167 21.8382 4.56152C21.0881 3.81138 20.0706 3.39001 19.0098 3.39001H7.00977C5.9489 3.39001 4.93148 3.81138 4.18134 4.56152C3.43119 5.31167 3.00977 6.32915 3.00977 7.39001V12.39" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M1.00977 18.39H11.0098" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M1.00977 15.39H5.00977" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22.209 5.41992C16.599 16.0599 9.39906 16.0499 3.78906 5.41992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
           </div>
           <div class="opt-txt">
-            <span class="opt-lbl">Email reset link</span>
-            <span class="opt-dsc">Sent to your registered email address</span>
+            <span class="opt-lbl">{{ _('Email reset link') }}</span>
+            <span class="opt-dsc">{{ _('Sent to your registered email address') }}</span>
           </div>
         </div>
         <div class="opt-row" id="go2FA" style="display: none;">
@@ -299,8 +371,8 @@
             </svg>
           </div>
           <div class="opt-txt">
-            <span class="opt-lbl">2FA verification</span>
-            <span class="opt-dsc">Enter the 6-digit code from your authenticator</span>
+            <span class="opt-lbl">{{ _('2FA verification') }}</span>
+            <span class="opt-dsc">{{ _('Enter the 6-digit code from your authenticator') }}</span>
           </div>
         </div>
         <div class="opt-row" id="goSupport">
@@ -310,8 +382,8 @@
             </svg>
           </div>
           <div class="opt-txt">
-            <span class="opt-lbl">Contact support</span>
-            <span class="opt-dsc">Our team will verify and restore access</span>
+            <span class="opt-lbl">{{ _('Contact support') }}</span>
+            <span class="opt-dsc">{{ _('Our team will verify and restore access') }}</span>
           </div>
         </div>
       </div>
@@ -332,29 +404,32 @@
           <line class="cls-1" x1="11" y1="16" x2="20" y2="7" />
           <line class="cls-1" x1="20" y1="25" x2="11" y2="16" />
         </svg>
-        Back to passcode entry
+        {{ _('Back to passcode entry') }}
       </button>
     </div>
 
     <div class="screen" id="emailScreen">
       <div class="screen-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
-          <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 8l10 6 10-6"/>
+        <svg viewBox="-0.5 0 25 25" width="28" height="28"  fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.00977 21.39H19.0098C20.0706 21.39 21.0881 20.9685 21.8382 20.2184C22.5883 19.4682 23.0098 18.4509 23.0098 17.39V7.39001C23.0098 6.32915 22.5883 5.31167 21.8382 4.56152C21.0881 3.81138 20.0706 3.39001 19.0098 3.39001H7.00977C5.9489 3.39001 4.93148 3.81138 4.18134 4.56152C3.43119 5.31167 3.00977 6.32915 3.00977 7.39001V12.39" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M1.00977 18.39H11.0098" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M1.00977 15.39H5.00977" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22.209 5.41992C16.599 16.0599 9.39906 16.0499 3.78906 5.41992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-      <div class="screen-title">Email reset link</div>
-      <div class="screen-sub">Enter your email and we'll send you a link to reset your passcode.</div>
+      <div class="screen-title">{{ _('Email reset link') }}</div>
+      <div class="screen-sub">{{ _('Enter your email and we\'ll send you a link to reset your passcode.') }}</div>
 
       <div class="sent-badge" id="sentBadge">
         <div class="sent-badge-dot"></div>
-        <div class="sent-badge-txt">Reset link sent — check your inbox</div>
+        <div class="sent-badge-txt">{{ _('Reset link sent — check your inbox') }}</div>
       </div>
 
       <div class="input-group">
-        <label class="input-label" for="emailInput" style="font-size: 12px;">Email address</label>
+        <label class="input-label" for="emailInput" style="font-size: 12px;">{{ _('Email address') }}</label>
         <input class="text-input" id="emailInput" type="email" value="{{ user.email }}" readonly autocomplete="email"/>
       </div>
-      <button class="primary-btn" id="sendEmailBtn">Send reset link</button>
+      <button class="primary-btn" id="sendEmailBtn">{{ _('Send reset link') }}</button>
       <button class="back-btn" data-back="forgotScreen" style="display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 12.5px;">
         <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" width="14" height="14">
           <defs>
@@ -371,7 +446,7 @@
           <line class="cls-1" x1="11" y1="16" x2="20" y2="7" />
           <line class="cls-1" x1="20" y1="25" x2="11" y2="16" />
         </svg>
-        Back
+        {{ _('Back') }}
       </button>
     </div>
 
@@ -381,8 +456,8 @@
           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
         </svg>
       </div>
-      <div class="screen-title">2FA verification</div>
-      <div class="screen-sub" id="twoFASubtitle">Enter the 6-digit code from your authenticator app.</div>
+      <div class="screen-title">{{ _('2FA verification') }}</div>
+      <div class="screen-sub" id="twoFASubtitle">{{ _('Enter the 6-digit code from your authenticator app.') }}</div>
 
       <div class="otp-row" id="otpRow">
         <input class="otp-box" maxlength="1" inputmode="numeric" pattern="[0-9]" id="otp0"/>
@@ -392,7 +467,7 @@
         <input class="otp-box" maxlength="1" inputmode="numeric" pattern="[0-9]" id="otp4"/>
         <input class="otp-box" maxlength="1" inputmode="numeric" pattern="[0-9]" id="otp5"/>
       </div>
-      <button class="primary-btn" id="verifyOtpBtn">Verify code</button>
+      <button class="primary-btn" id="verifyOtpBtn">{{ _('Verify code') }}</button>
       <div class="resend-row">
       </div>
       <button class="back-btn" data-back="forgotScreen" style="display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 12.5px;">
@@ -411,7 +486,7 @@
           <line class="cls-1" x1="11" y1="16" x2="20" y2="7" />
           <line class="cls-1" x1="20" y1="25" x2="11" y2="16" />
         </svg>
-        Back
+        {{ _('Back') }}
       </button>
     </div>
 
@@ -421,8 +496,8 @@
           <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
         </svg>
       </div>
-      <div class="screen-title">Contact support</div>
-      <div class="screen-sub">Reach us on any channel and we'll verify your identity and restore access.</div>
+      <div class="screen-title">{{ _('Contact support') }}</div>
+      <div class="screen-sub">{{ _('Reach us on any channel and we\'ll verify your identity and restore access.') }}</div>
       <div class="support-channels">
 
         <a class="support-row" href="/gleyo/chat?ticket">
@@ -437,21 +512,24 @@
             </svg>
           </div>
           <div class="s-txt">
-            <span class="s-lbl">Open a support ticket</span>
-            <span class="s-dsc">Fastest way to recover your account</span>
+            <span class="s-lbl">{{ _('Open a support ticket') }}</span>
+            <span class="s-dsc">{{ _('Fastest way to recover your account') }}</span>
           </div>
           <span class="s-arr">›</span>
         </a>
 
         <a class="support-row" href="#">
           <div class="s-ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 8l10 6 10-6"/>
+            <svg viewBox="-0.5 0 25 25" width="28" height="28"  fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9.00977 21.39H19.0098C20.0706 21.39 21.0881 20.9685 21.8382 20.2184C22.5883 19.4682 23.0098 18.4509 23.0098 17.39V7.39001C23.0098 6.32915 22.5883 5.31167 21.8382 4.56152C21.0881 3.81138 20.0706 3.39001 19.0098 3.39001H7.00977C5.9489 3.39001 4.93148 3.81138 4.18134 4.56152C3.43119 5.31167 3.00977 6.32915 3.00977 7.39001V12.39" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M1.00977 18.39H11.0098" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M1.00977 15.39H5.00977" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M22.209 5.41992C16.599 16.0599 9.39906 16.0499 3.78906 5.41992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
           <div class="s-txt">
-            <span class="s-lbl">Email us</span>
-            <span class="s-dsc">yournamet@gmail.com</span>
+            <span class="s-lbl">{{ _('Email us') }}</span>
+            <span class="s-dsc">{{ _('yourname@gmail.com') }}</span>
           </div>
           <span class="s-arr">›</span>
         </a>
@@ -472,7 +550,7 @@
           <line class="cls-1" x1="11" y1="16" x2="20" y2="7" />
           <line class="cls-1" x1="20" y1="25" x2="11" y2="16" />
         </svg>
-        Back
+        {{ _('Back') }}
       </button>
 
     </div>

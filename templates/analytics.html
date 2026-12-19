@@ -1,4 +1,68 @@
-<title>Analytics Dashboard</title>
+<title>{{ _('Analytics Dashboard') }}</title>
+<script id="analytics-i18n" type="application/json">
+{{ {
+  "Active": _('Active'),
+  "New": _('New'),
+  "Inactive": _('Inactive'),
+  "Suspended": _('Suspended'),
+
+  "completed": _('completed'),
+  "started": _('started'),
+  "failed": _('failed'),
+  "abandoned": _('abandoned'),
+
+  "Total Users": _('Total Users'),
+  "Active Users": _('Active Users'),
+  "New Users": _('New Users'),
+  "Started": _('Started'),
+  "Completed": _('Completed'),
+  "Abandoned": _('Abandoned'),
+  "Total Messages": _('Total Messages'),
+  "Active Members": _('Active Members'),
+  "Messages per Member": _('Messages per Member'),
+
+  "just now": _('just now'),
+  "{n} year ago": _('{n} year ago'),
+  "{n} years ago": _('{n} years ago'),
+  "{n} month ago": _('{n} month ago'),
+  "{n} months ago": _('{n} months ago'),
+  "{n} day ago": _('{n} day ago'),
+  "{n} days ago": _('{n} days ago'),
+  "{n} hr ago": _('{n} hr ago'),
+  "{n} hrs ago": _('{n} hrs ago'),
+  "{n} min ago": _('{n} min ago'),
+  "{n} mins ago": _('{n} mins ago'),
+  "{n} sec ago": _('{n} sec ago'),
+  "{n} secs ago": _('{n} secs ago'),
+
+  "Reviewed {n} quests": _('Reviewed {n} quests'),
+  "Sent {n} messages": _('Sent {n} messages'),
+  "{n} msgs": _('{n} msgs'),
+  "sent {n} message in #{channel}": _('sent {n} message in #{channel}'),
+  "sent {n} messages in #{channel}": _('sent {n} messages in #{channel}'),
+
+  "No activity yet": _('No activity yet'),
+  "No reviewers yet": _('No reviewers yet'),
+  "No data": _('No data'),
+  "No recent activity": _('No recent activity'),
+  "No location data": _('No location data'),
+
+  "Easy": _('Easy'),
+  "Medium": _('Medium'),
+  "Hard": _('Hard'),
+  "High": _('High'),
+  "Good": _('Good'),
+  "Needs Fix": _('Needs Fix'),
+  "Most active": _('Most active'),
+  "High engagement": _('High engagement'),
+  "Growing": _('Growing'),
+
+  "sent a message in Community Chat": _('sent a message in Community Chat'),
+  "joined the platform": _('joined the platform'),
+  "Growth Opportunity": _('Growth Opportunity'),
+  "Retention Risk": _('Retention Risk')
+} | tojson }}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* =====================
@@ -1289,7 +1353,6 @@
 
 </style>
 
-
 <div class="shell">
 
 
@@ -1297,16 +1360,16 @@
   <nav class="topnav">
 
     <div class="tabs-left">
-      <button class="tab active" data-tab="users">Users</button>
-      <button class="tab" data-tab="quests">Quests</button>
-      <button class="tab" data-tab="chats">Community Chats</button>
-      <button class="tab ai" data-tab="ai">AI Mode</button>
+      <button class="tab active" data-tab="users">{{ _('Users') }}</button>
+      <button class="tab" data-tab="quests">{{ _('Quests') }}</button>
+      <button class="tab" data-tab="chats">{{ _('Community Chats') }}</button>
+      <button class="tab ai" data-tab="ai">{{ _('AI Mode') }}</button>
     </div>
 
     <div class="live-indicator-right">
       <div class="live-indicator">
         <span class="live-dot"></span>
-        <span><b id="liveCount">{{ online_count }}</b> online</span>
+        <span><b id="liveCount">{{ online_count }}</b> {{ _('online') }}</span>
       </div>      
     </div>
 
@@ -1316,41 +1379,41 @@
   <div class="bottom-panels-anal">
     <div class="panel active" id="panel-users">
       <div class="analytics-header">
-        <div class="analytics-title">Users Overview</div>
+        <div class="analytics-title">{{ _('Users Overview') }}</div>
 
         <div class="range-pills" id="rangePills">
-          <button class="pill active" data-range="7d">7D</button>
-          <button class="pill" data-range="30d">30D</button>
-          <button class="pill" data-range="90d">90D</button>
-          <button class="pill not-mob" data-range="1y">1Y</button>
+          <button class="pill active" data-range="7d">{{ _('7D') }}</button>
+          <button class="pill" data-range="30d">{{ _('30D') }}</button>
+          <button class="pill" data-range="90d">{{ _('90D') }}</button>
+          <button class="pill not-mob" data-range="1y">{{ _('1Y') }}</button>
         </div>
       </div>
 
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-title">Total Users</div>
+          <div class="kpi-title">{{ _('Total Users') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="kpiTotal"></div>
             <div class="kpi-trend up" id="kpiTotalTrend"></div>
           </div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">Active Users</div>
+          <div class="kpi-title">{{ _('Active Users') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="kpiActive"></div>
             <div class="kpi-trend up" id="kpiActiveTrend"></div>
           </div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">New Users</div>
+          <div class="kpi-title">{{ _('New Users') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="kpiNew"></div>
             <div class="kpi-trend up" id="kpiNewTrend"></div>
           </div>  
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">Retention</div>
+          <div class="kpi-title">{{ _('Retention') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value"></div>
             <div class="kpi-trend down"></div>            
@@ -1360,22 +1423,22 @@
       </div>
 
       <div class="card" style="margin-bottom:14px">
-        <div class="card-label">User Growth</div>
+        <div class="card-label">{{ _('User Growth') }}</div>
         <div class="chart-legend">
 
           <div class="legend-item" data-metric="total">
             <span class="legend-dot total"></span>
-            <span>Total Users</span>
+            <span>{{ _('Total Users') }}</span>
           </div>
 
           <div class="legend-item" data-metric="active">
             <span class="legend-dot active"></span>
-            <span>Active Users</span>
+            <span>{{ _('Active Users') }}</span>
           </div>
 
           <div class="legend-item" data-metric="new">
             <span class="legend-dot new"></span>
-            <span>New Users</span>
+            <span>{{ _('New Users') }}</span>
           </div>
 
         </div>
@@ -1407,7 +1470,7 @@
 
       <div class="two-col">
         <div class="card max-height">
-          <div class="card-label">Lastest Activity</div>
+          <div class="card-label">{{ _('Lastest Activity') }}</div>
 
           <div class="activity-feed" id="ActivityFeeds">
 
@@ -1421,9 +1484,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>James</b> completed <span class="activity-highlight">Yes Quest</span>
+                  <b>{{ _('James') }}</b> {{ _('completed') }} <span class="activity-highlight">{{ _('Yes Quest') }}</span>
                 </div>
-                <div class="activity-time">2 min ago</div>
+                <div class="activity-time">{{ _('2 min ago') }}</div>
               </div>
             </div>
 
@@ -1436,9 +1499,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Miranda</b> sent a message in Community Chat
+                  <b>{{ _('Miranda') }}</b> {{ _('sent a message in Community Chat') }}
                 </div>
-                <div class="activity-time">5 min ago</div>
+                <div class="activity-time">{{ _('5 min ago') }}</div>
               </div>
             </div>
 
@@ -1451,9 +1514,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Alex</b> joined the platform
+                  <b>{{ _('Alex') }}</b> {{ _('joined the platform') }}
                 </div>
-                <div class="activity-time">12 min ago</div>
+                <div class="activity-time">{{ _('12 min ago') }}</div>
               </div>
             </div>
 
@@ -1465,9 +1528,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Sophia</b> reached Level 5
+                  <b>{{ _('Sophia') }}</b> {{ _('reached Level 5') }}
                 </div>
-                <div class="activity-time">20 min ago</div>
+                <div class="activity-time">{{ _('20 min ago') }}</div>
               </div>
             </div>
 
@@ -1487,9 +1550,9 @@
                     stroke-linejoin="round"/>
             </svg>
 
-              Back</button>
+              {{ _('Back') }}</button>
 
-            <div class="card-label">User Segments</div>
+            <div class="card-label">{{ _('User Segments') }}</div>
 
           </div>
 
@@ -1552,22 +1615,22 @@
 
                 <div class="seg-item" data-seg="active">
                   <span class="dot active"></span>
-                  Active Users — 62%
+                  {{ _('Active Users — 62%%') }}
                 </div>
 
                 <div class="seg-item" data-seg="new">
                   <span class="dot new"></span>
-                  New Users — 18%
+                  {{ _('New Users — 18%%') }}
                 </div>
 
                 <div class="seg-item" data-seg="inactive">
                   <span class="dot inactive"></span>
-                  Inactive — 15%
+                  {{ _('Inactive — 15%%') }}
                 </div>
 
                 <div class="seg-item" data-seg="banned">
                   <span class="dot banned"></span>
-                  Suspended — 5%
+                  {{ _('Suspended — 5%%') }}
                 </div>
 
               </div>
@@ -1581,10 +1644,10 @@
               <table class="analytics-table-seg">
                 <thead>
                   <tr>
-                    <th>User</th>
-                    <th>Last Active</th>
-                    <th>Joined</th>
-                    <th>Status</th>
+                    <th>{{ _('User') }}</th>
+                    <th>{{ _('Last Active') }}</th>
+                    <th>{{ _('Joined') }}</th>
+                    <th>{{ _('Status') }}</th>
                   </tr>
                 </thead>
 
@@ -1602,12 +1665,12 @@
         </div>
 
         <div class="card max-height">
-          <div class="card-label">User Locations</div>
+          <div class="card-label">{{ _('User Locations') }}</div>
 
           <div class="location-list">
 
             <div class="location-row">
-              <div class="location-name">United States</div>
+              <div class="location-name">{{ _('United States') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:34%"></div>
               </div>
@@ -1615,7 +1678,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">United Kingdom</div>
+              <div class="location-name">{{ _('United Kingdom') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:18%"></div>
               </div>
@@ -1623,7 +1686,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Nigeria</div>
+              <div class="location-name">{{ _('Nigeria') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:12%"></div>
               </div>
@@ -1631,7 +1694,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">India</div>
+              <div class="location-name">{{ _('India') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:9%"></div>
               </div>
@@ -1639,7 +1702,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Others</div>
+              <div class="location-name">{{ _('Others') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:27%"></div>
               </div>
@@ -1688,13 +1751,13 @@
     <div class="panel" id="panel-quests">
 
       <div class="analytics-header">
-        <div class="analytics-title">Quests Overview</div>
+        <div class="analytics-title">{{ _('Quests Overview') }}</div>
 
         <div class="range-pills" id="questRangePills">
-          <button class="pill active" data-range="7d">7D</button>
-          <button class="pill" data-range="30d">30D</button>
-          <button class="pill" data-range="90d">90D</button>
-          <button class="pill" data-range="1y">1Y</button>
+          <button class="pill active" data-range="7d">{{ _('7D') }}</button>
+          <button class="pill" data-range="30d">{{ _('30D') }}</button>
+          <button class="pill" data-range="90d">{{ _('90D') }}</button>
+          <button class="pill" data-range="1y">{{ _('1Y') }}</button>
         </div>
 
       </div>
@@ -1706,7 +1769,7 @@
 
 
         <div class="kpi-card">
-          <div class="kpi-title">Quests Started</div>
+          <div class="kpi-title">{{ _('Quests Started') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value"></div>
             <div class="kpi-trend up"></div>
@@ -1716,7 +1779,7 @@
 
 
         <div class="kpi-card">
-          <div class="kpi-title">Quests Completed</div>
+          <div class="kpi-title">{{ _('Quests Completed') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value"></div>
             <div class="kpi-trend up"></div>
@@ -1726,7 +1789,7 @@
 
 
         <div class="kpi-card">
-          <div class="kpi-title">Completion Rate</div>
+          <div class="kpi-title">{{ _('Completion Rate') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value"></div>
             <div class="kpi-trend down"></div>
@@ -1734,7 +1797,7 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-title">Avg Completion Time</div>
+          <div class="kpi-title">{{ _('Avg Completion Time') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value"></div>
             <div class="kpi-trend up"></div>
@@ -1749,22 +1812,22 @@
 
       <!-- QUEST GROWTH -->
       <div class="card"  style="margin-bottom:14px">
-        <div class="card-label">Quest Growth</div>
+        <div class="card-label">{{ _('Quest Growth') }}</div>
 
         <div class="chart-legend" id="questLegend">
           <div class="legend-item active" data-metric="started">
             <span class="legend-dot total"></span>
-            <span>Started</span>
+            <span>{{ _('Started') }}</span>
           </div>
 
           <div class="legend-item active" data-metric="completed">
             <span class="legend-dot active"></span>
-            <span>Completed</span>
+            <span>{{ _('Completed') }}</span>
           </div>
 
           <div class="legend-item active" data-metric="abandoned">
             <span class="legend-dot new"></span>
-            <span>Dropoff</span>
+            <span>{{ _('Dropoff') }}</span>
           </div>
         </div>
 
@@ -1796,7 +1859,7 @@
 
         <!-- ACTIVITY -->
         <div class="card max-height">
-          <div class="card-label">Quest Activity</div>
+          <div class="card-label">{{ _('Quest Activity') }}</div>
 
           <div class="activity-feed" id="QuestActivityfee">
 
@@ -1825,9 +1888,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>James</b> completed <span class="activity-highlight">Dragon Hunt</span>
+                  <b>{{ _('James') }}</b> {{ _('completed') }} <span class="activity-highlight">{{ _('Dragon Hunt') }}</span>
                 </div>
-                <div class="activity-time">2 min ago</div>
+                <div class="activity-time">{{ _('2 min ago') }}</div>
               </div>
             </div>
 
@@ -1857,9 +1920,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Maria</b> started <span class="activity-highlight">Discord Join Quest</span>
+                  <b>{{ _('Maria') }}</b> {{ _('started') }} <span class="activity-highlight">{{ _('Discord Join Quest') }}</span>
                 </div>
-                <div class="activity-time">5 min ago</div>
+                <div class="activity-time">{{ _('5 min ago') }}</div>
               </div>
             </div>
 
@@ -1872,9 +1935,9 @@
               </div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Alex</b> failed <span class="activity-highlight">Referral Quest</span>
+                  <b>{{ _('Alex') }}</b> {{ _('failed') }} <span class="activity-highlight">{{ _('Referral Quest') }}</span>
                 </div>
-                <div class="activity-time">9 min ago</div>
+                <div class="activity-time">{{ _('9 min ago') }}</div>
               </div>
             </div>
 
@@ -1887,7 +1950,7 @@
         <!-- QUEST SEGMENTS -->
         <div class="card max-height" id="Questsegmentation">
 
-          <div class="card-label">Quest Segments</div>
+          <div class="card-label">{{ _('Quest Segments') }}</div>
 
           <div class="segments-donut">
 
@@ -1932,17 +1995,17 @@
 
               <div class="seg-item" data-seg="easy">
                 <span class="dot c1"></span>
-                Easy — 45%
+                {{ _('Easy — 45%%') }}
               </div>
 
               <div class="seg-item" data-seg="medium">
                 <span class="dot c2"></span>
-                Medium — 30%
+                {{ _('Medium — 30%%') }}
               </div>
 
               <div class="seg-item" data-seg="hard">
                 <span class="dot c3"></span>
-                Hard — 15%
+                {{ _('Hard — 15%%') }}
               </div>
 
 
@@ -1970,14 +2033,11 @@
                 C212.434,406.69,210.197,403.795,207.001,402.949z"/>
               </svg>
 
-              Explain with AI
+              {{ _('Explain with AI') }}
             </button>
 
             <div class="ai-explain-content" id="segmentsExplain" style="display:none;">
-              Most users are doing <b>Easy</b> quests (45%), which is good for beginners.
-              Some users try <b>Medium</b> quests (30%), showing they want more challenge.
-              Only a few users do <b>Hard</b> quests (15%), so they may feel too difficult.
-              About <b>10%</b> of users fail to complete quests.
+              {{ _('Most users are doing') }} <b>{{ _('Easy') }}</b> {{ _('quests (45%%), which is good for beginners. Some users try') }} <b>{{ _('Medium') }}</b> {{ _('quests (30%%), showing they want more challenge. Only a few users do') }} <b>{{ _('Hard') }}</b> {{ _('quests (15%%), so they may feel too difficult. About') }} <b>10%</b> {{ _('of users fail to complete quests.') }}
             </div>
 
           </div>
@@ -1989,44 +2049,44 @@
         <!-- QUEST PERFORMANCE TABLE -->
         <div class="card max-height" id="Topperformingquests">
 
-          <div class="card-label">Top Performing Quests</div>
+          <div class="card-label">{{ _('Top Performing Quests') }}</div>
 
           <table class="analytics-table-seg">
 
             <thead>
               <tr>
-                <th>Quest</th>
-                <th>Starts</th>
-                <th>Completed</th>
-                <th>Rate</th>
-                <th>Status</th>
+                <th>{{ _('Quest') }}</th>
+                <th>{{ _('Starts') }}</th>
+                <th>{{ _('Completed') }}</th>
+                <th>{{ _('Rate') }}</th>
+                <th>{{ _('Status') }}</th>
               </tr>
             </thead>
 
             <tbody>
 
               <tr>
-                <td>Dragon Hunt</td>
+                <td>{{ _('Dragon Hunt') }}</td>
                 <td>1,240</td>
                 <td>980</td>
                 <td>79%</td>
-                <td><span class="badge active">High</span></td>
+                <td><span class="badge active">{{ _('High') }}</span></td>
               </tr>
 
               <tr>
-                <td>Discord Join</td>
+                <td>{{ _('Discord Join') }}</td>
                 <td>980</td>
                 <td>720</td>
                 <td>73%</td>
-                <td><span class="badge new">Good</span></td>
+                <td><span class="badge new">{{ _('Good') }}</span></td>
               </tr>
 
               <tr>
-                <td>Referral Quest</td>
+                <td>{{ _('Referral Quest') }}</td>
                 <td>760</td>
                 <td>320</td>
                 <td>42%</td>
-                <td><span class="badge inactive">Needs Fix</span></td>
+                <td><span class="badge inactive">{{ _('Needs Fix') }}</span></td>
               </tr>
 
             </tbody>
@@ -2045,12 +2105,12 @@
 
       <div class="two-col" style="padding-bottom: 40px !important;">
         <div class="card max-height" id="Quest-Location">
-          <div class="card-label">Quest Participation</div>
+          <div class="card-label">{{ _('Quest Participation') }}</div>
 
           <div class="location-list">
 
             <div class="location-row">
-              <div class="location-name">United States</div>
+              <div class="location-name">{{ _('United States') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:28%"></div>
               </div>
@@ -2058,7 +2118,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Nigeria</div>
+              <div class="location-name">{{ _('Nigeria') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:22%"></div>
               </div>
@@ -2066,7 +2126,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">India</div>
+              <div class="location-name">{{ _('India') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:14%"></div>
               </div>
@@ -2079,39 +2139,39 @@
 
 
         <div class="card" id="top-reviewers">
-          <div class="card-label">Top Reviewers</div>
+          <div class="card-label">{{ _('Top Reviewers') }}</div>
 
           <div class="reviewer-list">
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=12" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">Sarah Chen</div>
-                <div class="reviewer-meta">Reviewed 10,248 quests</div>
+                <div class="reviewer-name">{{ _('Sarah Chen') }}</div>
+                <div class="reviewer-meta">{{ _('Reviewed 10,248 quests') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=32" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">David Kim</div>
-                <div class="reviewer-meta">Reviewed 8,931 quests</div>
+                <div class="reviewer-name">{{ _('David Kim') }}</div>
+                <div class="reviewer-meta">{{ _('Reviewed 8,931 quests') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=45" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">Amina Bello</div>
-                <div class="reviewer-meta">Reviewed 7,420 quests</div>
+                <div class="reviewer-name">{{ _('Amina Bello') }}</div>
+                <div class="reviewer-meta">{{ _('Reviewed 7,420 quests') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=15" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">Lucas Martin</div>
-                <div class="reviewer-meta">Reviewed 6,805 quests</div>
+                <div class="reviewer-name">{{ _('Lucas Martin') }}</div>
+                <div class="reviewer-meta">{{ _('Reviewed 6,805 quests') }}</div>
               </div>
             </div>
 
@@ -2128,13 +2188,13 @@
     <div class="panel" id="panel-chats">
 
       <div class="analytics-header">
-        <div class="analytics-title">Community Chats Overview</div>
+        <div class="analytics-title">{{ _('Community Chats Overview') }}</div>
 
         <div class="range-pills">
-          <button class="pill active" data-range="7d">7D</button>
-          <button class="pill" data-range="30d">30D</button>
-          <button class="pill" data-range="90d">90D</button>
-          <button class="pill" data-range="1y">1Y</button>
+          <button class="pill active" data-range="7d">{{ _('7D') }}</button>
+          <button class="pill" data-range="30d">{{ _('30D') }}</button>
+          <button class="pill" data-range="90d">{{ _('90D') }}</button>
+          <button class="pill" data-range="1y">{{ _('1Y') }}</button>
         </div>
       </div>
 
@@ -2143,7 +2203,7 @@
       <div class="kpi-grid">
 
         <div class="kpi-card">
-          <div class="kpi-title">Total Messages</div>
+          <div class="kpi-title">{{ _('Total Messages') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="chatTotalMsg"></div>
             <div class="kpi-trend up"></div>
@@ -2151,7 +2211,7 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-title">Active Members</div>
+          <div class="kpi-title">{{ _('Active Members') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="chatActiveUsers"></div>
             <div class="kpi-trend up"></div>
@@ -2159,7 +2219,7 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-title">Messages per Member</div>
+          <div class="kpi-title">{{ _('Messages per Member') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="chatMsgPerMember"></div>
             <div class="kpi-trend up"></div>
@@ -2167,7 +2227,7 @@
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-title">Engagement Rate</div>
+          <div class="kpi-title">{{ _('Engagement Rate') }}</div>
           <div class="kpi-upter-api">
             <div class="kpi-value" id="chatEngagementRate"></div>
             <div class="kpi-trend up"></div>
@@ -2180,22 +2240,22 @@
 
       <!-- MESSAGE ACTIVITY CHART -->
       <div class="card" style="margin-bottom:14px">
-        <div class="card-label">Message Activity</div>
+        <div class="card-label">{{ _('Message Activity') }}</div>
         <div class="chart-legend">
 
           <div class="legend-item" data-metric="messages">
             <span class="legend-dot messages"></span>
-            <span>Messages</span>
+            <span>{{ _('Messages') }}</span>
           </div>
 
           <div class="legend-item" data-metric="members">
             <span class="legend-dot members"></span>
-            <span>Active Members</span>
+            <span>{{ _('Active Members') }}</span>
           </div>
 
           <div class="legend-item" data-metric="engagement">
             <span class="legend-dot engagement"></span>
-            <span>Message per member</span>
+            <span>{{ _('Message per member') }}</span>
           </div>
 
         </div>
@@ -2229,34 +2289,34 @@
 
         <!-- TOP CHANNELS -->
         <div class="card max-height">
-          <div class="card-label">Top Channels</div>
+          <div class="card-label">{{ _('Top Channels') }}</div>
 
           <div class="activity-feed" id="topChannelsContainer">
 
             <div class="activity-item">
               <div class="activity-content">
                 <div class="activity-text">
-                  #general — <span class="activity-highlight">12,430 msgs</span>
+                  {{ _('#general —') }} <span class="activity-highlight">{{ _('12,430 msgs') }}</span>
                 </div>
-                <div class="activity-time">Most active</div>
+                <div class="activity-time">{{ _('Most active') }}</div>
               </div>
             </div>
 
             <div class="activity-item">
               <div class="activity-content">
                 <div class="activity-text">
-                  #quests — <span class="activity-highlight">9,120 msgs</span>
+                  {{ _('#quests —') }} <span class="activity-highlight">{{ _('9,120 msgs') }}</span>
                 </div>
-                <div class="activity-time">High engagement</div>
+                <div class="activity-time">{{ _('High engagement') }}</div>
               </div>
             </div>
 
             <div class="activity-item">
               <div class="activity-content">
                 <div class="activity-text">
-                  #support — <span class="activity-highlight">4,010 msgs</span>
+                  {{ _('#support —') }} <span class="activity-highlight">{{ _('4,010 msgs') }}</span>
                 </div>
-                <div class="activity-time">Growing</div>
+                <div class="activity-time">{{ _('Growing') }}</div>
               </div>
             </div>
 
@@ -2267,12 +2327,12 @@
 
         <!-- CATEGORY BREAKDOWN -->
         <div class="card max-height">
-          <div class="card-label">Category Distribution</div>
+          <div class="card-label">{{ _('Category Distribution') }}</div>
 
           <div class="location-list" id="categoryDistributionContainer">
 
             <div class="location-row">
-              <div class="location-name">General</div>
+              <div class="location-name">{{ _('General') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:40%"></div>
               </div>
@@ -2280,7 +2340,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Gaming</div>
+              <div class="location-name">{{ _('Gaming') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:25%"></div>
               </div>
@@ -2288,7 +2348,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Support</div>
+              <div class="location-name">{{ _('Support') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:20%"></div>
               </div>
@@ -2296,7 +2356,7 @@
             </div>
 
             <div class="location-row">
-              <div class="location-name">Others</div>
+              <div class="location-name">{{ _('Others') }}</div>
               <div class="location-bar">
                 <div class="location-fill" style="width:15%"></div>
               </div>
@@ -2312,39 +2372,39 @@
 
       <div class="two-col" style="padding-bottom: 40px !important;">
         <div class="card max-height">
-          <div class="card-label">Top Members</div>
+          <div class="card-label">{{ _('Top Members') }}</div>
 
           <div class="reviewer-list" id="topMembersContainer">
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=21" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">John Doe</div>
-                <div class="reviewer-meta">Sent 12,430 messages</div>
+                <div class="reviewer-name">{{ _('John Doe') }}</div>
+                <div class="reviewer-meta">{{ _('Sent 12,430 messages') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=33" class="reviewer-avatar">
               <div class="reviewer-info">
-                <div class="reviewer-name">Amina Bello</div>
-                <div class="reviewer-meta">Sent 9,820 messages</div>
+                <div class="reviewer-name">{{ _('Amina Bello') }}</div>
+                <div class="reviewer-meta">{{ _('Sent 9,820 messages') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=45" class="reviewer-avatar" loading="lazy" decoding="async">
               <div class="reviewer-info">
-                <div class="reviewer-name">Carlos Vega</div>
-                <div class="reviewer-meta">Sent 8,110 messages</div>
+                <div class="reviewer-name">{{ _('Carlos Vega') }}</div>
+                <div class="reviewer-meta">{{ _('Sent 8,110 messages') }}</div>
               </div>
             </div>
 
             <div class="reviewer-row">
               <img src="https://i.pravatar.cc/40?img=52" class="reviewer-avatar" loading="lazy" decoding="async">
               <div class="reviewer-info">
-                <div class="reviewer-name">Sarah Kim</div>
-                <div class="reviewer-meta">Sent 7,540 messages</div>
+                <div class="reviewer-name">{{ _('Sarah Kim') }}</div>
+                <div class="reviewer-meta">{{ _('Sent 7,540 messages') }}</div>
               </div>
             </div>
 
@@ -2352,7 +2412,7 @@
         </div>
         
         <div class="card max-height" style="margin-top:14px;">
-          <div class="card-label">Recent Activity</div>
+          <div class="card-label">{{ _('Recent Activity') }}</div>
 
           <div class="activity-feed" id="recentActivityContainer">
 
@@ -2360,9 +2420,9 @@
               <div class="activity-icon chat"></div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Mike</b> sent 12 messages in #general
+                  <b>{{ _('Mike') }}</b> {{ _('sent 12 messages in #general') }}
                 </div>
-                <div class="activity-time">2 min ago</div>
+                <div class="activity-time">{{ _('2 min ago') }}</div>
               </div>
             </div>
 
@@ -2370,9 +2430,9 @@
               <div class="activity-icon chat"></div>
               <div class="activity-content">
                 <div class="activity-text">
-                  <b>Sara</b> created channel #events
+                  <b>{{ _('Sara') }}</b> {{ _('created channel #events') }}
                 </div>
-                <div class="activity-time">10 min ago</div>
+                <div class="activity-time">{{ _('10 min ago') }}</div>
               </div>
             </div>
 
@@ -2394,8 +2454,8 @@
             <path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16z"/>
           </svg>
         </div>
-        <p>AI Mode Analytics</p>
-        <span>Coming soon</span>
+        <p>{{ _('AI Mode Analytics') }}</p>
+        <span>{{ _('Coming soon') }}</span>
       </div>
     </div>
   </div>

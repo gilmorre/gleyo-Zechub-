@@ -101,14 +101,14 @@ document.addEventListener("DOMContentLoaded", () => {
       try { data = await res.json(); } catch (_) {}
 
       if (!res.ok || !data.redirect_url) {
-        showError(data.error || "Something went wrong");
+        showError(data.error || __t("Something went wrong"));
         resetButton(originalHTML);
         return;
       }
 
       go(data.redirect_url);
     } catch (err) {
-      showError("Network error. Check your connection.");
+      showError(__t("Network error. Check your connection."));
       resetButton(originalHTML);
     }
   });

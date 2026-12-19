@@ -1,5 +1,11 @@
 (function () {
-
+const __dict = (() => {
+  try { return JSON.parse(document.getElementById("partnership-i18n")?.textContent || "{}"); }
+  catch { return {}; }
+})();
+const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+const __th = s => __esc(__t(s)); 
 function LetsGetloadedPartnership() {
   const infoIcons = document.querySelectorAll(".info-svg");
   const modal = document.querySelector(".community-card-container");
@@ -37,10 +43,10 @@ function LetsGetloadedPartnership() {
 
     // ✅ Update About text
     if (about.trim() !== "") {
-      descBox.innerHTML = `<strong>About:</strong> ${about}`;
+      descBox.innerHTML = `<strong>${__th("About:")}</strong> ${about}`;
     } else {
       descBox.innerHTML = `
-        <strong>Note:</strong> Stay connected and grow your community with Gleyo Hub.
+        <strong>${__th("Note:")}</strong> Stay connected and grow your community with Gleyo Hub.
         Track your followers across platforms and unlock insights that help boost your engagement.
         Use the navigation arrows to move between items, then tap "Send Request" to submit.
       `;
@@ -182,7 +188,7 @@ document.addEventListener("click", (e) => {
   })
   .catch(err => {
     console.error(err);
-    showToast("An unexpected error occurred", false, "error");
+    showToast(__t("An unexpected error occurred"), false, "error");
     span.disabled = false;
   });
 });
@@ -402,33 +408,29 @@ function initSearchFeature() {
 
 
 async function loadPartnerships(slug) {
-  const container = document.querySelector(".cardin");
-  const skeletons = document.querySelectorAll(".skelpppp");
-
   const res = await fetch(`/api/${slug}/partnerships`);
   const data = await res.json();
+ 
+  const container = document.querySelector(".cardin");
+  if (!container) return;
+  const skeletons = document.querySelectorAll(".skelpppp");
+  const noResults = document.getElementById("no-results-message");
 
   const { communities, current_community_id } = data;
 
   if (!communities.length) {
-    document.getElementById("no-results-message").style.display = "block";
-
+    if (noResults) noResults.style.display = "block";
     skeletons.forEach(el => el.classList.add("hidden-pp"));
     return;
   }
 
   communities.forEach(c => {
-    container.insertAdjacentHTML(
-      "beforeend",
-      renderCommunity(c, current_community_id)
-    );
+    container.insertAdjacentHTML("beforeend", renderCommunity(c, current_community_id));
   });
 
   initSearchFeature();
   initToggleSubquests();
   LetsGetloadedPartnership();
-
-  // 🔥 hide all skeletons
   skeletons.forEach(el => el.classList.add("hidden-pp"));
 }
 

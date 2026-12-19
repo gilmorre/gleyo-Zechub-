@@ -45,14 +45,14 @@
 
     modal.innerHTML = `
       <div class="modal-glass" id="emailModalInner">
-        <h3>Change email</h3>
-        <p>Enter your new email address</p>
+        <h3>${__th("Change email")}</h3>
+        <p>${__th("Enter your new email address")}</p>
 
         <input type="email" class="modal-input" placeholder="new@email.com" />
 
         <div class="modal-actions push-downer">
-          <button class="btn-outline" id="cancelChangeEmail">Cancel</button>
-          <button id="confirmChangeEmail">Continue</button>
+          <button class="btn-outline" id="cancelChangeEmail">${__th("Cancel")}</button>
+          <button id="confirmChangeEmail">${__th("Continue")}</button>
         </div>
       </div>
     `;
@@ -88,7 +88,7 @@
       if (!confirmBtn.classList.contains("valid")) return;
 
       currentEmail = input.value.trim();
-      confirmBtn.textContent = "Sending...";
+      confirmBtn.textContent = __t("Sending...");
       confirmBtn.disabled = true;
 
 
@@ -107,26 +107,26 @@
       const data = await res.json();
 
       confirmBtn.disabled = false;
-      confirmBtn.textContent = "Continue";
+      confirmBtn.textContent = __t("Continue");
 
       if (!res.ok) {
         if (data.error === "email_taken") {
           cleanup(); // close modal
-          showToast("Email already taken");
+          showToast(__t("Email already taken"));
           return;
         }
 
         if (data.error === "no_change") {
-          showToast("That’s already your email");
+          showToast(__t("That’s already your email"));
           return;
         }
 
         if (data.error === "not_authenticated") {
-          showToast("Please log in again");
+          showToast(__t("Please log in again"));
           return;
         }
 
-        showToast("Failed to send verification code");
+        showToast(__t("Failed to send verification code"));
         return;
       }
 
@@ -138,11 +138,11 @@
     function showOTPView() {
       inner.innerHTML = `
         <div class="verify-header">
-          <h3>Verify email</h3>
+          <h3>${__th("Verify email")}</h3>
           <span id="resendStatus" class="resend-status"></span>
         </div>
 
-        <p>Enter the 6-digit code sent to <b>${currentEmail}</b></p>
+        <p>${__th("Enter the 6-digit code sent to")} <b>${currentEmail}</b></p>
 
         <div class="otp-row">
           ${Array.from({ length: 6 })
@@ -163,12 +163,12 @@
 
 
         <div class="resend-text" id="resendCode">
-          Didn’t receive any code? <span class="resend-email">Resend</span>
+          ${__th("Didn’t receive any code?")} <span class="resend-email">${__th("Resend")}</span>
         </div>
 
         <div class="modal-actions push-downer">
-          <button class="btn-outline" id="cancelVerify">Cancel</button>
-          <button id="verifyEmailBtn">Verify</button>
+          <button class="btn-outline" id="cancelVerify">${__th("Cancel")}</button>
+          <button id="verifyEmailBtn">${__th("Verify")}</button>
         </div>
       `;
 
@@ -383,7 +383,7 @@
 
     saveBtn = document.createElement("button");
     saveBtn.className = "save-username-btn hidden";
-    saveBtn.textContent = "Save changes";
+    saveBtn.textContent = __t("Save changes");
 
   saveBtn.onclick = async () => {
     const cleanUsername = usernameInput.value
@@ -393,18 +393,18 @@
     if (cleanUsername !== originalUsername) {
 
       if (/\p{Extended_Pictographic}/u.test(cleanUsername)) {
-        showToast("Emoji not allowed in username");
+        showToast(__t("Emoji not allowed in username"));
         return;
       }
 
       if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
-        showToast("Username can only contain letters, numbers and underscores");
+        showToast(__t("Username can only contain letters, numbers and underscores"));
         return;
       }
     }
 
     saveBtn.disabled = true;
-    saveBtn.textContent = "Saving...";
+    saveBtn.textContent = __t("Saving...");
 
     try {
       const formData = new FormData();
@@ -491,7 +491,7 @@
       showToast(err.message);
     } finally {
       saveBtn.disabled = false;
-      saveBtn.textContent = "Save changes";
+      saveBtn.textContent = __t("Save changes");
     }
   };
 
@@ -531,7 +531,7 @@
 
       // validate file type
       if (!file.type.startsWith("image/")) {
-        showToast("Only image files are allowed");
+        showToast(__t("Only image files are allowed"));
         avatarInput.value = "";
         return;
       }
@@ -570,7 +570,7 @@
       if (!file) return;
 
       if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
-        showToast("Banner must be a PNG, JPG or WebP image");
+        showToast(__t("Banner must be a PNG, JPG or WebP image"));
         return;
       }
       if (file.size > BANNER_MAX_MB * 1024 * 1024) {
@@ -605,7 +605,7 @@
         banner.classList.add("has-banner");
         showSave();
       } catch (_) {
-        showToast("Couldn’t read that image");
+        showToast(__t("Couldn’t read that image"));
       } finally {
         btn.classList.remove("loading");
       }
@@ -668,35 +668,30 @@
     deleteModal.innerHTML = `
       <div class="modal-backdrop-email">
         <h3 style="margin:0 0 12px;font-size:16px;color:var(--text-main);">
-          Delete account
+          ${__th("Delete account")}
         </h3>
 
         <p style="font-size:14px; margin: 0 0 12px; color:var(--text-muted); line-height:1.5;">
-          To protect your account, we’ll first verify this action with a one-time code
-          sent to your email address.
+          ${__th("To protect your account, we’ll first verify this action with a one-time code sent to your email address.")}
         </p>
 
         <p style="font-size:14px; margin: 0 0 12px; color:var(--text-muted); line-height:1.5;">
-          After verification, your account will be scheduled for deletion and
-          permanently removed after <strong>30 days</strong>.
+          ${__th("After verification, your account will be scheduled for deletion and permanently removed after")} <strong>${__th("30 days")}</strong>.
         </p>
 
         <p style="font-size:14px; margin: 0 0 18px; color:var(--text-muted); line-height:1.5;">
-          During this period, you won’t be able to access your account.
-          All your messages in community chats will be deleted.
-          If you change your mind within 30 days, you can contact our support team
-          to request account restoration.
+          ${__th("During this period, you won’t be able to access your account. All your messages in community chats will be deleted. If you change your mind within 30 days, you can contact our support team to request account restoration.")}
         </p>
 
 
         <div class="field-actions action-buttons" style="margin-top: 18px;">
           <button class="btn cancel" id="cancelDeleteAccount">
-            Cancel
+            ${__th("Cancel")}
           </button>
 
           <button class="btn save" id="confirmDeleteAccount"
             style="border:none;">
-            Continue
+            ${__th("Continue")}
           </button>
         </div>
       </div>
@@ -737,19 +732,18 @@
     const inner = deleteModal.querySelector(".modal-backdrop-email");
 
     inner.innerHTML = `
-      <h3>Account deletion scheduled</h3>
+      <h3>${__th("Account deletion scheduled")}</h3>
 
       <p>
-        Your account has been scheduled for deletion and will be
-        permanently removed after <strong>30 days</strong>.
+        ${__th("Your account has been scheduled for deletion and will be permanently removed after")} <strong>${__th("30 days")}</strong>.
       </p>
 
       <p>
-        You can contact support within this period if you change your mind.
+        ${__th("You can contact support within this period if you change your mind.")}
       </p>
 
       <div class="modal-actions field-actions action-buttons" style="margin-top: 18px;">
-        <button class="btn cancel" onclick="closeDeleteAccountModalWhenDeleted()">Close</button>
+        <button class="btn cancel" onclick="closeDeleteAccountModalWhenDeleted()">${__th("Close")}</button>
       </div>
     `;
   }
@@ -905,13 +899,13 @@
 
     inner.innerHTML = `
       <div class="verify-header" style="display:flex; margin: 0">
-        <h3>Confirm account deletion</h3>
+        <h3>${__th("Confirm account deletion")}</h3>
         <span id="resendStatus" class="resend-status"></span>
       </div>
 
       <p>
-        Enter the 6-digit code sent to <b>${currentEmail}</b>
-        to confirm account deletion.
+        ${__th("Enter the 6-digit code sent to")} <b>${currentEmail}</b>
+        ${__th("to confirm account deletion.")}
       </p>
 
       <div class="otp-row">
@@ -923,11 +917,11 @@
       </div>
 
       <div class="resend-text" id="resendCode">
-        Didn’t receive any code? <span class="resend-email">Resend</span>
+        ${__th("Didn’t receive any code?")} <span class="resend-email">${__th("Resend")}</span>
       </div>
 
       <div class="modal-actions push-downer">
-        <button id="confirmDeleteBtn" class="btn-outline delete-account">Delete account</button>
+        <button id="confirmDeleteBtn" class="btn-outline delete-account">${__th("Delete account")}</button>
       </div>
     `;
     attachOTPLogic({
@@ -984,7 +978,7 @@
     btn.style.width = `${btn.offsetWidth}px`;
 
     btn.disabled = true;
-    btn.textContent = "Deleting...";
+    btn.textContent = __t("Deleting...");
 
     try {
       const res = await fetch("/api/account/delete", {
@@ -996,9 +990,9 @@
       window.location.href = "/";
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = "Delete";
+      btn.textContent = __t("Delete");
       btn.style.width = "";
-      showToast("Failed to delete account. Try again.");
+      showToast(__t("Failed to delete account. Try again."));
     }
   }
 

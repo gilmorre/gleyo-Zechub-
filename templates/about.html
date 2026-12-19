@@ -6,13 +6,13 @@
 
   <title>
     {% if active_page == 'pricing' %}
-      Gleyo Pricing – ZEC-Native Community Growth Platform
+      {{ _('Gleyo Pricing – ZEC-Native Community Growth Platform') }}
     {% elif active_page == 'product' %}
-      Gleyo Product – ZEC Quest & Retention Tools
+      {{ _('Gleyo Product – ZEC Quest & Retention Tools') }}
     {% elif active_page == 'about' %}
-      About Gleyo – ZEC-Native Community Platform
+      {{ _('About Gleyo – ZEC-Native Community Platform') }}
     {% else %}
-      Gleyo – ZEC-Native Quest & Community Growth Platform
+      {{ _('Gleyo – ZEC-Native Quest & Community Growth Platform') }}
     {% endif %}
   </title>
 
@@ -69,54 +69,54 @@
   <div class="nav-shell">
     <div class="nav-fade" aria-hidden="true"></div>
     <nav class="nav">
-      <a class="logo" href="/" aria-label="Gleyo home">
+      <a class="logo" href="/" aria-label="{{ _('Gleyo home') }}">
         <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png" alt="" width="38" height="38" draggable="false">
-        <span id="platform-name">Gleyo</span>
+        <span id="platform-name">{{ _('Gleyo') }}</span>
       </a>
       <div class="nav-links">
         <a href="{{ url_for('about', page='home') }}" data-view="home"
-          class="{% if active_page == 'home' %}active{% endif %}">Home</a>
+          class="{% if active_page == 'home' %}active{% endif %}">{{ _('Home') }}</a>
         <a href="{{ url_for('about', page='product') }}" data-view="product"
-          class="{% if active_page == 'product' %}active{% endif %}">Product</a>
+          class="{% if active_page == 'product' %}active{% endif %}">{{ _('Product') }}</a>
         <a href="{{ url_for('about', page='pricing') }}" data-view="pricing"
-          class="{% if active_page == 'pricing' %}active{% endif %}">Pricing</a>
+          class="{% if active_page == 'pricing' %}active{% endif %}">{{ _('Pricing') }}</a>
         <a href="{{ url_for('about', page='about') }}" data-view="about"
-          class="{% if active_page == 'about' %}active{% endif %}">About</a>
+          class="{% if active_page == 'about' %}active{% endif %}">{{ _('About') }}</a>
       </div>
     </nav>
   </div>
 
   <section id="home" class="view {% if active_page == 'home' %}active{% endif %}">
     <div class="hero">
-      <h1>ZEC-Native Community Growth</h1>
-      <p>Gleyo is the first quest and retention platform built on Zcash — reward contributors privately in ZEC, track real retention, and build long-term community engagement.</p>
+      <h1>{{ _('ZEC-Native Community Growth') }}</h1>
+      <p>{{ _('Gleyo is the first quest and retention platform built on Zcash — reward contributors privately in ZEC, track real retention, and build long-term community engagement.') }}</p>
     </div>
   </section>
 
   <section id="product" class="view {% if active_page == 'product' %}active{% endif %}">
     <div class="card">
-      <h2>ZEC-Powered Quest System</h2>
-      <p>Admins create structured quests with ZEC reward pools. Users complete tasks and withdraw rewards directly to their shielded Zcash wallet — non-custodial, no middleman.</p>
+      <h2>{{ _('ZEC-Powered Quest System') }}</h2>
+      <p>{{ _('Admins create structured quests with ZEC reward pools. Users complete tasks and withdraw rewards directly to their shielded Zcash wallet — non-custodial, no middleman.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Shielded Rewards</h2>
-      <p>All payouts are processed as shielded Orchard transactions via Nozy Wallet API. Users connect with Zodl, Zkool, Zingo!, or any Zcash wallet that supports Orchard addresses.</p>
+      <h2>{{ _('Shielded Rewards') }}</h2>
+      <p>{{ _('All payouts are processed as shielded Orchard transactions via Nozy Wallet API. Users connect with Zodl, Zkool, Zingo!, or any Zcash wallet that supports Orchard addresses.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Built-in Community Chat</h2>
-      <p>Unlike Zealy's detached Discord/Twitter approach, Gleyo has a native community space where admins can reward active members directly in ZEC — no external platform needed.</p>
+      <h2>{{ _('Built-in Community Chat') }}</h2>
+      <p>{{ _('Unlike Zealy\'s detached Discord/Twitter approach, Gleyo has a native community space where admins can reward active members directly in ZEC — no external platform needed.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Real Retention Analytics</h2>
-      <p>Track dropoff rates, retention percentages, and actionable growth signals — not vanity metrics. Know exactly why users leave and what keeps them, with risk alerts and growth opportunity insights.</p>
+      <h2>{{ _('Real Retention Analytics') }}</h2>
+      <p>{{ _('Track dropoff rates, retention percentages, and actionable growth signals — not vanity metrics. Know exactly why users leave and what keeps them, with risk alerts and growth opportunity insights.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Zcash Wallet Verification</h2>
-      <p>Create an account, connect a shielded Zcash wallet, and verify ownership using a privacy-preserving memo transaction. Unlock ZEC-powered rewards, withdrawals, and community participation.</p>
+      <h2>{{ _('Zcash Wallet Verification') }}</h2>
+      <p>{{ _('Create an account, connect a shielded Zcash wallet, and verify ownership using a privacy-preserving memo transaction. Unlock ZEC-powered rewards, withdrawals, and community participation.') }}</p>
     </div>
 
   </section>
@@ -124,7 +124,7 @@
   {# ================= PRICING DATA + MACROS ================= #}
   {# CHANGE THESE TWO to your real routes #}
   {% set signup_url = '/adminlink' %}
-  {% set contact_url = '/contact' %}
+  {% set contact_url = 'mailto:partnership@gleyo.app?subject=Gleyo%20Enterprise%20Plan' %}
 
   {% set all_plans = [
     {'key': 'free', 'name': 'Free', 'monthly': 0, 'yearly_month': 0, 'yearly_total': 0, 'paid': false, 'popular': false},
@@ -179,17 +179,17 @@
   {% macro price_block(p, interval) %}
   <div class="price-block">
     {% if p.key == 'free' %}
-      <span class="price-main">$0<small> / month</small></span>
-      <span class="price-sub">Free forever</span>
+      <span class="price-main">$0<small> {{ _('/ month') }}</small></span>
+      <span class="price-sub">{{ _('Free forever') }}</span>
     {% elif p.key == 'enterprise' %}
-      <span class="price-main">Custom</span>
+      <span class="price-main">{{ _('Custom') }}</span>
       <span class="price-sub">Billed {{ 'monthly' if interval == 'monthly' else 'annually' }}</span>
     {% elif interval == 'yearly' %}
-      <span class="price-main">${{ p.yearly_month }}<small> / month</small></span>
+      <span class="price-main">${{ p.yearly_month }}<small> {{ _('/ month') }}</small></span>
       <span class="price-sub"><s>${{ p.monthly }}</s>billed ${{ "{:,}".format(p.yearly_total) }} / year</span>
     {% else %}
-      <span class="price-main">${{ p.monthly }}<small> / month</small></span>
-      <span class="price-sub">Billed monthly</span>
+      <span class="price-main">${{ p.monthly }}<small> {{ _('/ month') }}</small></span>
+      <span class="price-sub">{{ _('Billed monthly') }}</span>
     {% endif %}
   </div>
   {% endmacro %}
@@ -202,12 +202,12 @@
         <span class="pp-pill pp-pill-green">Save {{ ((p.monthly - p.yearly_month) / p.monthly * 100)|round|int }}%</span>
       {%- endif -%}
       {%- if p.popular -%}
-        <span class="pp-pill">Most popular</span>
+        <span class="pp-pill">{{ _('Most popular') }}</span>
       {%- endif -%}
     </div>
     {{ price_block(p, interval) }}
     {% if p.key == 'enterprise' %}
-      <a class="pp-btn" href="{{ contact_url }}">Contact us</a>
+      <a class="pp-btn" href="{{ contact_url }}">{{ _('Contact us') }}</a>
     {% else %}
       <a class="pp-btn{% if p.popular %} pp-btn-primary{% endif %}" href="{{ signup_url }}">{{ 'Start free' if p.key == 'free' else 'Get started' }}</a>
     {% endif %}
@@ -217,8 +217,8 @@
   {# ================= PRICING SECTION ================= #}
   <section id="pricing" class="view {% if active_page == 'pricing' %}active{% endif %}">
     <div class="hero">
-      <h1>Simple Pricing</h1>
-      <p>Start free. Upgrade when your community grows.</p>
+      <h1>{{ _('Simple Pricing') }}</h1>
+      <p>{{ _('Start free. Upgrade when your community grows.') }}</p>
     </div>
 
     <div class="pp">
@@ -226,8 +226,8 @@
       <div class="pp-toggle-wrap">
         <div class="pp-toggle">
           <span class="pp-toggle-indicator" aria-hidden="true"></span>
-          <button type="button" class="pp-tab active" data-interval="monthly">Monthly</button>
-          <button type="button" class="pp-tab" data-interval="yearly">Yearly <span class="pp-pill pp-pill-green">Save up to {{ best_discount }}%</span></button>
+          <button type="button" class="pp-tab active" data-interval="monthly">{{ _('Monthly') }}</button>
+          <button type="button" class="pp-tab" data-interval="yearly">{{ _('Yearly') }} <span class="pp-pill pp-pill-green">Save up to {{ best_discount }}%</span></button>
         </div>
       </div>
 
@@ -294,23 +294,23 @@
 
   <section id="about" class="view {% if active_page == 'about' %}active{% endif %}">
     <div class="card">
-      <h2>The Problem</h2>
-      <p>Most community platforms optimize for spikes, not sustainability. Engagement fades after campaigns end, rewards are custodial and traceable, and analytics show vanity numbers that don't tell you why users leave.</p>
+      <h2>{{ _('The Problem') }}</h2>
+      <p>{{ _('Most community platforms optimize for spikes, not sustainability. Engagement fades after campaigns end, rewards are custodial and traceable, and analytics show vanity numbers that don\'t tell you why users leave.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Our Approach</h2>
-      <p>Gleyo is built ZEC-native from the ground up. Rewards go directly to shielded Zcash wallets — no custodian, no other token. Analytics focus on real retention data: dropoff rates, growth opportunities, and risk alerts that actually help you act.</p>
+      <h2>{{ _('Our Approach') }}</h2>
+      <p>{{ _('Gleyo is built ZEC-native from the ground up. Rewards go directly to shielded Zcash wallets — no custodian, no other token. Analytics focus on real retention data: dropoff rates, growth opportunities, and risk alerts that actually help you act.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Built on Zcash</h2>
-      <p>Powered by Zebra (Zcash full node) and Nozy Wallet API by LEONINE DAO for shielded Orchard transactions. Every reward, every interaction stays within the Zcash privacy umbrella.</p>
+      <h2>{{ _('Built on Zcash') }}</h2>
+      <p>{{ _('Powered by Zebra (Zcash full node) and Nozy Wallet API by LEONINE DAO for shielded Orchard transactions. Every reward, every interaction stays within the Zcash privacy umbrella.') }}</p>
     </div>
 
     <div class="card">
-      <h2>Our Mission</h2>
-      <p>To make community growth measurable, sustainable, and privacy-first — with ZEC as the native currency of contribution.</p>
+      <h2>{{ _('Our Mission') }}</h2>
+      <p>{{ _('To make community growth measurable, sustainable, and privacy-first — with ZEC as the native currency of contribution.') }}</p>
     </div>
   </section>
 
@@ -330,34 +330,34 @@
             fill="currentColor"/>
         </svg>
       </span>
-      <h2>Apply for Early Access</h2>
+      <h2>{{ _('Apply for Early Access') }}</h2>
       <form id="earlyAccessForm">
-        <input type="text" name="name" placeholder="Full Name" required>
-        <input type="email" name="email" placeholder="Work Email" required>
-        <input type="text" name="community_name" placeholder="Community Name" required>
-        <input type="text" name="community_link" placeholder="Website / Discord Link" required>
+        <input type="text" name="name" placeholder="{{ _('Full Name') }}" required>
+        <input type="email" name="email" placeholder="{{ _('Work Email') }}" required>
+        <input type="text" name="community_name" placeholder="{{ _('Community Name') }}" required>
+        <input type="text" name="community_link" placeholder="{{ _('Website / Discord Link') }}" required>
 
         <div class="custom-select" id="communitySizeSelect">
           <div class="select-trigger">
-            <span id="selectedSize">Community Size</span>
+            <span id="selectedSize">{{ _('Community Size') }}</span>
             <svg width="16" height="16" viewBox="0 0 24 24">
               <path fill="currentColor" d="M7 10l5 5 5-5z"/>
             </svg>
           </div>
           <div class="select-options">
             <div class="select-option" data-value="<500">&lt;500</div>
-            <div class="select-option" data-value="500-5k">500–5k</div>
-            <div class="select-option" data-value="5k-20k">5k–20k</div>
-            <div class="select-option" data-value="20k+">20k+</div>
+            <div class="select-option" data-value="500-5k">{{ _('500–5k') }}</div>
+            <div class="select-option" data-value="5k-20k">{{ _('5k–20k') }}</div>
+            <div class="select-option" data-value="20k+">{{ _('20k+') }}</div>
           </div>
           <input type="hidden" name="community_size" id="communitySizeInput" required>
         </div>
 
-        <textarea name="problem" placeholder="What problem are you trying to solve?" required></textarea>
-        <textarea name="reason" placeholder="Why do you want early access?" required></textarea>
+        <textarea name="problem" placeholder="{{ _('What problem are you trying to solve?') }}" required></textarea>
+        <textarea name="reason" placeholder="{{ _('Why do you want early access?') }}" required></textarea>
 
         <div class="outer-shell">
-          <button type="submit" class="btn others">Submit Application</button>
+          <button type="submit" class="btn others">{{ _('Submit Application') }}</button>
         </div>
         <p id="earlyFeedback" class="feedback"></p>
       </form>
@@ -375,12 +375,12 @@
             fill="currentColor"/>
         </svg>
       </span>
-      <h2>Join Pro Waitlist</h2>
+      <h2>{{ _('Join Pro Waitlist') }}</h2>
       <form id="waitlistForm">
-        <input type="email" name="email" placeholder="Your Email" required>
-        <input type="text" name="community_name" placeholder="Community Name (optional)">
+        <input type="email" name="email" placeholder="{{ _('Your Email') }}" required>
+        <input type="text" name="community_name" placeholder="{{ _('Community Name (optional)') }}">
         <div class="outer-shell">
-          <button type="submit" class="btn others">Join Waitlist</button>
+          <button type="submit" class="btn others">{{ _('Join Waitlist') }}</button>
         </div>
         <p id="waitlistFeedback" class="feedback"></p>
       </form>

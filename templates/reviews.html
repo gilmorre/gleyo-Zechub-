@@ -1,6 +1,44 @@
 
 
-<title>Reviews</title>
+<title>{{ _('Reviews') }}</title>
+<script id="reviews-i18n" type="application/json">
+{{ {
+  "Couldn't load this review.": _("Couldn't load this review."),
+  "Retry": _('Retry'),
+  "Bulk operation failed": _('Bulk operation failed'),
+  "Network error": _('Network error'),
+  "No reviews yet.": _('No reviews yet.'),
+  "claimed": _('claimed'),
+  "Failed to load reviews.": _('Failed to load reviews.'),
+  "Getting started": _('Getting started'),
+  "Expand to full screen": _('Expand to full screen'),
+  "Failed to load image": _('Failed to load image'),
+  "No vote recorded": _('No vote recorded'),
+  "Visited": _('Visited'),
+  "Did not visit the required link": _('Did not visit the required link'),
+  "No Answer": _('No Answer'),
+  "No Selection": _('No Selection'),
+  "Fail with flag": _('Fail with flag'),
+  "Fail": _('Fail'),
+  "History": _('History'),
+  "Please allow popups for this site to open the quest.": _('Please allow popups for this site to open the quest.'),
+  "Success": _('Success'),
+  "Failed": _('Failed'),
+  "Pending": _('Pending'),
+  "None": _('None'),
+  "No review selected!": _('No review selected!'),
+  "HTTP Error:": _('HTTP Error:'),
+  "Server error while undoing review.": _('Server error while undoing review.'),
+  "Invalid JSON:": _('Invalid JSON:'),
+  "Invalid server response.": _('Invalid server response.'),
+  "Operation failed.": _('Operation failed.'),
+  "An unexpected error occurred. Please check your internet connection.": _('An unexpected error occurred. Please check your internet connection.'),
+  "An unexpected error occurred, Please check your internet connection.": _('An unexpected error occurred, Please check your internet connection.'),
+  "Sending...": _('Sending...'),
+  "Failed to send reviews.": _('Failed to send reviews.'),
+  "Error sending reviews.": _('Error sending reviews.')
+} | tojson }}
+</script>
 <style>
 
   .modal-consent {
@@ -576,6 +614,15 @@ margin-left: 4px;
     margin-bottom: 16px;
 }
 
+.review-dropdown,
+.review-item-dropdown,
+.status-select,
+.reviewer-select,
+.username-select,
+.quest-select {
+  position: fixed !important;
+}
+
 .review-avatar {
     width: 25px;
     height: 25px;
@@ -614,7 +661,7 @@ margin-left: 4px;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #C01886;
+    background: var(--bg-surface);
     color: rgb(227, 227, 227);
     font-weight: 600;
     font-size: 16px;
@@ -3201,7 +3248,7 @@ color: #ff5c5c;
         <div class="topper-mega" style="position: relative;">
 
           <div class="review-filters" style="padding: 15px 14px;">
-            <span class="review-chip" id="review-chip" style="position: relative; cursor: pointer;">Recommended ▾</span>
+            <span class="review-chip" id="review-chip" style="position: relative; cursor: pointer;">{{ _('Recommended ▾') }}</span>
             
             <div style="display: flex; margin-left: auto; gap: 30px;"> 
               <div class="review-chipped" id="show-review-item-dropdown"  style="cursor: pointer; position: relative;  color: #ced1d7;">
@@ -3215,7 +3262,7 @@ color: #ff5c5c;
               </div>
               
               <button class="clear-filter-btn" id="clear-all-filter" style="display: none; ">
-                Clear filter
+                {{ _('Clear filter') }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height=14 fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                 </svg>
@@ -3239,7 +3286,7 @@ color: #ff5c5c;
 
               <div class="checkbox-container" id="selectAllBox">
                 <div class="checkbox"></div>
-                <span>Select all</span>
+                <span>{{ _('Select all') }}</span>
               </div>
 
             </div>
@@ -3247,7 +3294,7 @@ color: #ff5c5c;
             <div class="mega-actions">
 
               <div style="color: var(--text-main); display: flex; gap: 10px; cursor: pointer; font-size: 14px;" class="mega-review disabled">
-                With Selected
+                {{ _('With Selected') }}
                 <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
                   <path fill-rule="evenodd" clip-rule="evenodd" d="M4.29289 8.29289C4.68342 7.90237 5.31658 7.90237 5.70711 8.29289L12 14.5858L18.2929 8.29289C18.6834 7.90237 19.3166 7.90237 19.7071 8.29289C20.0976 8.68342 20.0976 9.31658 19.7071 9.70711L12.7071 16.7071C12.3166 17.0976 11.6834 17.0976 11.2929 16.7071L4.29289 9.70711C3.90237 9.31658 3.90237 8.68342 4.29289 8.29289Z"/>
                 </svg>
@@ -3285,14 +3332,14 @@ color: #ff5c5c;
                       <path d="M6.045,20.456c-0.789,1.056-0.52,1.696-0.066,1.964c0.456,0.257,1.153,0.171,1.68-1.056c0.42-0.977,0.661-2.044,0.245-2.272C7.381,18.991,6.678,19.697,6.045,20.456z"/>
                       <path d="M18.121,1.603c-0.456-0.257-1.153-0.171-1.68,1.056c-0.42,0.977-0.659,2.044-0.244,2.272c0.415,0.228,1.223-0.5,1.859-1.289C18.847,2.482,18.576,1.86,18.121,1.603z"/>
                     </svg>
-                <span class="status-label">Status</span>
+                <span class="status-label">{{ _('Status') }}</span>
             </div>
 
             <div class="status-section middle show-status-select" style="font-size: 13px; cursor: pointer;">
             </div>
 
             <div class="status-section right status-delete">
-                <button class="status-deleted" title="Delete">
+                <button class="status-deleted" title="{{ _('Delete') }}">
                   <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none">
                     <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
                     <path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072L15.4286 4.28571L15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4441 6 17.4441 6 17.5 6" stroke="currentColor" stroke-width="1.5"></path>
@@ -3317,14 +3364,14 @@ color: #ff5c5c;
                 <path d="M16 5.5l5-1.5v15l-5 1.5V5.5z"/>
               </svg>
 
-                  <span class="quest-label">Quest</span>
+                  <span class="quest-label">{{ _('Quest') }}</span>
               </div>
 
               <div class="quest-section middle show-quest-select" style="font-size: 13px; cursor: pointer;"> 
               </div>
 
               <div class="quest-section right quest-delete">
-                  <button class="quest-deleted" title="Delete">
+                  <button class="quest-deleted" title="{{ _('Delete') }}">
                       <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none">
                           <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
                           <path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072L15.4286 4.28571L15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4441 6 17.4441 6 17.5 6" stroke="currentColor" stroke-width="1.5"></path>
@@ -3346,7 +3393,7 @@ color: #ff5c5c;
                       <path transform="scale(0.046875)" d="M463.213,422.569l-3.824-24.35c-3.203-20.417-16.035-38.042-34.475-47.361l-80.473-40.693 c-2.519-1.274-4.57-3.194-6.289-5.338c-23.297,24.632-51.6,39.12-82.15,39.12c-30.549,0-58.856-14.488-82.152-39.12 c-1.719,2.144-3.77,4.064-6.289,5.338l-80.472,40.693c-18.442,9.319-31.272,26.944-34.475,47.361l-3.826,24.35 c-1.363,8.692,0.436,21.448,8.222,27.825C67.42,458.907,105.875,512,256.002,512c150.125,0,188.578-53.093,198.988-61.606 C462.779,444.017,464.576,431.261,463.213,422.569z"/>
                   </svg> 
 
-                  <span class="username-label">Username</span>
+                  <span class="username-label">{{ _('Username') }}</span>
               </div>
 
               <div class="username-section middle show-username-select" style="font-size: 13px; cursor: pointer;">
@@ -3354,7 +3401,7 @@ color: #ff5c5c;
               </div>
 
               <div class="username-section right username-delete">
-                  <button class="username-deleted" title="Delete">
+                  <button class="username-deleted" title="{{ _('Delete') }}">
                       <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none">
                           <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
                           <path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072L15.4286 4.28571L15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4441 6 17.4441 6 17.5 6" stroke="currentColor" stroke-width="1.5"></path>
@@ -3376,7 +3423,7 @@ color: #ff5c5c;
                     </g>
                   </svg>
 
-                  <span class="reviewer-label">Reviewer</span>
+                  <span class="reviewer-label">{{ _('Reviewer') }}</span>
               </div>
 
               <div class="reviewer-section middle show-reviewer-select" style="font-size: 13px; cursor: pointer;">
@@ -3384,7 +3431,7 @@ color: #ff5c5c;
               </div>
 
               <div class="reviewer-section right reviewer-delete">
-                  <button class="reviewer-deleted" title="Delete">
+                  <button class="reviewer-deleted" title="{{ _('Delete') }}">
                       <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none">
                           <path d="M20.5 6H3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
                           <path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072L15.4286 4.28571L15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4441 6 17.4441 6 17.5 6" stroke="currentColor" stroke-width="1.5"></path>
@@ -3493,8 +3540,8 @@ color: #ff5c5c;
     <main class="review-panel review-center hidden-review" style="position: relative;overflow: hidden !important; overflow-y: hidden !important; background-color: var(--bg-sidebar);">
       <div class="review-bar">
         
-        <span class="review-crumb ellipsis"> Did you find a bug/issue?</span> <span class="review-divider">/</span>
-        <span class="review-crumb ellipsis-text"><strong>fredrika-test-42</strong></span>
+        <span class="review-crumb ellipsis"> {{ _('Did you find a bug/issue?') }}</span> <span class="review-divider">/</span>
+        <span class="review-crumb ellipsis-text"><strong>{{ _('fredrika-test-42') }}</strong></span>
           <div style="align-items: center; justify-content: center; margin-left: 15px;" id="show-me-up" onclick="togglePanels(event)">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"  width="18.5" height="18.5"  fill="currentColor">
           <defs>
@@ -3564,9 +3611,9 @@ color: #ff5c5c;
 
           <!-- Top row -->
           <div class="review-top">
-              <div class="review-avatar-comment">V</div>
+              <div class="review-avatar-comment">{{ _('V') }}</div>
               
-              <textarea id="review-comment" class="review-textarea" placeholder="write a review"></textarea>
+              <textarea id="review-comment" class="review-textarea" placeholder="{{ _('write a review') }}"></textarea>
               <!-- Icons -->
               <div class="review-input-icons">
                   <button class="review-icon-btn free-xp-star">
@@ -3586,7 +3633,7 @@ color: #ff5c5c;
           <!-- Bottom buttons -->
           <div class="review-final-actions">
             <div class="review-free-xp" style="display: none;">
-            <input type="number" name="" id="" min="1" id="free-xp" class="free-xp" placeholder="Add bonus XP" inputmode="numeric" pattern="[0-9]*">
+            <input type="number" name="" id="" min="1" id="free-xp" class="free-xp" placeholder="{{ _('Add bonus XP') }}" inputmode="numeric" pattern="[0-9]*">
 
             </div>
               <button class="action-icon" id="feedback-show">
@@ -3598,8 +3645,8 @@ color: #ff5c5c;
               </button>
       
 
-              <button class="btn-fail review-btn review-btn-fail" id="fail-user" style="font-size: 13px !important;">Fail</button>
-              <button class="btn-success review-btn review-btn-pass" id="pass-user" style="font-size: 13px !important;">Success</button>
+              <button class="btn-fail review-btn review-btn-fail" id="fail-user" style="font-size: 13px !important;">{{ _('Fail') }}</button>
+              <button class="btn-success review-btn review-btn-pass" id="pass-user" style="font-size: 13px !important;">{{ _('Success') }}</button>
           </div>
         </div>
 
@@ -3607,12 +3654,12 @@ color: #ff5c5c;
         <div class="review-done-content" style="display: none;">
           <div class="review-done-conatainer" >
             <span class="review-done-status">
-                Marked as
+                {{ _('Marked as') }}
             </span>
-            <strong class="bottom-status">Success</strong>      
+            <strong class="bottom-status">{{ _('Success') }}</strong>      
           </div>
 
-            <button class="review-undo-btn" id="undo-review">Undo</button>
+            <button class="review-undo-btn" id="undo-review">{{ _('Undo') }}</button>
         </div>
       </div>
 
@@ -3639,7 +3686,7 @@ color: #ff5c5c;
           </g>
         </svg>
         <div class="preview-task" id="previewTask">
-            <div class="preview-placeholder">Select a review to view submission.</div>
+            <div class="preview-placeholder">{{ _('Select a review to view submission.') }}</div>
         </div>
     </div>
 
@@ -3660,7 +3707,7 @@ color: #ff5c5c;
               </button>
          
 
-            <div class="review-text">User Info</div>
+            <div class="review-text">{{ _('User Info') }}</div>
 
          
 
@@ -3679,15 +3726,15 @@ color: #ff5c5c;
           <div class="review-user">
             <div class="review-header">
               <div class="review-avatar-right">
-                <img src="" alt="avatar" loading="lazy" decoding="async">
+                <img src="" alt="{{ _('avatar') }}" loading="lazy" decoding="async">
               </div>
               <span class="review-name" style="color: var(--text-main);"></span>
             </div>
 
             <div class="user-progress-info">
               <div class="upi-top">
-                <span class="upi-level" style="color: var(--text-main);">Level 3</span>
-                <span class="upi-xp">600 / 2000 XP</span>
+                <span class="upi-level" style="color: var(--text-main);">{{ _('Level 3') }}</span>
+                <span class="upi-xp">{{ _('600 / 2000 XP') }}</span>
               </div>
 
               <div class="upi-bar" style="box-sizing: border-box !important;">
@@ -3697,26 +3744,26 @@ color: #ff5c5c;
           </div>
 
           <div class="review-split" style="margin-top:12px;">
-            <div class="review-ghost see-profile" style="color: var(--text-main);">View profile</div>
+            <div class="review-ghost see-profile" style="color: var(--text-main);">{{ _('View profile') }}</div>
           </div>
         </div>
 
         <div class="review-box">
-          <div class="review-row joined-date"><span>Join date</span><span>Dec 5, 2023</span></div>
-          <div class="review-row" style="display: none;"><span>Rank</span><span>15129</span></div>
-          <div class="review-row"><span>Stars</span><span>0</span></div>
-          <div class="review-row"><span>Flags</span><span>0</span></div>
+          <div class="review-row joined-date"><span>{{ _('Join date') }}</span><span>{{ _('Dec 5, 2023') }}</span></div>
+          <div class="review-row" style="display: none;"><span>{{ _('Rank') }}</span><span>15129</span></div>
+          <div class="review-row"><span>{{ _('Stars') }}</span><span>0</span></div>
+          <div class="review-row"><span>{{ _('Flags') }}</span><span>0</span></div>
           </div>
         </div>
 
         <div class="review-box">
-          <div style="font-weight:700; margin-bottom: 10px;" class="quest-detail ellipsis">Did you find a bug/issue?</div>
-          <div class="review-row recoccurence"><span>Recurrence</span><span>None</span></div>
-          <div class="review-row cooldown"><span>Cooldown</span><span>None</span></div>
-          <div class="review-row for-reward"><span>Rewards</span><span class="review-pill"></span></div>
+          <div style="font-weight:700; margin-bottom: 10px;" class="quest-detail ellipsis">{{ _('Did you find a bug/issue?') }}</div>
+          <div class="review-row recoccurence"><span>{{ _('Recurrence') }}</span><span>{{ _('None') }}</span></div>
+          <div class="review-row cooldown"><span>{{ _('Cooldown') }}</span><span>{{ _('None') }}</span></div>
+          <div class="review-row for-reward"><span>{{ _('Rewards') }}</span><span class="review-pill"></span></div>
           <div class="review-split" style="margin-top:12px; grid-template-columns: 1fr 1fr;" >
-            <div class="review-ghost see-quest">View quest</div>
-            <div class="review-ghost see-claims" style="color: var(--text-main);">View claims</div>
+            <div class="review-ghost see-quest">{{ _('View quest') }}</div>
+            <div class="review-ghost see-claims" style="color: var(--text-main);">{{ _('View claims') }}</div>
           </div>
         </div>
         </div>
@@ -3737,17 +3784,17 @@ color: #ff5c5c;
         <circle cx="11" cy="11" r="7" />
         <line x1="16.65" y1="16.65" x2="21" y2="21" />
       </svg>
-      <input type="text" placeholder="Type a command or search..." class="feedback-input">
-      <span class="no-results-text" style="display:none; color:#999; font-size:12px; margin-left:10px;">No comments found.</span>
+      <input type="text" placeholder="{{ _('Type a command or search...') }}" class="feedback-input">
+      <span class="no-results-text" style="display:none; color:#999; font-size:12px; margin-left:10px;">{{ _('No comments found.') }}</span>
     </div>
     <div class="feedback-suggestions">
-      <div class="suggestion">Perfect! All objectives done.</div>
-      <div class="suggestion">Good job!, but a few details need tweaking. Check the quest description to ensure everything is aligned.</div>
-      <div class="suggestion">Some steps missed, review the instructions.</div>
-      <div class="suggestion">Almost there! You did most of it right, but the main objective isn’t fully completed. Take another look at the quest requirements.</div>
-      <div class="suggestion">Not correct. Follow the quest description.</div>
-      <div class="suggestion">Excellent! You went beyond the main tasks.</div>
-      <div class="no-result-feedback" style="font-size: 13px; text-align: center; color: #cacaca; display: none;  paddinggvbh: 10px 0; ">No comment found</div>
+      <div class="suggestion">{{ _('Perfect! All objectives done.') }}</div>
+      <div class="suggestion">{{ _('Good job!, but a few details need tweaking. Check the quest description to ensure everything is aligned.') }}</div>
+      <div class="suggestion">{{ _('Some steps missed, review the instructions.') }}</div>
+      <div class="suggestion">{{ _('Almost there! You did most of it right, but the main objective isn’t fully completed. Take another look at the quest requirements.') }}</div>
+      <div class="suggestion">{{ _('Not correct. Follow the quest description.') }}</div>
+      <div class="suggestion">{{ _('Excellent! You went beyond the main tasks.') }}</div>
+      <div class="no-result-feedback" style="font-size: 13px; text-align: center; color: #cacaca; display: none;  paddinggvbh: 10px 0; ">{{ _('No comment found') }}</div>
     </div>
   </div>
 </div>
@@ -3757,7 +3804,7 @@ color: #ff5c5c;
 <div id="exportReviewsModal" class="modal-consent">
 <div class="modal-content-csv">
   <div style="display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0;">
-    <h2>Export Reviews</h2>
+    <h2>{{ _('Export Reviews') }}</h2>
     <span class="close">
     <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 2 L2 14 M14 14 L2 2" />
@@ -3765,32 +3812,32 @@ color: #ff5c5c;
 
     </span>
   </div>
-  <p>Reviews will be sent to your email: <strong class="csv-element">{{ current_user.email }}</strong></p>
+  <p>{{ _('Reviews will be sent to your email:') }} <strong class="csv-element">{{ current_user.email }}</strong></p>
   <div id="statusMessage" class="status"></div>
 
   <!-- Wrap the button inside a flex container -->
   <div style="display: flex;">
-    <button id="sendExport">Send Export</button>
+    <button id="sendExport">{{ _('Send Export') }}</button>
   </div>
 </div>
 
 </div>
 
 <div class="review-dropdown" id="review-dropdown">
-  <div data-value="newest">Newest </div>
-  <div data-value="oldest">Oldest </div>
-  <div data-value="longest">Longest Wait</div>
-  <div data-value="recommended" class="active">Recommended</div>
+  <div data-value="newest">{{ _('Newest') }} </div>
+  <div data-value="oldest">{{ _('Oldest') }} </div>
+  <div data-value="longest">{{ _('Longest Wait') }}</div>
+  <div data-value="recommended" class="active">{{ _('Recommended') }}</div>
 </div>
 
 
 
 <div class="review-item-dropdown" id="review-item-dropdown">
-  <div class="dropdown-option active" data-select-status>Status</div>
-  <div class="dropdown-option" data-select-reviewer>Reviewer</div>
-  <div class="dropdown-option" data-select-quest>Quest</div>
-  <div class="dropdown-option" data-select-username>Username</div>
-  <div class="dropdown-option" data-select-select>Select</div>
+  <div class="dropdown-option active" data-select-status>{{ _('Status') }}</div>
+  <div class="dropdown-option" data-select-reviewer>{{ _('Reviewer') }}</div>
+  <div class="dropdown-option" data-select-quest>{{ _('Quest') }}</div>
+  <div class="dropdown-option" data-select-username>{{ _('Username') }}</div>
+  <div class="dropdown-option" data-select-select>{{ _('Select') }}</div>
 </div>
 
   <div class="quest-select" id="filter-by-quest" style="display: none;">
@@ -3800,16 +3847,16 @@ color: #ff5c5c;
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="search" placeholder="Search quest..." />
+        <input type="search" placeholder="{{ _('Search quest...') }}" />
       </div>
 
       <div class="quest-divider"></div>
 
       <ul class="quest-list">
-        <li class="quest-item-rev disabled">Loading quests...</li>
+        <li class="quest-item-rev disabled">{{ _('Loading quests...') }}</li>
 
       </ul>
-        <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;"  id="quest-no-result">No result found</div>
+        <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;"  id="quest-no-result">{{ _('No result found') }}</div>
     </div>
   </div>
 
@@ -3822,16 +3869,16 @@ color: #ff5c5c;
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="search" placeholder="Search username..." />
+        <input type="search" placeholder="{{ _('Search username...') }}" />
       </div>
 
       <div class="username-divider"></div>
 
       <ul class="username-list">
-        <li class="username-item disabled" style="color:#acafc2 !important;">Loading users...</li>
+        <li class="username-item disabled" style="color:#acafc2 !important;">{{ _('Loading users...') }}</li>
 
       </ul>
-        <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="username-result;" >No result found</div>
+        <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="username-result;" >{{ _('No result found') }}</div>
 
     </div>
   </div>
@@ -3843,7 +3890,7 @@ color: #ff5c5c;
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="search" placeholder="Search status..." />
+        <input type="search" placeholder="{{ _('Search status...') }}" />
       </div>
 
       <div class="status-divider"></div>
@@ -3854,24 +3901,24 @@ color: #ff5c5c;
             <input type="checkbox">
             <span class="status-checkmark"></span>
           </label>
-          <span>Pending</span>
+          <span>{{ _('Pending') }}</span>
         </li>
         <li class="status-item" data-status-name="success">
           <label class="status-checkbox-wrapper">
             <input type="checkbox">
             <span class="status-checkmark"></span>
           </label>
-          <span>Success</span>
+          <span>{{ _('Success') }}</span>
         </li>
         <li class="status-item" data-status-name="failed" data-for-filter-review-item="failed">
           <label class="status-checkbox-wrapper">
             <input type="checkbox">
             <span class="status-checkmark"></span>
           </label>
-          <span>Failed</span>
+          <span>{{ _('Failed') }}</span>
           
         </li>
-          <div style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="status-result">No result found</div>
+          <div style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="status-result">{{ _('No result found') }}</div>
 
       </ul>
     </div>
@@ -3884,18 +3931,18 @@ color: #ff5c5c;
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="search" placeholder="Search reviewer..." />
+        <input type="search" placeholder="{{ _('Search reviewer...') }}" />
       </div>
 
       <div class="reviewer-divider"></div>
 
       <ul class="reviewer-list">
-        <li class="reviewer-item disabled" style="color:#acafc2 !important;">Loading reviewers...</li>
+        <li class="reviewer-item disabled" style="color:#acafc2 !important;">{{ _('Loading reviewers...') }}</li>
 
 
 
       </ul>
-        <div style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="reviewer-result">No result found<div>
+        <div style=" text-align: center; font-size: 14px; font-style: oblique; color: #bebece; display: none ;padding-bottom: 15px; padding-top: 8px;" id="reviewer-result">{{ _('No result found') }}<div>
 
     </div>
         </div>
@@ -3907,19 +3954,19 @@ color: #ff5c5c;
     <span class="modal-close">&times;</span>
     <div class="modal-header">
       <div class="modal-avatar">
-        <img src="" alt="avatar" loading="lazy" decoding="async">
+        <img src="" alt="{{ _('avatar') }}" loading="lazy" decoding="async">
       </div>
       <div class="modal-usernames">
-        <div class="modal-username">Username</div>
-        <div class="modal-discord">Discord: #1234</div>
-        <div class="modal-twitter">Twitter: @user</div>
-        <div class="modal-telegram">Telegram: @user</div>
-        <div class="modal-youtube">Youtube: @user</div>
-        <div class="modal-unique">ID: 00123</div>
+        <div class="modal-username">{{ _('Username') }}</div>
+        <div class="modal-discord">{{ _('Discord: #1234') }}</div>
+        <div class="modal-twitter">{{ _('Twitter: @user') }}</div>
+        <div class="modal-telegram">{{ _('Telegram: @user') }}</div>
+        <div class="modal-youtube">{{ _('Youtube: @user') }}</div>
+        <div class="modal-unique">{{ _('ID: 00123') }}</div>
         <!-- Action buttons -->
         <div class="modal-actions">
-          <button class="modal-btn ban-btn">Ban User</button>
-          <button class="modal-btn suspend-btn">Suspend User</button>
+          <button class="modal-btn ban-btn">{{ _('Ban User') }}</button>
+          <button class="modal-btn suspend-btn">{{ _('Suspend User') }}</button>
         </div>
       </div>
     </div>
@@ -3935,9 +3982,9 @@ color: #ff5c5c;
 
 
 <div class="First-divers">
-  <div class="diver-undo">Undo</div>
-  <div class="diver-fail">Failed</div>
-  <div class="diver-success">Success</div>
+  <div class="diver-undo">{{ _('Undo') }}</div>
+  <div class="diver-fail">{{ _('Failed') }}</div>
+  <div class="diver-success">{{ _('Success') }}</div>
 </div>
 
  

@@ -19,14 +19,14 @@ function initPayDistributionUI() {
         output.innerHTML = `
           <button type="button" onclick="window.open('pay', '_blank')"
             style="margin-top: 15px; background-color: #00c896; color: white; font-weight: bold; padding: 12px 20px; border-radius: 10px; border: none; cursor: pointer; font-size: 14px;">
-            💸 Pay Now
+            ${__th("💸 Pay Now")}
           </button>
         `;
       } else if (radio.value === "self_distribute") {
         output.innerHTML = `
           <div style="margin-top: 10px; font-size: 13px; color: #aaa; line-height: 1.5;">
-            ⚠️ <strong>Note:</strong> Paying the platform builds trust and attracts more participants to your sprint.<br>
-            Self-distribution may reduce participation and perceived fairness.
+            ⚠️ <strong>${__th("Note:")}</strong> ${__th("Paying the platform builds trust and attracts more participants to your sprint.")}<br>
+            ${__th("Self-distribution may reduce participation and perceived fairness.")}
           </div>
         `;
       }
@@ -36,7 +36,7 @@ function initPayDistributionUI() {
   saveBtn.addEventListener("click", (e) => {
     if (selectedOption === "pay_to_creator" && !paymentConfirmed) {
       e.preventDefault();
-      errorDiv.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px; color: #e74c3c;"></i> <span style="color: #e74c3c;">Please complete payment before saving.</span>`;
+      errorDiv.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px; color: #e74c3c;"></i> <span style="color: #e74c3c;">${__th("Please complete payment before saving.")}</span>`;
       errorDiv.style.display = "block";
     } else {
       errorDiv.style.display = "none"; // Hide error if condition passed
@@ -64,10 +64,10 @@ function handlePayNow() {
             if (status.status === 'paid') {
               clearInterval(pollInterval);
               paymentConfirmed = true;
-              output.innerHTML += `<div style="color: green; margin-top: 10px;">✅ Payment received.</div>`;
+              output.innerHTML += `<div style="color: green; margin-top: 10px;">${__th("✅ Payment received.")}</div>`;
             } else if (status.status === 'expired') {
               clearInterval(pollInterval);
-              output.innerHTML += `<div style="color: red; margin-top: 10px;">❌ Payment session expired. Refresh to try again.</div>`;
+              output.innerHTML += `<div style="color: red; margin-top: 10px;">${__th("❌ Payment session expired. Refresh to try again.")}</div>`;
             }
           });
       }, 5000);

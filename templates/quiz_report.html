@@ -452,25 +452,25 @@
             {{ report.start_date.strftime("%d %b %Y") }} to {{ report.end_date.strftime("%d %b %Y") }}
           </p>
           {% if community.website and community.website.startswith(("https://", "http://")) %}
-            <a class="site" href="{{ community.website }}" target="_blank" rel="noopener noreferrer">Visit website</a>
+            <a class="site" href="{{ community.website }}" target="_blank" rel="noopener noreferrer">{{ _('Visit website') }}</a>
           {% endif %}
         </div>
       </div>
     </header>
 
     <div class="stats">
-      <div class="stat"><b>{{ stats.quizzes }}</b><span>Quizzes held</span></div>
-      <div class="stat lead"><b>{{ stats.participants }}</b><span>Unique participants</span></div>
-      <div class="stat"><b>{{ stats.completion }}%</b><span>Completion rate</span></div>
-      <div class="stat"><b>{{ stats.accuracy }}%</b><span>Average accuracy</span></div>
-      <div class="stat"><b>{{ stats.avg_response }}</b><span>Average response time</span></div>
+      <div class="stat"><b>{{ stats.quizzes }}</b><span>{{ _('Quizzes held') }}</span></div>
+      <div class="stat lead"><b>{{ stats.participants }}</b><span>{{ _('Unique participants') }}</span></div>
+      <div class="stat"><b>{{ stats.completion }}%</b><span>{{ _('Completion rate') }}</span></div>
+      <div class="stat"><b>{{ stats.accuracy }}%</b><span>{{ _('Average accuracy') }}</span></div>
+      <div class="stat"><b>{{ stats.avg_response }}</b><span>{{ _('Average response time') }}</span></div>
     </div>
 
     {% if not quizzes %}
-      <section><div class="empty">No finished quizzes in these dates yet. Run a quiz and it will show up here.</div></section>
+      <section><div class="empty">{{ _('No finished quizzes in these dates yet. Run a quiz and it will show up here.') }}</div></section>
     {% else %}
       <section>
-        <h2>Quizzes</h2>
+        <h2>{{ _('Quizzes') }}</h2>
         <div class="panel">
           {% for row in quiz_rows %}
           <div class="row">
@@ -487,11 +487,11 @@
 
             <div class="meters">
               <div>
-                <div class="meter-top"><span>Completed</span><b>{{ row.completion }}%</b></div>
+                <div class="meter-top"><span>{{ _('Completed') }}</span><b>{{ row.completion }}%</b></div>
                 <div class="bar"><i style="width: {{ row.completion }}%"></i></div>
               </div>
               <div>
-                <div class="meter-top"><span>Correct</span><b>{{ row.accuracy }}%</b></div>
+                <div class="meter-top"><span>{{ _('Correct') }}</span><b>{{ row.accuracy }}%</b></div>
                 <div class="bar alt"><i style="width: {{ row.accuracy }}%"></i></div>
               </div>
             </div>
@@ -503,8 +503,8 @@
             {% if row.qs %}
             <details class="qs">
               <summary>
-                <span class="when-closed">See questions</span>
-                <span class="when-open">Hide questions</span>
+                <span class="when-closed">{{ _('See questions') }}</span>
+                <span class="when-open">{{ _('Hide questions') }}</span>
               </summary>
 
               <div class="qlist">
@@ -532,7 +532,7 @@
     {% endif %}
 
     <div class="actions">
-      <button class="copy" type="button" id="copy-link" aria-live="polite">Copy link</button>
+      <button class="copy" type="button" id="copy-link" aria-live="polite">{{ _('Copy link') }}</button>
     </div>
   </div>
 

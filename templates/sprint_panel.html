@@ -1,7 +1,26 @@
 <title>Manage {{ sprint.title }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='sprint_panel.css') }}">
-
-<div class="main-wrapper{% if community.is_paid %} badged{% else%}{%endif%}">
+<script id="sprint-panel-i18n" type="application/json">
+{{ {
+  "Invalid sprint ID.": _('Invalid sprint ID.'),
+  "Please fill all required fields.": _('Please fill all required fields.'),
+  "Failed to update sprint.": _('Failed to update sprint.'),
+  "Sprint updated successfully.": _('Sprint updated successfully.'),
+  "Network error. Please try again.": _('Network error. Please try again.'),
+  "Eyedropper API not supported in this browser.": _('Eyedropper API not supported in this browser.'),
+  "Starting in:": _('Starting in:'),
+  "Ends in:": _('Ends in:'),
+  "AM": _('AM'),
+  "PM": _('PM'),
+  "Title": _('Title'),
+  "Okay": _('Okay'),
+  "Sprint deleted successfully": _('Sprint deleted successfully'),
+  "Sprint deleted successfully.": _('Sprint deleted successfully.'),
+  "Failed to delete sprint.": _('Failed to delete sprint.'),
+  "An error occurred while deleting.": _('An error occurred while deleting.')
+} | tojson }}
+</script>
+<div class="main-wrapper{% if community.is_paid %} badged{% else%}{%endif%}" data-color="{{ sprint.color }}">
   <div class="left-panel" id="leftPanel">
     <div id="info-left" class="info-left">
       <div class="info-card">
@@ -45,13 +64,13 @@
               </span>
             </p>
 
-            <p class="countdown-label">Ends in:</p> 
+            <p class="countdown-label">{{ _('Ends in:') }}</p> 
               <div class="countdown-wrapper {% if sprint_has_ended %}is-hidden{% endif %}" id="countdownWrapper" >      
                 <div id="countdownTimer" class="countdown-timer">
-                  <div class="countdown-digit"><span class="num">00</span><span class="unit">DAYS</span></div>
-                  <div class="countdown-digit"><span class="num">00</span><span class="unit">HRS</span></div>
-                  <div class="countdown-digit"><span class="num">00</span><span class="unit">MIN</span></div>
-                  <div class="countdown-digit"><span class="num">00</span><span class="unit">SEC</span></div>
+                  <div class="countdown-digit"><span class="num">00</span><span class="unit">{{ _('DAYS') }}</span></div>
+                  <div class="countdown-digit"><span class="num">00</span><span class="unit">{{ _('HRS') }}</span></div>
+                  <div class="countdown-digit"><span class="num">00</span><span class="unit">{{ _('MIN') }}</span></div>
+                  <div class="countdown-digit"><span class="num">00</span><span class="unit">{{ _('SEC') }}</span></div>
                 </div>
               </div>
           </div>
@@ -71,7 +90,7 @@
 
                 <!-- PAYMENT HANDLING -->
                 <div class="reward-section" style="display: flex; ">
-                  <h3 style="margin: 0; padding: 0;">Rewards</h3>
+                  <h3 style="margin: 0; padding: 0;">{{ _('Rewards') }}</h3>
 
                   <div class="distribution-type-info" style="width: 70%; min-width: 70%; max-width: 70%; box-sizing: border-box !important;"></div>
                 </div>
@@ -81,7 +100,7 @@
                       {% if reward_tiers %}
                         {% for t in reward_tiers %}<div class="line">{{ t.preview_label }}</div>{% endfor %}
                       {% else %}
-                        <div class="line">Rewards are handled by Gleyo.</div>
+                        <div class="line">{{ _('Rewards are handled by Gleyo.') }}</div>
                       {% endif %}
                     {% endif %}
                   </div>
@@ -100,17 +119,17 @@
   <div class="right-panelds" id="rightPanel">
     <div class="sprint-wrapper">
       
-          <h2>Edit Sprint</h2>
+          <h2>{{ _('Edit Sprint') }}</h2>
 
           <div class="form-group">
-            <label for="title" class="family">Sprint Name</label>
+            <label for="title" class="family">{{ _('Sprint Name') }}</label>
             <input
               type="text"
               name="title"
               maxlength="100"
               id="title"
               class="family"
-              placeholder="Sprint name"
+              placeholder="{{ _('Sprint name') }}"
               required
               value="{{ sprint.title if sprint else '' }}"
               autocomplete="off"
@@ -121,8 +140,8 @@
           </div>
 
           <div class="form-group">
-            <label for="description">Description <span class="optional">Optional</span></label>
-            <textarea name="description" id="description" maxlength="5000" rows="3" placeholder="What is the goal of the sprint?" autocomplete="off">{{ sprint.description if sprint else '' }}</textarea>
+            <label for="description">{{ _('Description') }} <span class="optional">{{ _('Optional') }}</span></label>
+            <textarea name="description" id="description" maxlength="5000" rows="3" placeholder="{{ _('What is the goal of the sprint?') }}" autocomplete="off">{{ sprint.description if sprint else '' }}</textarea>
           </div>
 
 
@@ -130,7 +149,7 @@
 
             <div class="form-group date column">
               <!-- Flatpickr Start Date -->
-              <label for="start_date">Start Date</label>
+              <label for="start_date">{{ _('Start Date') }}</label>
               <div class="picker-box" id="start_date">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
                     stroke="currentColor" stroke-width="2"
@@ -150,7 +169,7 @@
                   type="text"
                   
                   name="start_date_display"
-                  placeholder="Select start date & time"
+                  placeholder="{{ _('Select start date & time') }}"
                   required
                   readonly
                   autocomplete="off"
@@ -163,7 +182,7 @@
             
             <div class="form-group column">
               <!-- Flatpickr End Date -->
-              <label for="end_date">End Date</label>
+              <label for="end_date">{{ _('End Date') }}</label>
               <div class="picker-box" id="end_date">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
                     stroke="currentColor" stroke-width="2"
@@ -182,7 +201,7 @@
                 <input
                   type="text"
                   name="end_date_display"
-                  placeholder="Select end date & time"
+                  placeholder="{{ _('Select end date & time') }}"
                   required
                   readonly
                   data-utc="{{ sprint.end_date }}Z"
@@ -192,20 +211,20 @@
             <input type="hidden" id="start_date_iso" name="start_date">
             <input type="hidden" id="end_date_iso" name="end_date">
 
-            <small class="timezone-label">Timezone: Detecting...</small>
+            <small class="timezone-label">{{ _('Timezone: Detecting...') }}</small>
           </div>
 
           <!-- 1) REWARDS (text): only for self distribution.
                With platform distribution (pay_to_creator) the reward ranks below ARE the rewards. -->
           {% if sprint.distribution != "pay_to_creator" %}
           <div class="form-group">
-            <label for="rewards">Rewards</label>
+            <label for="rewards">{{ _('Rewards') }}</label>
             <textarea
               name="rewards"
               id="rewards"
               maxlength="5000"
               autocomplete="off"
-              placeholder="Add reward description..."
+              placeholder="{{ _('Add reward description...') }}"
               {% if payment_status == 'paid' %}readonly class="readonly"{% endif %}
             >{% if payment_status == 'paid' %}{{ payment_note }}{% elif sprint %}{{ sprint.rewards }}{% endif %}</textarea>
           </div>
@@ -215,7 +234,7 @@
           {% if sprint.distribution == "pay_to_creator" %}
             <div class="reward-option">
               <div class="reward-legend">
-                <span>Distribution by Gleyo</span>
+                <span>{{ _('Distribution by Gleyo') }}</span>
                 {% if payment_status %}<span class="status-badge">{{ payment_status }}</span>{% endif %}
               </div>
 
@@ -224,16 +243,16 @@
               {% if reward_tiers %}
                 <div class="tier-ro" id="rewardTiersReadonly">
                   <div class="tier-ro-head">
-                    <span class="tier-ro-title">Reward ranks</span>
+                    <span class="tier-ro-title">{{ _('Reward ranks') }}</span>
                     <span class="tier-ro-lock">
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                      Locked
+                      {{ _('Locked') }}
                     </span>
                   </div>
 
                   <div class="tier-ro-rows">
                     {% for t in reward_tiers %}
-                      <div class="tier-ro-row" title="Reward ranks can't be edited">
+                      <div class="tier-ro-row" title="{{ _('Reward ranks can\'t be edited') }}">
                         <div class="tier-ro-range">{{ t.range_label }}</div>
                         <div class="tier-ro-amount">{{ t.amount_label }}</div>
                         <div class="tier-ro-meta">{{ t.meta_label }}</div>
@@ -242,45 +261,45 @@
                   </div>
 
                   <div class="tier-ro-summary">
-                    <span>Total locked</span>
+                    <span>{{ _('Total locked') }}</span>
                     <strong>{{ reward_total_label }}</strong>
                   </div>
 
-                  <p class="tier-ro-note">Reward ranks can't be changed after the sprint is created.</p>
+                  <p class="tier-ro-note">{{ _('Reward ranks can\'t be changed after the sprint is created.') }}</p>
                 </div>
               {% else %}
                 <div class="tier-ro">
-                  <p class="tier-ro-empty">No reward ranks were set for this sprint.</p>
+                  <p class="tier-ro-empty">{{ _('No reward ranks were set for this sprint.') }}</p>
                 </div>
               {% endif %}
             </div>
 
           {% elif sprint.distribution == "self_distribute" %}
             <div class="reward-option">
-              <div class="reward-legend"><span>Reward Distribution</span></div>
+              <div class="reward-legend"><span>{{ _('Reward Distribution') }}</span></div>
 
               <div class="distribution-row">
-                <strong class="self-label">Self distribution</strong>
+                <strong class="self-label">{{ _('Self distribution') }}</strong>
               </div>
 
               <div id="distributionOutput">
-                Rewards will be distributed manually by the sprint owner.
+                {{ _('Rewards will be distributed manually by the sprint owner.') }}
               </div>
             </div>
           {% endif %}
 
           <!-- 3) END REWARD ZONE -->
           <div class="form-group">
-            <label for="end_zone">End Reward Zone <span class="optional">Optional</span></label>
-            <input type="number" name="end_zone" id="end_zone" min="0" placeholder="e.g. 10" value="{{ sprint.end_zone if sprint else '' }}" />
+            <label for="end_zone">{{ _('End Reward Zone') }} <span class="optional">{{ _('Optional') }}</span></label>
+            <input type="number" name="end_zone" id="end_zone" min="0" placeholder="{{ _('e.g. 10') }}" value="{{ sprint.end_zone if sprint else '' }}" />
           </div>
 
           <!-- 4) COLOR -->
           <div class="form-group">
-            <label for="color">Color <span class="optional">Optional</span></label>
+            <label for="color">{{ _('Color') }} <span class="optional">{{ _('Optional') }}</span></label>
             <div class="orion-dropdown-wrapper">
               <button type="button" class="orion-toggle-btn" id="orion-toggle-picker" style="position: relative;">
-                <img src="https://cdn2.iconfinder.com/data/icons/tritone-set-1-of-3/100/Color-1024.png" alt="Color Picker Icon" loading="lazy" decoding="async"/>
+                <img src="https://cdn2.iconfinder.com/data/icons/tritone-set-1-of-3/100/Color-1024.png" alt="{{ _('Color Picker Icon') }}" loading="lazy" decoding="async"/>
               </button>
             </div>
           </div>
@@ -343,7 +362,7 @@
                 />
               </svg>
 
-                Delete
+                {{ _('Delete') }}
               </button>
 
                 <!-- Delete Confirmation Modal -->
@@ -355,9 +374,9 @@
                 href="/{{ community.slug }}/leaderboard/{{ sprint.uuid }}"
                 data-path="/{{ community.slug }}/leaderboard/{{ sprint.uuid }}"
                 onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)">
-                Cancel
+                {{ _('Cancel') }}
               </a>
-              <button type="submit" id="saveBtn">Save</button>
+              <button type="submit" id="saveBtn">{{ _('Save') }}</button>
             </div>
           </div>
 
@@ -370,12 +389,12 @@
 
 <div id="delete-modal" class="modal hidden">
   <div class="modal-content">
-    <h2 style="color: var(--text-main);">Delete Sprint</h2>
-    <p style="color: var(--text-main);">Are you sure you want to delete this sprint?</p>
+    <h2 style="color: var(--text-main);">{{ _('Delete Sprint') }}</h2>
+    <p style="color: var(--text-main);">{{ _('Are you sure you want to delete this sprint?') }}</p>
     <div class="modal-actions">
-      <button  type="reset" style="color: var(--text-main);" id="cancel-delete" class="btn cancel-btn">Cancel</button>
+      <button  type="reset" style="color: var(--text-main);" id="cancel-delete" class="btn cancel-btn">{{ _('Cancel') }}</button>
       <!-- Inside modal -->
-      <button id="confirm-delete" class="btn delete-btn-style" type="button">Delete</button>
+      <button id="confirm-delete" class="btn delete-btn-style" type="button">{{ _('Delete') }}</button>
       <div id="delete-alert" class="delete-alert hidden"></div>
     </div>
   </div>

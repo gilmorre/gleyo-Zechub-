@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 
-    <title>Set Passcode</title>
+    <title>{{ _('Set Passcode') }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='heritic.css') }}?v=1">
@@ -353,9 +353,9 @@
                 </svg>
               </div>
 
-              <div class="step-label" id="stepLabel">Step 1 of 2</div>
-              <div class="title" id="title">Set a Passcode</div>
-              <div class="subtitle" id="subtitle">Enter 6 digits to secure your account</div>
+              <div class="step-label" id="stepLabel">{{ _('Step 1 of 2') }}</div>
+              <div class="title" id="title">{{ _('Set a Passcode') }}</div>
+              <div class="subtitle" id="subtitle">{{ _('Enter 6 digits to secure your account') }}</div>
 
               <div class="dots" id="dots">
                 <div class="dot" data-i="0"></div>
@@ -395,15 +395,32 @@
     <aside class="auth-right" aria-hidden="true">
         <div class="auth-hero" data-hero="secure" style="--hero-img: url('https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/hero/4f93381e-063b-4626-b230-64d65167c2ce.jpg');">
             <div class="auth-hero-caption">
-                <h2>Secure your account</h2>
-                <p>A 6-digit passcode keeps your account and your rewards protected.</p>
+                <h2>{{ _('Secure your account') }}</h2>
+                <p>{{ _('A 6-digit passcode keeps your account and your rewards protected.') }}</p>
             </div>
         </div>
     </aside>
 
 </div>
 
-<script src="{{ url_for('static', filename='loginoauth.js') }}"></script>
-<script src="{{ url_for('static', filename='createpasscode.js') }}"></script>
+
+<script type="application/json" id="account-i18n">
+{{ {
+  "Step 1 of 2": _("Step 1 of 2"),
+  "Step 2 of 2": _("Step 2 of 2"),
+  "Confirm Passcode": _("Confirm Passcode"),
+  "Enter your passcode again to confirm": _("Enter your passcode again to confirm"),
+  "Securing...": _("Securing..."),
+  "Please wait": _("Please wait"),
+  "Passcode Set!": _("Passcode Set!"),
+  "Your account is now secured": _("Your account is now secured"),
+  "Complete ✓": _("Complete ✓"),
+  "Something went wrong": _("Something went wrong"),
+  "Passcodes don't match — try again": _("Passcodes don't match — try again"),
+  "Failed": _("Failed")
+} | tojson }}
+</script>
+
+<script src="{{ url_for('static', filename='createpasscode.js') }}?v=2"></script>
 </body>
 </html>

@@ -78,7 +78,7 @@ function initOrionColorPicker() {
           console.warn('Eyedropper canceled:', err);
         }
       } else {
-        alert('Eyedropper API not supported in this browser.');
+        alert(__t("Eyedropper API not supported in this browser."));
       }
     });
   }

@@ -1,3 +1,7 @@
+const __dict = window.I18N || {};
+const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+const __th = s => __esc(__t(s));
 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
 
 const searchInput = document.querySelector(".nav-search");
@@ -22,19 +26,19 @@ function scrollToTop() {
 }
 
 function communityBadge(c) {
-  if ((c.slug || "").toLowerCase() === "gleyo") return "Official";
-  if (c.is_paid) return "Verified";
+  if ((c.slug || "").toLowerCase() === "gleyo") return __t("Official");
+  if (c.is_paid) return __t("Verified");
   return "";
 }
 
-function communityCardHTML(c) {
+function communityCardHTML(c, eager = false) {
   const about = c.about && String(c.about).trim();
   const badge = communityBadge(c);
   return `
-    <a href="${c.url}" class="spotlight-link">
+    <a href="${c.url}" class="spotlight-link" data-key="${__esc(c.url)}">
       <div class="spotlight-card">
         <div class="spotlight-image">
-          <img src="${c.logo}" loading="lazy" alt="${c.name}">
+          <img src="${c.logo}" ${eager ? 'loading="eager" decoding="async"' : 'loading="lazy"'} alt="${c.name}">
         </div>
         <div class="spotlight-content">
           <h3>${c.name}</h3>
@@ -45,10 +49,59 @@ function communityCardHTML(c) {
     </a>`;
 }
 
+function communityCardElement(c) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = communityCardHTML(c, true).trim();
+  return tpl.content.firstElementChild;
+}
+
+// Updates the grid in place so cards that are still in the results
+// keep their DOM nodes (and already-loaded images) instead of being rebuilt.
+function renderSearchResults(container, list) {
+  let grid = container.querySelector(":scope > .community-grid");
+
+  if (!grid) {
+    container.innerHTML = "";
+    grid = document.createElement("div");
+    grid.className = "community-grid";
+    container.appendChild(grid);
+  }
+
+  const existing = new Map();
+  grid.querySelectorAll(":scope > a[data-key]").forEach(el => {
+    existing.set(el.dataset.key, el);
+  });
+
+  const wanted = new Set();
+  let ref = grid.firstElementChild;
+
+  list.forEach(c => {
+    const key = String(c.url);
+    wanted.add(key);
+
+    let el = existing.get(key);
+    if (!el) el = communityCardElement(c);
+
+    if (el === ref) {
+      ref = ref.nextElementSibling;
+    } else {
+      grid.insertBefore(el, ref);
+    }
+  });
+
+  existing.forEach((el, key) => {
+    if (!wanted.has(key)) el.remove();
+  });
+}
+
 if (searchInput) {
   let searchActive = false;
   let searchRequestId = 0;
   let savedScrollTop = 0;
+  let debounceTimer = null;
+  let abortCtrl = null;
+  const searchCache = new Map();
+  const SEARCH_DEBOUNCE_MS = 250;
 
   function restoreScroll() {
     // set it right away, then once more after the browser has laid out the page again
@@ -56,11 +109,49 @@ if (searchInput) {
     requestAnimationFrame(() => setScrollTop(savedScrollTop));
   }
 
-  searchInput.addEventListener("input", async () => {
+  function showMessage(key) {
+    resultsContainer.innerHTML = "<p>" + __th(key) + "</p>";
+  }
+
+  function showResults(data) {
+    if (!data || data.length === 0) {
+      showMessage("No communities found.");
+      return;
+    }
+    renderSearchResults(resultsContainer, data);
+  }
+
+  async function runSearch(query, requestId) {
+    if (abortCtrl) abortCtrl.abort();
+    abortCtrl = new AbortController();
+
+    try {
+      const res = await fetch(`/api/search-communities?q=${encodeURIComponent(query)}`, {
+        signal: abortCtrl.signal
+      });
+      const data = await res.json();
+
+      if (requestId !== searchRequestId) return;
+
+      searchCache.set(query, data);
+      showResults(data);
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      console.error(err);
+      if (requestId === searchRequestId) {
+        showMessage("Unable to search communities.");
+      }
+    }
+  }
+
+  searchInput.addEventListener("input", () => {
     const query = searchInput.value.trim();
     const requestId = ++searchRequestId;
 
+    clearTimeout(debounceTimer);
+
     if (query.length === 0) {
+      if (abortCtrl) abortCtrl.abort();
       const wasActive = searchActive;
       searchActive = false;
       mainContent.style.display = "block";
@@ -81,27 +172,15 @@ if (searchInput) {
       resultsContainer.style.display = "block";
     }
 
-    try {
-      const res = await fetch(`/api/search-communities?q=${encodeURIComponent(query)}`);
-      const data = await res.json();
-
-      if (requestId !== searchRequestId) return;
-
-      if (data.length === 0) {
-        resultsContainer.innerHTML = "<p>No communities found.</p>";
-        return;
-      }
-
-      let html = `<div class="community-grid">`;
-      data.forEach(c => { html += communityCardHTML(c); });
-      html += `</div>`;
-      resultsContainer.innerHTML = html;
-    } catch (err) {
-      console.error(err);
-      if (requestId === searchRequestId) {
-        resultsContainer.innerHTML = "<p>Unable to search communities.</p>";
-      }
+    // same query typed before: show instantly, no fetch
+    if (searchCache.has(query)) {
+      if (abortCtrl) abortCtrl.abort();
+      showResults(searchCache.get(query));
+      return;
     }
+
+    // old results stay on screen until the new ones arrive
+    debounceTimer = setTimeout(() => runSearch(query, requestId), SEARCH_DEBOUNCE_MS);
   });
 }
 
@@ -301,9 +380,98 @@ async function loadFeaturedCommunities() {
     console.error(err);
 
     featuredContainer.innerHTML =
-      "<p>Unable to load communities.</p>";
+      "<p>" + __th("Unable to load communities.") + "</p>";
   }
 }
+
+function closeAllLangDD(except) {
+  document.querySelectorAll("[data-lang-dd].open").forEach(dd => {
+    if (dd === except) return;
+    dd.classList.remove("open");
+    dd.querySelector(".lang-dd-trigger").setAttribute("aria-expanded", "false");
+  });
+}
+
+document.addEventListener("click", e => {
+  const trigger = e.target.closest(".lang-dd-trigger");
+  const item = e.target.closest(".lang-dd-item");
+  const dd = e.target.closest("[data-lang-dd]");
+
+  if (trigger && dd) {
+    const open = !dd.classList.contains("open");
+    closeAllLangDD(dd);
+    dd.classList.toggle("open", open);
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    return;
+  }
+
+  if (item) {
+    const code = item.dataset.lang; 
+    window.location.href = `/set-language/${code}?next=${encodeURIComponent(location.pathname)}`;
+    return;
+  }
+
+  closeAllLangDD(); 
+});
+
+document.addEventListener("scroll", e => {
+  if (e.target.closest && e.target.closest(".lang-dd-menu")) return;
+  closeAllLangDD();
+}, { passive: true, capture: true });
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeAllLangDD();
+});
+
+(function initSheetDrag() {
+  const sheet = document.getElementById("bottom-sheet");
+  if (!sheet) return;
+
+  const zones = sheet.querySelectorAll(".sheet-handle, .sheet-header");
+  let startY = 0, dy = 0, startT = 0, dragging = false;
+
+  function onDown(e) {
+   
+    if (e.target.closest(".sheet-close")) return;
+    dragging = true;
+    startY = e.clientY;
+    startT = performance.now();
+    dy = 0;
+    sheet.style.transition = "none";
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    dy = Math.max(0, e.clientY - startY); 
+    sheet.style.transform = `translateY(${dy}px)`;
+  }
+
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+
+    const velocity = dy / (performance.now() - startT);  
+    const shouldClose = dy > sheet.offsetHeight * 0.3 || velocity > 0.6;
+
+    sheet.style.transition = "";  
+
+    if (shouldClose) {
+      sheet.style.transform = "translateY(100%)";
+      closeSheet();
+      setTimeout(() => { sheet.style.transform = ""; }, 400);
+    } else {
+      sheet.style.transform = "";  
+    }
+  }
+
+  zones.forEach(z => {
+    z.addEventListener("pointerdown", onDown);
+    z.addEventListener("pointermove", onMove);
+    z.addEventListener("pointerup", onUp);
+    z.addEventListener("pointercancel", onUp);
+  });
+})();
 
 window.addEventListener("load", () => {
   loadFeaturedCommunities();

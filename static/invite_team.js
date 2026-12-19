@@ -12,6 +12,29 @@ let searchDebounceTimer = null;
 
 const LOCKED_MESSAGE = "❌ Team roles aren't available on your plan. Upgrade to add team members.";
 
+// Translations come from the template: <div id="team-i18n" data-...>
+// Read lazily so it works no matter when the template was injected.
+function t(key, fallback) {
+  const el = document.getElementById("team-i18n");
+  return (el && el.dataset[key]) || fallback;
+}
+
+function networkErrorMsg() {
+  return "❌ " + t("networkError", "Network error");
+}
+
+function normalizeRole(role) {
+  return String(role || "member").trim().toLowerCase();
+}
+
+// Role keys are used for logic; labels are only for display.
+function roleLabelText(role) {
+  const key = normalizeRole(role);
+  const fallback = key === "ban" ? "Banned" : key.charAt(0).toUpperCase() + key.slice(1);
+  const dataKey = "role" + key.charAt(0).toUpperCase() + key.slice(1);
+  return t(dataKey, fallback);
+}
+
 const roleColors = {
   admin: '#f5a524', editor: '#5b8def', reviewer: '#8b5cf6', member: '#8a8f98'
 };
@@ -59,9 +82,11 @@ function buildMemberHTML(m) {
     ? `data-tooltip="Community creator cannot be edited"`
     : `data-user-id="${m.id}"`;
 
+  const roleKey = m.banned ? "ban" : normalizeRole(m.role);
+
   const roleLabel = m.banned
-    ? `<span class="team-role-label" style="color:#f66;">Banned</span>`
-    : `<span class="team-role-label">${escapeHtml(m.role)}</span>`;
+    ? `<span class="team-role-label" data-role="ban" style="color:#f66;">${escapeHtml(roleLabelText("ban"))}</span>`
+    : `<span class="team-role-label" data-role="${escapeHtml(roleKey)}">${escapeHtml(roleLabelText(roleKey))}</span>`;
 
   const creatorLock = m.is_creator ? `
     <span class="creator-lock" data-tooltip="Community creator cannot be edited">
@@ -77,7 +102,7 @@ function buildMemberHTML(m) {
     <div class="team-divide-up">
       <div class="team-info">
         <div class="team-name" style="font-size:15px !important;color:var(--text-main) !important;">${escapeHtml(m.username)}</div>
-        ${m.joined ? `<div class="team-joined" style="margin-top:4px;color:#bebece;">Joined ${escapeHtml(m.joined)}</div>` : ''}
+        ${m.joined ? `<div class="team-joined" style="margin-top:4px;color:#bebece;">${escapeHtml(t("joined", "Joined"))} ${escapeHtml(m.joined)}</div>` : ''}
       </div>
       <div class="team-role ${m.is_creator ? 'creator-role' : ''}" ${roleAttrs}>
         ${roleLabel}
@@ -195,7 +220,7 @@ async function fetchMembers({ replace = false } = {}) {
       list.querySelectorAll(".team-member").forEach(el => el.remove());
     }
 
-    if (heading) heading.textContent = `${data.total_members} Members`;
+    if (heading) heading.textContent = `${data.total_members} ${t("members", "Members")}`;
 
     const sentinel = list.querySelector(".team-members-sentinel");
     data.members.forEach(m => {
@@ -212,7 +237,7 @@ async function fetchMembers({ replace = false } = {}) {
   } catch (err) {
     console.error(err);
     removeSkeletons();
-    showToast("❌ Network error", "error");
+    showToast(networkErrorMsg(), "error");
   } finally {
     list.classList.remove("loading");
     memberLoading = false;
@@ -303,6 +328,7 @@ function setupRoleDropdownDelegation() {
       e.stopPropagation();
 
       if (option.classList.contains("locked")) {
+        showToast(LOCKED_MESSAGE, "error");
         return;
       }
 
@@ -318,13 +344,15 @@ function setupRoleDropdownDelegation() {
         const data = await res.json();
 
         if (res.ok && data.success) {
-          showToast(`Role updated to ${role}`, "success", true);
+          showToast(`${t("roleUpdated", "Role updated to")} ${roleLabelText(role)}`, "success", true);
           const label = currentRoleBox.querySelector(".team-role-label");
           if (data.banned) {
-            label.textContent = "Banned";
+            label.textContent = roleLabelText("ban");
+            label.dataset.role = "ban";
             label.style.color = "#f66";
           } else {
-            label.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+            label.textContent = roleLabelText(role);
+            label.dataset.role = role;
             label.style.color = "";
           }
         } else {
@@ -332,7 +360,7 @@ function setupRoleDropdownDelegation() {
         }
       } catch (err) {
         console.error(err);
-        showToast("❌ Network error", "error");
+        showToast(networkErrorMsg(), "error");
       }
       dropdown.style.display = "none";
     });
@@ -355,8 +383,9 @@ function teaminbxinit() {
     option.addEventListener("click", () => {
       const filter = option.getAttribute("data-filter");
       document.querySelectorAll(".team-member:not(.skeleton-row)").forEach(member => {
-        const roleLabel = member.querySelector(".team-role-label").textContent.toLowerCase();
-        member.style.display = (filter === "all" || roleLabel === filter) ? "flex" : "none";
+        const labelEl = member.querySelector(".team-role-label");
+        const roleKey = labelEl ? (labelEl.dataset.role || "") : "";
+        member.style.display = (filter === "all" || roleKey === filter) ? "flex" : "none";
       });
       checkEmptyState();
       filterDropdown.style.display = "none";
@@ -403,9 +432,12 @@ function teaminbxinit() {
       option.addEventListener("click", (e) => {
         e.stopPropagation();
         if (option.classList.contains("locked")) {
+          showToast(LOCKED_MESSAGE, "error");
           return;
         }
-        inviteUser.querySelector("span").textContent = option.textContent;
+        const role = option.getAttribute("data-invite");
+        inviteUser.setAttribute("data-selected-role", role);
+        inviteUser.querySelector("span").textContent = roleLabelText(role);
         inviteDropdown.style.display = "none";
       });
     });
@@ -441,7 +473,7 @@ function teaminbxinit() {
     e.stopPropagation();
     const rect = filterBtn.getBoundingClientRect();
     roleFilter.style.display = "block";
-    roleFilter.style.top = rect.bottom + scrollY + 8 + "px";
+    roleFilter.style.top = rect.bottom + window.scrollY + 8 + "px";
     roleFilter.style.left = rect.right + window.scrollX - roleFilter.offsetWidth + "px";
   });
 
@@ -470,12 +502,14 @@ function teaminbxinit() {
   const roleSpan = roleToggle.querySelector("span");
   const copyLinkBtn = modal.querySelector(".invite-btn.copy-link-btn");
 
-  const inviterUserId = 1;
-  const inviterUsername = "nuce";
+  // Optional: add data-inviter-id / data-inviter-username to #team-i18n in the template.
+  // Falls back to the old hardcoded values so nothing breaks until you do.
+  const inviterUserId = Number(t("inviterId", "1")) || 1;
+  const inviterUsername = t("inviterUsername", "nuce");
 
   const showButtonSpinner = (btn) => {
     btn.disabled = true;
-    btn.innerHTML = `<span class="spinner"></span>Generating...`;
+    btn.innerHTML = `<span class="spinner"></span>${escapeHtml(t("generating", "Generating..."))}`;
   };
 
   const restoreButton = (btn) => {
@@ -485,7 +519,7 @@ function teaminbxinit() {
         <rect x="9" y="9" width="13" height="13" rx="2"></rect>
         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
       </svg>
-      Copy invite link
+      ${escapeHtml(t("copyLink", "Copy invite link"))}
     `;
   };
 
@@ -507,7 +541,7 @@ function teaminbxinit() {
       }
     } catch (err) {
       console.error(err);
-      showToast("❌ Network error", "error");
+      showToast(networkErrorMsg(), "error");
     } finally {
       restoreButton(copyLinkBtn);
     }
@@ -551,11 +585,12 @@ function teaminbxinit() {
     option.addEventListener("click", async (e) => {
       e.stopPropagation();
       if (option.classList.contains("locked")) {
+        showToast(LOCKED_MESSAGE, "error");
         return;
       }
       const selectedRole = option.getAttribute("data-link");
       roleToggle.setAttribute("data-selected-role", selectedRole);
-      roleSpan.textContent = selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1);
+      roleSpan.textContent = roleLabelText(selectedRole);
       roleDropdown.style.display = "none";
       await generateCode(selectedRole);
     });
@@ -591,13 +626,14 @@ function teaminbxinit() {
       document.body.removeChild(textarea);
     }
 
-    copyLinkBtn.textContent = "Copied!";
+    copyLinkBtn.textContent = t("copied", "Copied!");
     setTimeout(() => restoreButton(copyLinkBtn), 1000);
   });
 
   const sendBtn = document.querySelector(".invite-btn.send");
-  const defaultBtnText = sendBtn.textContent;
-  let selectedRole = document.querySelector(".invite-user span").textContent.trim().toLowerCase();
+  const defaultBtnHTML = sendBtn.innerHTML;
+  // Role key comes from data attribute, never from the (translated) visible text
+  let selectedRole = (inviteUser && inviteUser.getAttribute("data-selected-role")) || "editor";
 
   document.querySelectorAll(".team-role-invite div").forEach(item => {
     item.addEventListener("click", () => {
@@ -610,7 +646,7 @@ function teaminbxinit() {
 
   sendBtn.addEventListener("click", async () => {
     sendBtn.disabled = true;
-    sendBtn.innerHTML = `<div class="spinner"></div> Sending...`;
+    sendBtn.innerHTML = `<div class="spinner"></div> ${escapeHtml(t("sending", "Sending..."))}`;
     const emails = document.getElementById("invite-emails").value;
 
     try {
@@ -629,10 +665,10 @@ function teaminbxinit() {
           const toast = document.createElement("div");
           toast.className = "toast success show";
           const img = document.createElement("img");
-          img.src = "{{ url_for('static', filename='sprint.png') }}";
+          img.src = t("sprintImg", "/static/sprint.png");
           img.alt = "success";
           const textSpan = document.createElement("span");
-          textSpan.textContent = `Invitation link sent to ${emailList[index]}`;
+          textSpan.textContent = `${t("inviteSent", "Invitation link sent to")} ${emailList[index]}`;
           toast.appendChild(img);
           toast.appendChild(textSpan);
           document.body.appendChild(toast);
@@ -648,10 +684,10 @@ function teaminbxinit() {
       }
     } catch (err) {
       console.error(err);
-      showToast("❌ Network error", "error", true);
+      showToast(networkErrorMsg(), "error", true);
     } finally {
       sendBtn.disabled = false;
-      sendBtn.textContent = defaultBtnText;
+      sendBtn.innerHTML = defaultBtnHTML;
     }
   });
 }

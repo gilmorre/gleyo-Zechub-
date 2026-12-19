@@ -1,6 +1,7 @@
 import io
 import requests
 import os, json, time
+from eventlet import tpool
 from backend.communities.communitynotification import CommunityNotificationSettings, PushSubscription, CategoryNotificationSettings, ChannelNotificationSettings
 from backend.communities.community_models import Community
 from backend.communities.CommunityUserRole_models import CommunityUserRole
@@ -14,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 import resend
 from email.message import EmailMessage
 import smtplib
+from dotenv import load_dotenv
+load_dotenv() 
 
 try:
     from PIL import Image
@@ -25,6 +28,7 @@ VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 EMAIL_USER = os.getenv("SMTP_USERNAME")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
 SMTP_HOST = os.getenv("SMTP_HOST")
 SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
 SMTP_USERNAME = os.getenv("SMTP_USERNAME")
@@ -137,7 +141,11 @@ def _prepare_upload(file_bytes, storage_name, content_type, max_dimension=800):
         print("🎞️ Animated image detected, skipping compression:", storage_name)
         return file_bytes, storage_name, content_type
 
-    compressed_bytes, new_content_type = compress_image(file_bytes, max_dimension=max_dimension, quality=85)
+    # FIX: Pillow is CPU-heavy C code. Run it in a real OS thread via tpool so it
+    # does not freeze the whole eventlet loop (and every other request) while it works.
+    compressed_bytes, new_content_type = tpool.execute(
+        compress_image, file_bytes, max_dimension=max_dimension, quality=85
+    )
 
     if new_content_type is None:
         return file_bytes, storage_name, content_type
@@ -170,23 +178,25 @@ def send_mass_email(msg):
 
     if RESEND_API_KEY:
         try:
-            resend.Emails.send(params)
+            print("📤 calling Resend for", params["to"])
+            result = resend.Emails.send(params)
+            print("📥 Resend returned:", result)
             print("EMAIL SENT SUCCESSFULLY (Resend)")
             return
         except Exception as e:
-            print("RESEND FAILED:", e, "— falling back to SMTP")
+            print("RESEND FAILED:", repr(e), "— falling back to SMTP")
     else:
         print("No RESEND_API_KEY set — using SMTP")
 
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+        print("📤 trying SMTP to", SMTP_HOST, SMTP_PORT)
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
             server.starttls()
             server.login(SMTP_USERNAME, SMTP_PASSWORD)
             server.send_message(msg)
         print("EMAIL SENT SUCCESSFULLY (SMTP fallback)")
     except Exception as e:
-        print("SMTP FALLBACK FAILED:", e)
-
+        print("SMTP FALLBACK FAILED:", repr(e))
 
 def _prepare_and_upload(file_bytes, storage_name, content_type):
     prepared_bytes, prepared_name, prepared_type = _prepare_upload(
@@ -200,12 +210,24 @@ def upload_async(file_bytes, storage_name, content_type):
         _prepare_and_upload, file_bytes, storage_name, content_type
     )
 
+
 def send_push_notification_async(subs, title, body, data):
     app = current_app._get_current_object()
 
+    # FIX: copy the data out of the DB objects NOW, while still inside the request.
+    # The background task must not touch request-bound SQLAlchemy objects.
+    plain_subs = [
+        {
+            "endpoint": s.endpoint,
+            "p256dh": s.p256dh,
+            "auth": s.auth,
+        }
+        for s in subs
+    ]
+
     def task():
         with app.app_context():
-            _send_push_notification(subs, title, body, data)
+            _send_push_notification(plain_subs, title, body, data)
 
     return push_executor.submit(task)
 
@@ -239,66 +261,72 @@ def _send_discord_message(channel_id, content):
 
 
 def _send_push_notification(subs, title, body, data):
+    """`subs` is a list of plain dicts: endpoint, p256dh, auth."""
     app = current_app._get_current_object()
 
     print("🚀 PUSH TASK STARTED")
     print("🔔 Total subscriptions:", len(subs))
 
     with app.app_context():
-        for i, sub in enumerate(subs, start=1):
+        try:
+            for i, sub in enumerate(subs, start=1):
 
-            payload = {
-                "title": str(title),
-                "body": str(body),
-                "url": str(data.get("url", "")),
-                "type": str(data.get("type", "")),
-                "community_slug": str(data.get("community_slug", "")),
-                "channel_uuid": str(data.get("channel_uuid", "")),
-            }
+                payload = {
+                    "title": str(title),
+                    "body": str(body),
+                    "url": str(data.get("url", "")),
+                    "type": str(data.get("type", "")),
+                    "community_slug": str(data.get("community_slug", "")),
+                    "channel_uuid": str(data.get("channel_uuid", "")),
+                }
 
+                try:
+                    webpush(
+                        subscription_info={
+                            "endpoint": sub["endpoint"],
+                            "keys": {
+                                "p256dh": sub["p256dh"],
+                                "auth": sub["auth"]
+                            }
+                        },
+                        data=json.dumps(payload),
+                        vapid_private_key=VAPID_PRIVATE_KEY,
+                        vapid_claims={"sub": EMAIL_USER},
+                        ttl=86400,
+                        timeout=10
+                    )
 
-            try:
-                webpush(
-                    subscription_info={
-                        "endpoint": sub.endpoint,
-                        "keys": {
-                            "p256dh": sub.p256dh,
-                            "auth": sub.auth
-                        }
-                    },
-                    data=json.dumps(payload),
-                    vapid_private_key=VAPID_PRIVATE_KEY,
-                    vapid_claims={"sub": EMAIL_USER},
-                    ttl=86400
-                )
+                    print("✅ Push sent successfully")
 
-                print("✅ Push sent successfully")
+                except WebPushException as e:
 
-            except WebPushException as e:
+                    if hasattr(e, "response") and e.response is not None:
+                        try:
+                            status = e.response.status_code
+                            print("❌ Status code:", status)
+                            print("❌ Response body:", e.response.text)
 
-                if hasattr(e, "response") and e.response is not None:
-                    try:
-                        status = e.response.status_code
-                        print("❌ Status code:", status)
-                        print("❌ Response body:", e.response.text)
+                            if status in (404, 410):
+                                try:
+                                    PushSubscription.query.filter_by(
+                                        endpoint=sub["endpoint"]
+                                    ).delete()
+                                    db.session.commit()
+                                    print("✅ Dead sub removed")
+                                except Exception as db_err:
+                                    print("❌ Failed to delete sub:", db_err)
+                                    db.session.rollback()
 
-                        if status in (404, 410):
-                            try:
-                                sub_in_session = db.session.merge(sub)
-                                db.session.delete(sub_in_session)
-                                db.session.commit()
-                                print("✅ Dead sub removed")
-                            except Exception as db_err:
-                                print("❌ Failed to delete sub:", db_err)
-                                db.session.rollback()
+                        except Exception as inner_err:
+                            print("⚠️ Could not read error response:", inner_err)
+                    else:
+                        print("⚠️ No response object — likely a network error, skipping delete")
 
-                    except Exception as inner_err:
-                        print("⚠️ Could not read error response:", inner_err)
-                else:
-                    print("⚠️ No response object — likely a network error, skipping delete")
-
-            except Exception as e:
-                print("💥 Unexpected error:", repr(e))
+                except Exception as e:
+                    print("💥 Unexpected error:", repr(e))
+        finally:
+            # always hand the DB connection back
+            db.session.remove()
 
         print("\n🏁 PUSH TASK FINISHED\n")
 
@@ -543,21 +571,31 @@ def build_quest_email(to_email, username, community_name, quest_name, quest_url)
     msg.add_alternative(html_content, subtype="html")
     return msg
 
-def _send_quest_emails(community, quest, subquest):
+
+def _send_quest_emails(community_id, community_name, community_slug,
+                       quest_uuid, subquest_uuid, subquest_name):
+    """Takes plain values only (no DB objects), so it is safe in a background thread."""
     app = current_app._get_current_object()
 
     with app.app_context():
-        members = get_community_member_emails(community.id, exclude_roles=("admin",))
+        # 1) Quick DB read
+        rows = get_community_member_emails(community_id, exclude_roles=("admin",))
+        members = [(e, u) for e, u in rows]   # plain tuples
+
+        # 2) FIX: give the DB connection back BEFORE the slow email loop
+        db.session.remove()
+
         print(f"📧 Sending quest emails to {len(members)} members")
 
-        quest_url = f"https://gleyo.app/{community.slug}/quest/{quest.uuid}/{subquest.uuid}"
+        quest_url = f"https://gleyo.app/{community_slug}/quest/{quest_uuid}/{subquest_uuid}"
 
         sent, failed = 0, 0
 
+        # 3) Slow part: no DB connection is held here anymore
         for i, (email, username) in enumerate(members, start=1):
             try:
                 msg = build_quest_email(
-                    email, username or "there", community.name, subquest.name, quest_url
+                    email, username or "there", community_name, subquest_name, quest_url
                 )
                 send_mass_email(msg)
                 sent += 1
@@ -574,9 +612,21 @@ def _send_quest_emails(community, quest, subquest):
 def send_quest_emails_async(community, quest, subquest):
     app = current_app._get_current_object()
 
+    # FIX: read everything we need from the DB objects NOW (inside the request),
+    # then pass only plain values to the background thread.
+    community_id = community.id
+    community_name = community.name
+    community_slug = community.slug
+    quest_uuid = quest.uuid
+    subquest_uuid = subquest.uuid
+    subquest_name = subquest.name
+
     def task():
         with app.app_context():
-            _send_quest_emails(community, quest, subquest)
+            _send_quest_emails(
+                community_id, community_name, community_slug,
+                quest_uuid, subquest_uuid, subquest_name
+            )
 
     return email_executor.submit(task)
 

@@ -1,6 +1,29 @@
 (function () {
-  let openDropdown = null; 
 
+let I18N_CACHE = null;
+
+function i18nDict() {
+  if (I18N_CACHE) return I18N_CACHE;
+  const el = document.getElementById("inbox-i18n");
+  if (!el) return {};
+  try { I18N_CACHE = JSON.parse(el.textContent); } catch (e) { I18N_CACHE = {}; }
+  return I18N_CACHE;
+}
+
+function __t(str) {
+  const d = i18nDict();
+  return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function __th(str) { return escapeHtml(__t(str)); }
+
+  let openDropdown = null;
 const REVIEW_ATTEMPT_CACHE = new Map();
 const REVIEW_META_MAP = new Map();
 let openDropdownSub = null;
@@ -165,7 +188,7 @@ function showEmptyState(count) {
     }
 
     if (count === 0) {
-        empty.textContent = "No activity found.";
+        empty.textContent = __t("No activity found.");
         empty.style.display = "block";
     } else {
         empty.style.display = "none";
@@ -314,7 +337,7 @@ function calledAllInboxforview() {
     } else {
       commentContainer.style.display = "block";
       commentBox.innerHTML = `
-        <strong style="font-size:14px;font-weight:550;">Comment:</strong>
+        <strong style="font-size:14px;font-weight:550;">${__th("Comment:")}</strong>
         <span style="font-size:14px;">${comment}</span>
       `;
     }
@@ -348,7 +371,7 @@ function calledAllInboxforview() {
       } else {
         commentContainer.style.display = "block";
         commentBox.innerHTML = `
-          <strong style="font-size:14px;font-weight:550;">Comment:</strong>
+          <strong style="font-size:14px;font-weight:550;">${__th("Comment:")}</strong>
           <span style="font-size:14px;">${comment}</span>
         `;
       }
@@ -360,7 +383,7 @@ function calledAllInboxforview() {
       console.error(err);
       if (requestId !== inboxRequestId) return;
       commentContainer.style.display = "none";
-      inboxTaskContainer.innerHTML = `<div class="isk-error">Couldn't load this review.<button type="button">Retry</button></div>`;
+      inboxTaskContainer.innerHTML = `<div class="isk-error">${__th("Couldn't load this review.")}<button type="button">${__th("Retry")}</button></div>`;
       inboxTaskContainer.querySelector("button").addEventListener("click", () => item.click());
     });
 
@@ -488,7 +511,7 @@ function calledAllInboxforview() {
       renderSubquests(allSubquests);
 
     } catch (err) {
-      questList.innerHTML = `<li class="quest-item disabled">Failed to load</li>`;
+      questList.innerHTML = `<li class="quest-item disabled">${__th("Failed to load")}</li>`;
       console.error(err);
     }
   }
@@ -1058,10 +1081,10 @@ else if (taskType === "visit link") {
   // ✅ Add plain text status below (no badge)
   const visitedText = document.createElement("div");
   if (task.status?.toLowerCase() === "success" && meta.visited) {
-    visitedText.textContent = "Visited";
+    visitedText.textContent = __t("Visited");
     visitedText.style.color = "#4CAF50";
   } else {
-    visitedText.textContent = "Did not visit the required link";
+    visitedText.textContent = __t("Did not visit the required link");
     visitedText.style.color = "#e74c3c";
   }
   visitedText.style.fontSize = "12px";
@@ -1094,7 +1117,7 @@ else if (taskType === "quiz") {
 
         bubble.textContent = formatted;
     } else {
-        bubble.textContent = "No Answer";
+        bubble.textContent = __t("No Answer");
     }
 
     card.appendChild(bubble);
@@ -1129,7 +1152,7 @@ else if (taskType === "poll") {
 
         bubble.textContent = formatted;
     } else {
-        bubble.textContent = "No Selection";
+        bubble.textContent = __t("No Selection");
     }
 
     card.appendChild(bubble);
@@ -1408,7 +1431,7 @@ function initinboxinit() {
             if (!data.history || data.history.length === 0) {
                 reviewListEl.innerHTML = `
                     <div style="padding:20px; opacity:0.6; color: var(--text-muted); text-align: center;">
-                        No activity yet.
+                        ${__th("No activity yet.")}
                     </div>`;
                 return;
             }
@@ -1510,7 +1533,7 @@ function initinboxinit() {
         .catch(err => {
             reviewListEl.innerHTML = `
                 <div style="padding:20px; color:#e66;">
-                    Failed to load activity.
+                    ${__th("Failed to load activity.")}
                 </div>`;
             console.error(err);
         });

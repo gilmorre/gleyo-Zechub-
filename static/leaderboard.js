@@ -1,4 +1,28 @@
 (function () {
+
+let I18N_CACHE = null;
+
+function i18nDict() {
+  if (I18N_CACHE) return I18N_CACHE;
+  const el = document.getElementById("leaderboard-i18n");
+  if (!el) return {};
+  try { I18N_CACHE = JSON.parse(el.textContent); } catch (e) { I18N_CACHE = {}; }
+  return I18N_CACHE;
+}
+
+function __t(str) {
+  const d = i18nDict();
+  return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function __th(str) { return escapeHtml(__t(str)); }
+
 let hoverTimeout = null;
 let hideTimeout = null;
 let isHoveringTrigger = false;
@@ -154,12 +178,12 @@ let exportTotalCount = 0;
     slot.innerHTML = `
       <div class="tier-box">
         <div class="tier-head">
-          <span class="tier-title">Reward ranks</span>
-          <span class="tier-balance">Wallet balance <strong>0 ${esc(currency)}</strong></span>
+          <span class="tier-title">${__th("Reward ranks")}</span>
+          <span class="tier-balance">${__th("Wallet balance")} <strong>0 ${esc(currency)}</strong></span>
         </div>
         <div class="tier-alert is-info">
-          <span>Your community wallet is empty, so reward ranks can't be set yet. You can still save this sprint, then add funds.</span>
-          <button type="button" class="tier-fund">Add funds</button>
+          <span>${__th("Your community wallet is empty, so reward ranks can't be set yet. You can still save this sprint, then add funds.")}</span>
+          <button type="button" class="tier-fund">${__th("Add funds")}</button>
         </div>
       </div>`;
     observeBox();
@@ -176,11 +200,11 @@ let exportTotalCount = 0;
     slot.innerHTML = `
       <div class="tier-box">
         <div class="tier-head">
-          <span class="tier-title">Reward ranks</span>
-          <span class="tier-balance">Wallet balance <strong>${formatZec(available)} ${esc(currency)}</strong></span>
+          <span class="tier-title">${__th("Reward ranks")}</span>
+          <span class="tier-balance">${__th("Wallet balance")} <strong>${formatZec(available)} ${esc(currency)}</strong></span>
         </div>
         <div class="tier-rows">${tiers.map(rowHtml).join("")}</div>
-        <button type="button" class="tier-add" title="Finish the current range first">+ Add rank range</button>
+        <button type="button" class="tier-add" title="Finish the current range first">${__th("+ Add rank range")}</button>
         <div class="tier-summary"></div>
         <div class="tier-alert" hidden></div>
       </div>`;
@@ -242,7 +266,7 @@ let exportTotalCount = 0;
       }
       alertEl.hidden = !msg;
       alertEl.innerHTML = msg
-        ? `<span>${esc(msg)}</span><button type="button" class="tier-fund">Add funds</button>`
+        ? `<span>${esc(msg)}</span><button type="button" class="tier-fund">${__th("Add funds")}</button>`
         : "";
     }
 
@@ -769,7 +793,7 @@ async function openUserFromParams() {
   history.replaceState({}, "", window.location.pathname + (qs ? "?" + qs : ""));
 
   if (!li) {
-    showError("User not found on the leaderboard.");
+    showError(__t("User not found on the leaderboard."));
     return;
   }
 
@@ -982,13 +1006,13 @@ function initSprintDatePickers({
 
       if (now < startDate) {
         target = startDate;
-        countdownLabel.textContent = "Starting in:";
+        countdownLabel.textContent = __t("Starting in:");
 
         showCountdown();
 
       } else if (now < endDate) {
         target = endDate;
-        countdownLabel.textContent = "Ends in:";
+        countdownLabel.textContent = __t("Ends in:");
 
         showCountdown();
 
@@ -1049,7 +1073,7 @@ function initSprintDatePickers({
 
     if (hourInput) hourInput.value = h12;
     if (minuteEl)  minuteEl.textContent = String(d.getMinutes()).padStart(2, "0");
-    if (amPmEl)    amPmEl.textContent = h24 >= 12 ? "PM" : "AM";
+    if (amPmEl)    amPmEl.textContent = h24 >= 12 ? __t("PM") : __t("AM");
 
     window.dispatchEvent(new CustomEvent("calendar:refresh"));
   }
@@ -1298,7 +1322,7 @@ function createOrionDropdown() {
       <img class="orion-eyedropper-icon" id="orion-eyedropper-icon" title="Pick screen color" src="https://cdn-icons-png.flaticon.com/512/151/151933.png" />
     </div>
 
-    <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">Okay</button>
+    <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">${__th("Okay")}</button>
   `;
   return panel;
 }
@@ -1447,7 +1471,7 @@ function bindOrionPickerEvents(picker) {
             console.warn('Eyedropper canceled:', err);
           }
         } else {
-          alert('Eyedropper API not supported in this browser.');
+          alert(__t("Eyedropper API not supported in this browser."));
         }
       });
     }
@@ -1650,7 +1674,7 @@ function createSprint(prefillData = null) {
       })
       .catch(err => {
         console.error("❌ Mobile sprint error:", err);
-        alert("Could not load sprint planner.");
+        alert(__t("Could not load sprint planner."));
       });
 
     return;
@@ -1696,7 +1720,7 @@ function createSprint(prefillData = null) {
       setupSprintValidation();
     })
     .catch(err => {
-      alert("Failed to load sprint planner.");
+      alert(__t("Failed to load sprint planner."));
       console.error("❌ Load Error:", err);
     });
 
@@ -1767,7 +1791,7 @@ function Savehanler() {
       document.querySelector('input[name="distribution"]:checked')?.value || null;
 
     if (distribution === "pay_to_creator" && !window.RewardTiers.isValid()) {
-      showError("Fill in every reward rank and keep the total within your wallet balance.");
+      showError(__t("Fill in every reward rank and keep the total within your wallet balance."));
       return;
     }
 
@@ -1799,11 +1823,11 @@ function Savehanler() {
       saveBtn.disabled = false;
 
       if (!res.ok) {
-        showError(data.message || "Something went wrong.");
+        showError(data.message || __t("Something went wrong."));
         return;
       }
 
-      showSuccess(data.message || "Sprint created successfully.");
+      showSuccess(data.message || __t("Sprint created successfully."));
 
       setTimeout(async () => {
 
@@ -1815,7 +1839,7 @@ function Savehanler() {
 
     } catch (err) {
       saveBtn.disabled = false;
-      showError("Network error. Please try again.");
+      showError(__t("Network error. Please try again."));
     }
   });
 }
@@ -1939,7 +1963,7 @@ async function showUserActivity(username, position) {
 
   } catch (err) {
     if (requestId !== activityRequestId) return;
-    modalContent.innerHTML = `<div class="error">Failed to load</div>`;
+    modalContent.innerHTML = `<div class="error">${__th("Failed to load")}</div>`;
   }
 }
 
@@ -2114,10 +2138,10 @@ function openExportModal({ scope = "all", sprintUuid = null } = {}) {
     })
     .catch((err) => {
       inner.innerHTML = `
-        <h3>Export leaderboard</h3>
+        <h3>${__th("Export leaderboard")}</h3>
         <p class="export-error" id="exportLoadError"></p>
         <div class="modal-actions push-downer">
-          <button class="btn-outline" id="exportCloseBtn">Close</button>
+          <button class="btn-outline" id="exportCloseBtn">${__th("Close")}</button>
         </div>
       `;
       inner.querySelector("#exportLoadError").textContent = err.message;
@@ -2156,8 +2180,8 @@ function renderExportForm(inner, info, { scope, sprintUuid }) {
     <p class="export-error" id="exportError" style="display:none;"></p>
 
     <div class="modal-actions push-downer export">
-      <button class="btn-outline" id="exportCancelBtn">Cancel</button>
-      <button id="exportConfirmBtn" class="export-btn-comfirm">Export</button>
+      <button class="btn-outline" id="exportCancelBtn">${__th("Cancel")}</button>
+      <button id="exportConfirmBtn" class="export-btn-comfirm">${__th("Export")}</button>
     </div>
   `;
 
@@ -2196,7 +2220,7 @@ function renderExportForm(inner, info, { scope, sprintUuid }) {
     isSending = state;
     input.disabled = state;
     cancelBtn.disabled = state;
-    confirmBtn.textContent = state ? "Sending…" : "Export";
+    confirmBtn.textContent = state ? __t("Sending…") : __t("Export");
     confirmBtn.style.opacity = state ? "0.7" : "";
     confirmBtn.style.pointerEvents = state ? "none" : "";
   }
@@ -2210,7 +2234,7 @@ function renderExportForm(inner, info, { scope, sprintUuid }) {
     if (isSending) return;
 
     if (total === 0) {
-      showError("Nothing to export yet.");
+      showError(__t("Nothing to export yet."));
       return;
     }
 
@@ -2238,17 +2262,17 @@ function renderExportForm(inner, info, { scope, sprintUuid }) {
 
       if (!res.ok) {
         setSending(false);
-        showError(data.message || "Something went wrong. Please try again.");
+        showError(data.message || __t("Something went wrong. Please try again."));
         return;
       }
 
       closeExportModal();
-      showSuccess(data.message || "Export sent to your email.");
+      showSuccess(data.message || __t("Export sent to your email."));
 
     } catch (err) {
       console.error("Export failed:", err);
       setSending(false);
-      showError("Network error. Please try again.");
+      showError(__t("Network error. Please try again."));
     }
   };
 }
@@ -2260,7 +2284,7 @@ function initExportButton() {
 
   btn.addEventListener("click", () => {
     if (!exportTotalCount) {
-      showError("Nothing to export yet.");
+      showError(__t("Nothing to export yet."));
       return;
     }
 

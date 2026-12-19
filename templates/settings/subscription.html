@@ -1262,11 +1262,11 @@ border-top-color: var(--text-main) !important;
         {% endif %}
       </div>
       {% if is_past_due %}
-        <span class="plan-status bad" id="planStatusBadge">Payment failed</span>
+        <span class="plan-status bad" id="planStatusBadge">{{ _('Payment failed') }}</span>
       {% elif is_canceled %}
-        <span class="plan-status warn" id="planStatusBadge">Ending</span>
+        <span class="plan-status warn" id="planStatusBadge">{{ _('Ending') }}</span>
       {% else %}
-        <span class="plan-status" id="planStatusBadge">Active</span>
+        <span class="plan-status" id="planStatusBadge">{{ _('Active') }}</span>
       {% endif %}
     </div>
 
@@ -1278,15 +1278,15 @@ border-top-color: var(--text-main) !important;
     <div class="plan-actions">
       {% if show_upgrade %}
         <button class="btn-upgrade" onclick="var l=document.querySelector('a[data-path=&quot;{{ billing_path }}&quot;]'); l ? l.click() : loadSettingsSection('{{ billing_path }}')">
-          Upgrade plan
+          {{ _('Upgrade plan') }}
         </button>
       {% endif %}
       {% if is_cancelable_plan %}
         <button class="btn-danger" id="cancelSubBtn" onclick="openCancelModal()" style="{{ 'display:none;' if is_canceled else '' }}">
-          Cancel subscription
+          {{ _('Cancel subscription') }}
         </button>
         <button class="btn-secondary" id="resumeSubBtn" onclick="resumeSubscription()" style="{{ '' if is_canceled else 'display:none;' }}">
-          Resume subscription
+          {{ _('Resume subscription') }}
         </button>
       {% endif %}
     </div>
@@ -1298,16 +1298,16 @@ border-top-color: var(--text-main) !important;
   <div class="plan-card claim">
     <div class="plan-header">
       <div class="claim-usaged-init">
-        <h3>Claim Usage this month</h3>
+        <h3>{{ _('Claim Usage this month') }}</h3>
       </div>
       {% if is_enterprise %}
-        <span class="plan-status unlimited">Unlimited</span>
+        <span class="plan-status unlimited">{{ _('Unlimited') }}</span>
       {% endif %}
     </div>
 
     <div class="claim-box">
       <div class="claim-row">
-        <span class="claim-title">Claims used</span>
+        <span class="claim-title">{{ _('Claims used') }}</span>
         <span class="claim-value">
           {% if is_enterprise %}
             {{ "{:,}".format(claim_count or 0) }}
@@ -1325,13 +1325,13 @@ border-top-color: var(--text-main) !important;
 
       {% if not is_enterprise and extra_left %}
         <div class="claim-row">
-          <span class="claim-title">Extra claimed quests</span>
+          <span class="claim-title">{{ _('Extra claimed quests') }}</span>
           <span class="claim-value">{{ "{:,}".format(extra_left) }}</span>
         </div>
       {% endif %}
 
       {% if is_enterprise %}
-        <span class="plan-meta">No monthly claim limit on Enterprise.</span>
+        <span class="plan-meta">{{ _('No monthly claim limit on Enterprise.') }}</span>
       {% endif %}
       <span class="plan-meta">Resets {{ reset_date }}</span>
     </div>
@@ -1346,8 +1346,8 @@ border-top-color: var(--text-main) !important;
 
     <div class="plan-header">
       <div>
-        <h3>Wallet</h3>
-        <p class="plan-cycle">Your reward funds</p>
+        <h3>{{ _('Wallet') }}</h3>
+        <p class="plan-cycle">{{ _('Your reward funds') }}</p>
       </div>
     </div>
 
@@ -1355,7 +1355,7 @@ border-top-color: var(--text-main) !important;
       <div class="wallet-item">
         <div class="wallet-label">
           <span class="wallet-dot total"></span>
-          Total Fund
+          {{ _('Total Fund') }}
         </div>
         <div class="wallet-amount" style="display:flex;align-items:center;gap:4px;">
           <svg viewBox="7 6 10 12" xmlns="http://www.w3.org/2000/svg" width="15" height="15" style="flex-shrink:0;transform:skewX(-8deg);">
@@ -1369,7 +1369,7 @@ border-top-color: var(--text-main) !important;
       <div class="wallet-item">
         <div class="wallet-label">
           <span class="wallet-dot active"></span>
-          Available
+          {{ _('Available') }}
         </div>
         <div class="wallet-amount" style="display:flex;align-items:center;gap:4px;">
           <svg viewBox="7 6 10 12" xmlns="http://www.w3.org/2000/svg" width="15" height="15" style="flex-shrink:0;transform:skewX(-8deg);">
@@ -1383,7 +1383,7 @@ border-top-color: var(--text-main) !important;
       <div class="wallet-item">
         <div class="wallet-label">
           <span class="wallet-dot locked"></span>
-          Locked
+          {{ _('Locked') }}
         </div>
         <div class="wallet-amount" style="display:flex;align-items:center;gap:4px;">
           <svg viewBox="7 6 10 12" xmlns="http://www.w3.org/2000/svg" width="15" height="15" style="flex-shrink:0;transform:skewX(-8deg);">
@@ -1397,12 +1397,12 @@ border-top-color: var(--text-main) !important;
     </div>
 
     <div class="wallet-note">
-      Locked funds are ZEC set aside as rewards for active quests and leaderboards. They can’t be spent elsewhere while reserved.
+      {{ _('Locked funds are ZEC set aside as rewards for active quests and leaderboards. They can’t be spent elsewhere while reserved.') }}
     </div>
 
     <div class="plan-actions">
       <button class="btn-primary" onclick="openTopupModal()" style="font-size: 14px;">
-        Top up wallet
+        {{ _('Top up wallet') }}
       </button>
     </div>
 
@@ -1418,9 +1418,9 @@ border-top-color: var(--text-main) !important;
           <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
           </svg>
-          <h3>Twitter Promotion</h3>
+          <h3>{{ _('Twitter Promotion') }}</h3>
         </div>
-        <p class="plan-cycle">Get your community featured on our X account</p>
+        <p class="plan-cycle">{{ _('Get your community featured on our X account') }}</p>
       </div>
     </div>
 
@@ -1429,18 +1429,18 @@ border-top-color: var(--text-main) !important;
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" stroke="currentColor">
           <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
         </svg>
-        Promote a sprint, a quest, or your whole community.
+        {{ _('Promote a sprint, a quest, or your whole community.') }}
       </div>
       <div class="promo-feature">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" stroke="currentColor">
           <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
         </svg>
-        Pick your preferred date. Our team confirms the final slot by email.
+        {{ _('Pick your preferred date. Our team confirms the final slot by email.') }}
       </div>
     </div>
 
     <div class="promo-status-note" id="promoStatusNote">
-      Request received. We'll confirm your date by email.
+      {{ _('Request received. We\'ll confirm your date by email.') }}
     </div>
 
     {% if promo_locked %}
@@ -1455,7 +1455,7 @@ border-top-color: var(--text-main) !important;
             tabindex="0"
             {% if promo_locked %}data-tip="Next promotion in {{ promo_days_left }} day{{ '' if promo_days_left == 1 else 's' }}&#10;Available on {{ promo_next_label }}"{% endif %}>
         <button type="button" id="promoOpenBtn" onclick="openPromoModal()"{% if promo_locked %} aria-disabled="true"{% endif %}>
-          Request promotion
+          {{ _('Request promotion') }}
         </button>
       </span>
     </div>
@@ -1470,8 +1470,8 @@ border-top-color: var(--text-main) !important;
     <div class="auto-renew-row">
 
       <div>
-        <h3>Auto-Renew Using Wallet Balance</h3>
-        <div class="auto-renew-title">Enable Auto-Renew</div>
+        <h3>{{ _('Auto-Renew Using Wallet Balance') }}</h3>
+        <div class="auto-renew-title">{{ _('Enable Auto-Renew') }}</div>
       </div>
 
       <label class="switch">
@@ -1487,14 +1487,14 @@ border-top-color: var(--text-main) !important;
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" stroke="currentColor">
         <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
         </svg>
-        Your subscription renews automatically using available wallet funds.
+        {{ _('Your subscription renews automatically using available wallet funds.') }}
       </div>
 
       <div class="auto-renew-item">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" stroke="currentColor">
         <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
         </svg>
-        If your balance is insufficient, we’ll notify you before your plan expires.
+        {{ _('If your balance is insufficient, we’ll notify you before your plan expires.') }}
       </div>
 
     </div>
@@ -1506,25 +1506,25 @@ border-top-color: var(--text-main) !important;
 
 <div class="modal-overlay" id="topupModal">
   <div class="modal-box">
-    <div class="modal-title">Top Up Wallet</div>
+    <div class="modal-title">{{ _('Top Up Wallet') }}</div>
     <div class="modal-desc">
-      Add ZEC to your wallet to pay for subscriptions and rewards.
+      {{ _('Add ZEC to your wallet to pay for subscriptions and rewards.') }}
     </div>
     <div class="amount-grid">
-      <div class="amount-option" onclick="selectAmount(0.5, this)">0.5 ZEC</div>
-      <div class="amount-option" onclick="selectAmount(1, this)">1 ZEC</div>
-      <div class="amount-option" onclick="selectAmount(2, this)">2 ZEC</div>
-      <div class="amount-option" onclick="selectAmount(3, this)">3 ZEC</div>
-      <div class="amount-option" onclick="selectAmount(5, this)">5 ZEC</div>
-      <div class="amount-option" onclick="selectAmount(10, this)">10 ZEC</div>
+      <div class="amount-option" onclick="selectAmount(0.5, this)">{{ _('0.5 ZEC') }}</div>
+      <div class="amount-option" onclick="selectAmount(1, this)">{{ _('1 ZEC') }}</div>
+      <div class="amount-option" onclick="selectAmount(2, this)">{{ _('2 ZEC') }}</div>
+      <div class="amount-option" onclick="selectAmount(3, this)">{{ _('3 ZEC') }}</div>
+      <div class="amount-option" onclick="selectAmount(5, this)">{{ _('5 ZEC') }}</div>
+      <div class="amount-option" onclick="selectAmount(10, this)">{{ _('10 ZEC') }}</div>
     </div>
     <div class="custom-input">
-      <input type="number" id="customAmount" placeholder="Enter custom amount (ZEC)" step="0.01" min="0.1">
+      <input type="number" id="customAmount" placeholder="{{ _('Enter custom amount (ZEC)') }}" step="0.01" min="0.1">
     </div>
     <div class="modal-actions">
-      <button class="btn-ghost" onclick="closeTopupModal()">Cancel</button>
+      <button class="btn-ghost" onclick="closeTopupModal()">{{ _('Cancel') }}</button>
       <button class="btn-primary" onclick="continueTopup()" id="initerprinamry" style="cursor: pointer !important;">
-        Continue Payment
+        {{ _('Continue Payment') }}
       </button>
     </div>
   </div>
@@ -1538,16 +1538,16 @@ border-top-color: var(--text-main) !important;
     <div class="modal-desc">
       Are you sure you want to cancel your {{ current.label }} for {{ community.name }}?
       {% if is_wallet_sub %}
-        We won't renew it from your wallet
+        {{ _('We won\'t renew it from your wallet') }}
       {% else %}
-        We won't charge your card again
+        {{ _('We won\'t charge your card again') }}
       {% endif %}
       and your community will drop to the Free plan on {{ expires_date }}. You keep full access until then.
     </div>
     <div class="cancel-error" id="cancelError"></div>
     <div class="modal-actions">
-      <button class="btn-secondary" id="keepPlanBtn" onclick="closeCancelModal()">Keep plan</button>
-      <button class="btn-danger" id="confirmCancelBtn" onclick="confirmCancelSubscription()">Yes, cancel</button>
+      <button class="btn-secondary" id="keepPlanBtn" onclick="closeCancelModal()">{{ _('Keep plan') }}</button>
+      <button class="btn-danger" id="confirmCancelBtn" onclick="confirmCancelSubscription()">{{ _('Yes, cancel') }}</button>
     </div>
   </div>
 </div>
@@ -1559,27 +1559,27 @@ border-top-color: var(--text-main) !important;
   <div class="modal-box">
     <div class="modal-scroll">
 
-      <div class="modal-title">Request a Twitter promotion</div>
+      <div class="modal-title">{{ _('Request a Twitter promotion') }}</div>
       <div class="modal-desc" style="margin-top:10px;">
-        Tell us what to promote and when. Our team reviews every request and confirms the final date by email.
+        {{ _('Tell us what to promote and when. Our team reviews every request and confirms the final date by email.') }}
       </div>
 
       <div class="promo-field">
-        <label class="promo-label" for="promoType">What do you want to promote?</label>
+        <label class="promo-label" for="promoType">{{ _('What do you want to promote?') }}</label>
         <select class="promo-select" id="promoType" onchange="onPromoTypeChange()">
-          <option value="" selected disabled>Choose one</option>
-          {% if sprints %}<option value="sprint">A sprint</option>{% endif %}
-          <option value="quest">A quest</option>
-          <option value="community">My community</option>
-          <option value="other">Something else</option>
+          <option value="" selected disabled>{{ _('Choose one') }}</option>
+          {% if sprints %}<option value="sprint">{{ _('A sprint') }}</option>{% endif %}
+          <option value="quest">{{ _('A quest') }}</option>
+          <option value="community">{{ _('My community') }}</option>
+          <option value="other">{{ _('Something else') }}</option>
         </select>
       </div>
 
       {% if sprints %}
       <div class="promo-field" id="promoSprintField" hidden>
-        <label class="promo-label" for="promoSprint">Which sprint?</label>
+        <label class="promo-label" for="promoSprint">{{ _('Which sprint?') }}</label>
         <select class="promo-select" id="promoSprint" onchange="onPromoSprintChange()">
-          <option value="" selected disabled>Choose a sprint</option>
+          <option value="" selected disabled>{{ _('Choose a sprint') }}</option>
           {% for sprint in sprints %}
             <option value="{{ sprint.uuid }}"
                     data-start="{{ sprint.start_date.strftime('%Y-%m-%d') if sprint.start_date else '' }}"
@@ -1592,42 +1592,42 @@ border-top-color: var(--text-main) !important;
       {% endif %}
 
       <div class="promo-field" id="promoQuestField" hidden>
-        <label class="promo-label" for="promoQuest">Quest name or link</label>
-        <input class="promo-input" id="promoQuest" type="text" maxlength="200" placeholder="Paste the quest link or type its name">
+        <label class="promo-label" for="promoQuest">{{ _('Quest name or link') }}</label>
+        <input class="promo-input" id="promoQuest" type="text" maxlength="200" placeholder="{{ _('Paste the quest link or type its name') }}">
       </div>
 
       <div class="promo-field" id="promoOtherField" hidden>
-        <label class="promo-label" for="promoOther">What should we promote?</label>
-        <input class="promo-input" id="promoOther" type="text" maxlength="200" placeholder="Briefly describe it">
+        <label class="promo-label" for="promoOther">{{ _('What should we promote?') }}</label>
+        <input class="promo-input" id="promoOther" type="text" maxlength="200" placeholder="{{ _('Briefly describe it') }}">
       </div>
 
       <div class="promo-field">
-        <label class="promo-label" for="promoDate">Preferred date</label>
+        <label class="promo-label" for="promoDate">{{ _('Preferred date') }}</label>
         <input class="promo-input" id="promoDate" type="date">
-        <span class="promo-hint" id="promoDateHint">Final date is confirmed by our team.</span>
+        <span class="promo-hint" id="promoDateHint">{{ _('Final date is confirmed by our team.') }}</span>
       </div>
 
       <div class="promo-field">
         <label class="promo-label" for="promoMessage">
-          What should the post say?<span class="promo-optional">(optional)</span>
+          {{ _('What should the post say?') }}<span class="promo-optional">{{ _('(optional)') }}</span>
         </label>
-        <textarea class="promo-textarea" id="promoMessage" maxlength="280" placeholder="e.g. Join our sprint, top 3 win ZEC"></textarea>
+        <textarea class="promo-textarea" id="promoMessage" maxlength="280" placeholder="{{ _('e.g. Join our sprint, top 3 win ZEC') }}"></textarea>
         <div class="promo-counter" id="promoCounter">0/280</div>
       </div>
 
       <div class="promo-field">
         <label class="promo-label" for="promoHandle">
-          Your X handle<span class="promo-optional">(optional)</span>
+          {{ _('Your X handle') }}<span class="promo-optional">{{ _('(optional)') }}</span>
         </label>
-        <input class="promo-input" id="promoHandle" type="text" maxlength="16" placeholder="@yourcommunity">
-        <span class="promo-hint">So we can tag you.</span>
+        <input class="promo-input" id="promoHandle" type="text" maxlength="16" placeholder="{{ _('@yourcommunity') }}">
+        <span class="promo-hint">{{ _('So we can tag you.') }}</span>
       </div>
 
       <div class="promo-error" id="promoError"></div>
 
       <div class="modal-actions">
-        <button class="btn-secondary" id="promoCancelBtn" type="button" onclick="closePromoModal()">Cancel</button>
-        <button class="btn-upgrade" id="promoSubmitBtn" type="button" onclick="submitPromoRequest()">Send request</button>
+        <button class="btn-secondary" id="promoCancelBtn" type="button" onclick="closePromoModal()">{{ _('Cancel') }}</button>
+        <button class="btn-upgrade" id="promoSubmitBtn" type="button" onclick="submitPromoRequest()">{{ _('Send request') }}</button>
       </div>
 
     </div>

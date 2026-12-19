@@ -64,7 +64,7 @@
 
 
     {% if rewards and rewards|length > 0 %}
-      <div class="reward-label">Rewards</div>
+      <div class="reward-label">{{ _('Rewards') }}</div>
     {% endif %}
 
     <div class="rewards-list" style="gap: 10px; margin-top: 10px;">
@@ -101,12 +101,12 @@
                         {% endif %}
                     ">
                         {% if reward.reward_type == 'xp' %}
-                            <h1 class="xp-com">XP</h1>
+                            <h1 class="xp-com">{{ _('XP') }}</h1>
                             <div class="xp-value">{{ reward_data.amount or 0 }}</div>
                         {% elif reward.reward_type == 'role' %}
                             <img
                                 src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/discord_reward.png"
-                                alt="Discord Reward"
+                                alt="{{ _('Discord Reward') }}"
                                 draggable="false"
                                 oncontextmenu="return false;"
                             >
@@ -158,7 +158,7 @@
 
     {% if tasks and tasks|length > 0 %}
       <div class="tasks-title {% if not rewards or rewards|length == 0 %}no-reward{% endif %}">
-        Task{% if tasks|length != 1 %}s{% endif %}
+        {{ _('Task') }}{% if tasks|length != 1 %}{{ _('s') }}{% endif %}
       </div>
     {% endif %}
 
@@ -170,10 +170,10 @@
         {% if socials_to_show['twitter']['show'] %}
         <div class="connect-card">
           {% if can_view_info and socials_to_show['twitter']['reason_security'] %}
-          <div class="info"><i class="fa-solid fa-circle-question"></i> Why am I seeing this?</div>
+          <div class="info"><i class="fa-solid fa-circle-question"></i> {{ _('Why am I seeing this?') }}</div>
           {% endif %}
           <a href="{{ url_for('twitter.twitter_login', next=request.path) }}" class="connect-btn twitter">
-            <i class="fa-brands fa-x-twitter"></i> Connect Twitter
+            <i class="fa-brands fa-x-twitter"></i> {{ _('Connect Twitter') }}
           </a>
         </div>
         {% endif %}
@@ -181,12 +181,12 @@
         {% if socials_to_show['discord']['show'] %}
         <div class="connect-card">
           {% if can_view_info and socials_to_show['discord']['reason_security'] %}
-          <div class="info"><i class="fa-solid fa-circle-question"></i> Why am I seeing this?</div>
+          <div class="info"><i class="fa-solid fa-circle-question"></i> {{ _('Why am I seeing this?') }}</div>
           {% endif %}
           <a href="{{ url_for('discord.discord_connect', next=request.path) }}" class="connect-btn discord">
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" class="bi bi-discord" viewBox="0 0 24 24">
           <path d="M20.318 4.36a19.8 19.8 0 0 0-4.885-1.517.075.075 0 0 0-.078.038c-.212.375-.445.866-.609 1.25a18.3 18.3 0 0 0-5.487 0 12 12 0 0 0-.618-1.25.075.075 0 0 0-.078-.038 19.9 19.9 0 0 0-4.885 1.517.06.06 0 0 0-.031.027C.534 9.036-.32 13.57.1 18.048q.005.033.032.056a19.9 19.9 0 0 0 5.992 3.03.075.075 0 0 0 .084-.028q.695-.945 1.227-1.994a.075.075 0 0 0-.016-.089l-.027-.017a13.5 13.5 0 0 1-1.872-.892.075.075 0 0 1-.03-.1l.022-.028q.191-.143.372-.292a.075.075 0 0 1 .077-.01c3.928 1.794 8.181 1.794 12.062 0a.075.075 0 0 1 .08.01q.181.149.372.292a.075.075 0 0 1-.006.127 12 12 0 0 1-1.873.891.075.075 0 0 0-.045.045.075.075 0 0 0 .004.062c.36.697.773 1.363 1.226 1.994a.075.075 0 0 0 .084.028 19.8 19.8 0 0 0 6.001-3.03.075.075 0 0 0 .032-.056c.501-5.176-.839-9.673-3.55-13.658a.045.045 0 0 0-.03-.029m-12.297 10.96c-1.184 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419m7.974 0c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.177 1.095 2.157 2.419 0 1.333-.947 2.419-2.157 2.419"/>
-          </svg>Connect Discord
+          </svg>{{ _('Connect Discord') }}
           </a>
         </div>
         {% endif %}
@@ -194,12 +194,12 @@
         {% if socials_to_show['youtube']['show'] %}
         <div class="connect-card">
           {% if can_view_info and socials_to_show['youtube']['reason_security'] %}
-          <div class="info"><i class="fa-solid fa-circle-question"></i> Why am I seeing this?</div>
+          <div class="info"><i class="fa-solid fa-circle-question"></i> {{ _('Why am I seeing this?') }}</div>
           {% endif %}
           <a href="{{ url_for('youtube_bp.youtube_login', next=request.path) }}" class="connect-btn youtube">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
                                   <path d="M12.076 2.999h.134c1.233.004 7.48.05 9.165.503a3.015 3.015 0 0 1 2.123 2.13c.151.57.258 1.325.33 2.104l.015.156.033.39.012.156c.098 1.37.11 2.655.111 2.935v.113c-.002.291-.015 1.662-.123 3.09l-.012.158-.013.156c-.075.857-.186 1.711-.353 2.337a3.015 3.015 0 0 1-2.123 2.13c-1.74.468-8.354.501-9.27.502h-.213c-.464 0-2.38-.009-4.39-.078l-.255-.009-.131-.006-.256-.01-.256-.01c-1.665-.073-3.25-.192-3.981-.39a3.015 3.015 0 0 1-2.123-2.13c-.166-.626-.277-1.48-.353-2.337l-.012-.156-.012-.158A46.5 46.5 0 0 1 0 11.52v-.185c.003-.322.015-1.437.096-2.667l.011-.154.005-.078.012-.156.033-.39.015-.156c.072-.78.179-1.535.33-2.104a3.015 3.015 0 0 1 2.123-2.13c.73-.195 2.315-.315 3.981-.39l.256-.01.258-.009.13-.004.256-.01A150 150 0 0 1 11.787 3zM9.6 7.813v7.227l6.236-3.612z"/>
-                              </svg>  Connect YouTube
+                              </svg>  {{ _('Connect YouTube') }}
           </a>
         </div>
         {% endif %}
@@ -207,7 +207,7 @@
         {% if socials_to_show['telegram']['show'] %}
         <div class="connect-card">
           {% if can_view_info and socials_to_show['telegram']['reason_security'] %}
-          <div class="info"><i class="fa-solid fa-circle-question"></i> Why am I seeing this?</div>
+          <div class="info"><i class="fa-solid fa-circle-question"></i> {{ _('Why am I seeing this?') }}</div>
           {% endif %}
           <a href="#" class="connect-btn telegram">
             <svg xmlns="http://www.w3.org/2000/svg"
@@ -216,7 +216,7 @@
                   fill="currentColor"
                   viewBox="0 0 24 24">
               <path d="M24 12A12 12 0 1 1 0 12a12 12 0 0 1 24 0m-11.568-3.141q-1.752.729-7 3.015-.85.337-.893.662c-.045.364.412.509 1.035.705l.263.083c.612.2 1.437.432 1.864.44q.585.015 1.302-.48 4.903-3.309 5.061-3.345c.075-.018.18-.039.249.024s.063.18.056.212c-.045.194-1.841 1.861-2.769 2.725-.29.27-.495.46-.537.504a12 12 0 0 1-.282.279c-.57.549-.996.96.022 1.632.491.324.883.589 1.274.857.426.292.852.58 1.404.944q.21.138.404.28c.497.354.945.672 1.496.621.32-.03.652-.33.821-1.23.398-2.125 1.179-6.729 1.36-8.627a2.1 2.1 0 0 0-.02-.473.51.51 0 0 0-.171-.326.8.8 0 0 0-.465-.14c-.45.008-1.144.249-4.476 1.635"/>
-              </svg>  Telegram
+              </svg>  {{ _('Telegram') }}
           </a>
         </div>
         {% endif %}
@@ -275,7 +275,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["file upload"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("file upload") else "📁" }}
           </span>
-          <span>File Upload</span>
+          <span>{{ _('File Upload') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -290,10 +290,10 @@
 
                 <div class="dragPrompt">
                   <span class="initialPrompt">
-                    <span class="choose-file">Choose a file</span>
+                    <span class="choose-file">{{ _('Choose a file') }}</span>
                   </span>
-                  <span> or </span>
-                  <strong>drag & drop here</strong>
+                  <span> {{ _('or') }} </span>
+                  <strong>{{ _('drag & drop here') }}</strong>
                 </div>
 
                 <div class="divers">
@@ -332,7 +332,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS.discord.icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get('discord') else "💬" }}
           </span>
-          <span>Discord</span>
+          <span>{{ _('Discord') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -353,7 +353,7 @@
               </a>
 
               <p style="display: none;" class="discord-errir">
-                Join the Discord server to claim this task
+                {{ _('Join the Discord server to claim this task') }}
               </p>
 
             </div>
@@ -377,7 +377,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["coin_holder_vote"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("coin_holder_vote") else "🗳️" }}
           </span>
-          <span>Coin Holder Vote</span>
+          <span>{{ _('Coin Holder Vote') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -435,7 +435,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
             </svg>
           </span>
-          <span>GitHub</span>
+          <span>{{ _('GitHub') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -474,7 +474,7 @@
               </a>
 
               <p style="display:none" class="github-error">
-                Complete the GitHub task to claim
+                {{ _('Complete the GitHub task to claim') }}
               </p>
 
             </div>
@@ -495,7 +495,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS.youtube.icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get('youtube') else "▶️" }}
           </span>
-          <span>YouTube</span>
+          <span>{{ _('YouTube') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -516,7 +516,7 @@
               </a>
 
               <div style="display: none;" class="yotube-error">
-                Subcribe to the channel to claim this task
+                {{ _('Subcribe to the channel to claim this task') }}
               </div>
 
             </div>
@@ -537,7 +537,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["puzzle"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("puzzle") else "🧩" }}
           </span>
-          <span class="position-pp-zle">Puzzle</span>
+          <span class="position-pp-zle">{{ _('Puzzle') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -589,7 +589,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS.telegram.icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get('telegram') else "📨" }}
           </span>
-          <span>Telegram</span>
+          <span>{{ _('Telegram') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -634,7 +634,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["visit link"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("visit link") else "🔗" }}
           </span>
-          <span>Visit Link</span>
+          <span>{{ _('Visit Link') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -741,7 +741,7 @@
     <span class="badge-icon-quest">
       {{ PLATFORM_ICONS["twitter"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("twitter") else "𝕏" }}
     </span>
-    <span>Twitter</span>
+    <span>{{ _('Twitter') }}</span>
   </div>
 
   <div class="card-wrapper-quest">
@@ -772,7 +772,7 @@
             href="{{ profile_link if profile_link else '#' }}"
             target="_blank"
             style="background: #e05526db">
-            Follow on X
+            {{ _('Follow on X') }}
           </a>
 
         {% elif mode == "engage" %}
@@ -796,7 +796,7 @@
               </div>
               <span class="tweet-preview-text">{{ tweet_text[:220] }}{% if tweet_text|length > 220 %}…{% endif %}</span>
             {% else %}
-              <span class="tweet-preview-text centertxt">Preview.</span>
+              <span class="tweet-preview-text centertxt">{{ _('Preview.') }}</span>
             {% endif %}
           {% endset %}
 
@@ -810,14 +810,14 @@
             {% if do_like %}
               <a class="engage-chip like" href="{{ tweet_link if tweet_link else '#' }}" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M 983.384 381.465 c 0 -147.456 -119.467 -266.923 -266.923 -266.923 c -81.4649 0 -154.283 36.4089 -203.207 93.8662 c -48.9245 -57.4578 -121.856 -93.8662 -203.207 -93.8662 c -147.456 0 -266.923 119.467 -266.923 266.923 c 0 77.3689 35.6125 142.109 85.5609 195.811 L 514.275 947.964 l 378.994 -366.592 c 48.0142 -50.0622 90.112 -120.377 90.112 -199.907 Z"/></svg>
-                <span class="engage-chip-label">Like</span>
+                <span class="engage-chip-label">{{ _('Like') }}</span>
                 <svg fill="currentColor" viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5,2 L7,2 C7.55228475,2 8,2.44771525 8,3 C8,3.51283584 7.61395981,3.93550716 7.11662113,3.99327227 L7,4 L5,4 C4.48716416,4 4.06449284,4.38604019 4.00672773,4.88337887 L4,5 L4,19 C4,19.5128358 4.38604019,19.9355072 4.88337887,19.9932723 L5,20 L19,20 C19.5128358,20 19.9355072,19.6139598 19.9932723,19.1166211 L20,19 L20,17 C20,16.4477153 20.4477153,16 21,16 C21.5128358,16 21.9355072,16.3860402 21.9932723,16.8833789 L22,17 L22,19 C22,20.5976809 20.75108,21.9036609 19.1762728,21.9949073 L19,22 L5,22 C3.40231912,22 2.09633912,20.75108 2.00509269,19.1762728 L2,19 L2,5 C2,3.40231912 3.24891996,2.09633912 4.82372721,2.00509269 L5,2 L7,2 L5,2 Z M21,2 L21.081,2.003 L21.2007258,2.02024007 L21.3121425,2.04973809 L21.4232215,2.09367336 L21.5207088,2.14599545 L21.6167501,2.21278596 L21.7071068,2.29289322 L21.8036654,2.40469339 L21.8753288,2.5159379 L21.9063462,2.57690085 L21.9401141,2.65834962 L21.9641549,2.73400703 L21.9930928,2.8819045 L22,3 L22,9 C22,9.55228475 21.5522847,10 21,10 C20.4477153,10 20,9.55228475 20,9 L20,5.414 L13.7071068,11.7071068 C13.3466228,12.0675907 12.7793918,12.0953203 12.3871006,11.7902954 L12.2928932,11.7071068 C11.9324093,11.3466228 11.9046797,10.7793918 12.2097046,10.3871006 L12.2928932,10.2928932 L18.584,4 L15,4 C14.4477153,4 14,3.55228475 14,3 C14,2.44771525 14.4477153,2 15,2 L21,2 Z"></path></svg>
               </a>
             {% endif %}
             {% if do_retweet %}
               <a class="engage-chip retweet" href="{{ tweet_link if tweet_link else '#' }}" target="_blank" rel="noopener noreferrer">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17 1l4 4-4 4V6h-8a3 3 0 0 0-3 3v3H4V9a5 5 0 0 1 5-5h8V1zM7 23l-4-4 4-4v3h8a3 3 0 0 0 3-3v-3h2v3a5 5 0 0 1-5 5H7v3z"/></svg>
-                <span class="engage-chip-label">Retweet</span>
+                <span class="engage-chip-label">{{ _('Retweet') }}</span>
                 <svg fill="currentColor" viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5,2 L7,2 C7.55228475,2 8,2.44771525 8,3 C8,3.51283584 7.61395981,3.93550716 7.11662113,3.99327227 L7,4 L5,4 C4.48716416,4 4.06449284,4.38604019 4.00672773,4.88337887 L4,5 L4,19 C4,19.5128358 4.38604019,19.9355072 4.88337887,19.9932723 L5,20 L19,20 C19.5128358,20 19.9355072,19.6139598 19.9932723,19.1166211 L20,19 L20,17 C20,16.4477153 20.4477153,16 21,16 C21.5128358,16 21.9355072,16.3860402 21.9932723,16.8833789 L22,17 L22,19 C22,20.5976809 20.75108,21.9036609 19.1762728,21.9949073 L19,22 L5,22 C3.40231912,22 2.09633912,20.75108 2.00509269,19.1762728 L2,19 L2,5 C2,3.40231912 3.24891996,2.09633912 4.82372721,2.00509269 L5,2 L7,2 L5,2 Z M21,2 L21.081,2.003 L21.2007258,2.02024007 L21.3121425,2.04973809 L21.4232215,2.09367336 L21.5207088,2.14599545 L21.6167501,2.21278596 L21.7071068,2.29289322 L21.8036654,2.40469339 L21.8753288,2.5159379 L21.9063462,2.57690085 L21.9401141,2.65834962 L21.9641549,2.73400703 L21.9930928,2.8819045 L22,3 L22,9 C22,9.55228475 21.5522847,10 21,10 C20.4477153,10 20,9.55228475 20,9 L20,5.414 L13.7071068,11.7071068 C13.3466228,12.0675907 12.7793918,12.0953203 12.3871006,11.7902954 L12.2928932,11.7071068 C11.9324093,11.3466228 11.9046797,10.7793918 12.2097046,10.3871006 L12.2928932,10.2928932 L18.584,4 L15,4 C14.4477153,4 14,3.55228475 14,3 C14,2.44771525 14.4477153,2 15,2 L21,2 Z"></path></svg>
               </a>
             {% endif %}
@@ -828,7 +828,7 @@
               <input
                 type="text"
                 class="engage-reply-input js-engage-reply-input input-wrapper-quest"
-                placeholder="Paste the link to your reply"
+                placeholder="{{ _('Paste the link to your reply') }}"
                 value="{{ reply_val }}"
               />
             </div>
@@ -851,7 +851,7 @@
                     {% if space_host_verified %}
                       <svg viewBox="0 0 22 22" width="14" height="14" fill="{{ verified_colors.get(space_host_verified_type, verified_colors['blue']) }}" style="flex-shrink:0;vertical-align:middle;"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.885-1.687-.47-.448-1.053-.754-1.687-.886-.633-.132-1.29-.084-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.886-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.446 1.054.752 1.687.884.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.293 2.136 2.136 4.949-4.95 1.293 1.294z"/></svg>
                     {% endif %}
-                    <span class="space-host-pill">Host</span>
+                    <span class="space-host-pill">{{ _('Host') }}</span>
                   </div>
                   {% if space_host_handle %}
                     <div class="space-host-handle">@{{ space_host_handle }}</div>
@@ -862,7 +862,7 @@
               <div class="space-title">{{ space_title if space_title else "Space" }}</div>
 
               <div class="space-meta-row">
-                {% if space_state == "live" %}<span class="live-dot">● LIVE</span>{% endif %}
+                {% if space_state == "live" %}<span class="live-dot">{{ _('● LIVE') }}</span>{% endif %}
                 {# format space_scheduled_start server-side and pass e.g. task.config.space_date_label if you want a date shown here #}
                 {% if task.config.space_date_label %}<span class="space-meta-date">{{ task.config.space_date_label }}</span>{% endif %}
               </div>
@@ -875,13 +875,13 @@
               {% if space_state == "live" %}
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               {% elif space_state == "upcoming" %}
-                <svg width="16" height="16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122.88 118.68"><title>time-reminder</title><path d="M73.23,104.88a17,17,0,0,1-2,5.34,17.28,17.28,0,0,1-3.79,4.48,16.76,16.76,0,0,1-5.11,3,17.25,17.25,0,0,1-5.86,1,17.47,17.47,0,0,1-5.87-1,16.47,16.47,0,0,1-5.09-3,17.06,17.06,0,0,1-3.79-4.48,16.78,16.78,0,0,1-2-5.52,1.8,1.8,0,0,1,1.46-2.09l.32,0H71.5a1.8,1.8,0,0,1,1.81,1.81,2.64,2.64,0,0,1-.08.49ZM104.36,15A30.08,30.08,0,1,1,62.72,42.78a30.55,30.55,0,0,1,18.72-28,29.79,29.79,0,0,1,11.37-2.05A31.24,31.24,0,0,1,104.31,15l0,0ZM87.68,42.24a5.54,5.54,0,0,1,.71-.65l.37-.26V29.89a3.18,3.18,0,0,1,5.44-2.25,3.17,3.17,0,0,1,.94,2.25V41.33a6,6,0,0,1,.92.75,5.91,5.91,0,0,1,.74.9h7.8a3.18,3.18,0,0,1,2.25.93l.06.06a3.2,3.2,0,0,1,.87,2.2,3.19,3.19,0,0,1-3.18,3.18H96.79A5.77,5.77,0,0,1,91.94,52a5.81,5.81,0,0,1-4.26-9.73Zm21.89-15.76a23.89,23.89,0,0,0-21.09-6.73A23.35,23.35,0,0,0,75.9,26.21a23,23,0,0,0-4.6,6.59,23.7,23.7,0,0,0,38.27,26.73,23.56,23.56,0,0,0,6.94-16.76,23.83,23.83,0,0,0-.6-5.32,23.54,23.54,0,0,0-1.77-5v0a17.19,17.19,0,0,0-2-3.09,34.8,34.8,0,0,0-2.57-2.81ZM66.05,6.64A36.29,36.29,0,0,1,70.33,8c.89.35,1.76.74,2.62,1.15a38.09,38.09,0,0,0-5.5,4.09A31.45,31.45,0,0,0,63.15,12a3,3,0,0,1-2.56-2.58,4.23,4.23,0,0,0-1.12-2.73,4.3,4.3,0,0,0-2.81-.8,4.14,4.14,0,0,0-2.79.75,4.33,4.33,0,0,0-1.09,2.76h0A3,3,0,0,1,50.37,12,32.09,32.09,0,0,0,45,13.5a31.19,31.19,0,0,0-5,2.41,32.19,32.19,0,0,0-4.45,3.2A32.84,32.84,0,0,0,31.76,23h0a34,34,0,0,0-3.12,4.5,36.21,36.21,0,0,0-2.38,5,30,30,0,0,0-1.51,5.36,31.67,31.67,0,0,0-.49,5.7V57.65a57,57,0,0,1-.4,6.84,49.83,49.83,0,0,1-1.22,6.38l0,.14a38.69,38.69,0,0,1-2.3,6.32A41.65,41.65,0,0,1,17,83.17l-.12.18a36.12,36.12,0,0,1-5.16,5.83l-.08.07h89.83a36.76,36.76,0,0,1-5.15-5.78h0c-.39-.56-.76-1.11-1.11-1.68a38.47,38.47,0,0,0,6.58-.9,31.2,31.2,0,0,0,3.72,4,50.63,50.63,0,0,0,6.24,4.85,3,3,0,0,1-1.66,5.43H3a3,3,0,0,1-1.53-5.52,52.83,52.83,0,0,0,6.19-4.84A30,30,0,0,0,11.94,80a.76.76,0,0,1,.11-.14,36,36,0,0,0,2.86-5,30.06,30.06,0,0,0,1.93-5.33l0-.11a43.26,43.26,0,0,0,1.05-5.61,50.68,50.68,0,0,0,.37-6.12V43.57a37.49,37.49,0,0,1,.61-6.75,36.4,36.4,0,0,1,1.78-6.42,39.69,39.69,0,0,1,2.81-5.88,37.12,37.12,0,0,1,3.7-5.31l0,0h0a38.5,38.5,0,0,1,4.53-4.59A40.25,40.25,0,0,1,37,10.82,39.25,39.25,0,0,1,42.92,8,38.32,38.32,0,0,1,47.3,6.59a9,9,0,0,1,2.64-4.34A9.66,9.66,0,0,1,56.71,0a9.76,9.76,0,0,1,6.71,2.32,9,9,0,0,1,2.63,4.32Z"/>
+                <svg width="16" height="16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122.88 118.68"><title>{{ _('time-reminder') }}</title><path d="M73.23,104.88a17,17,0,0,1-2,5.34,17.28,17.28,0,0,1-3.79,4.48,16.76,16.76,0,0,1-5.11,3,17.25,17.25,0,0,1-5.86,1,17.47,17.47,0,0,1-5.87-1,16.47,16.47,0,0,1-5.09-3,17.06,17.06,0,0,1-3.79-4.48,16.78,16.78,0,0,1-2-5.52,1.8,1.8,0,0,1,1.46-2.09l.32,0H71.5a1.8,1.8,0,0,1,1.81,1.81,2.64,2.64,0,0,1-.08.49ZM104.36,15A30.08,30.08,0,1,1,62.72,42.78a30.55,30.55,0,0,1,18.72-28,29.79,29.79,0,0,1,11.37-2.05A31.24,31.24,0,0,1,104.31,15l0,0ZM87.68,42.24a5.54,5.54,0,0,1,.71-.65l.37-.26V29.89a3.18,3.18,0,0,1,5.44-2.25,3.17,3.17,0,0,1,.94,2.25V41.33a6,6,0,0,1,.92.75,5.91,5.91,0,0,1,.74.9h7.8a3.18,3.18,0,0,1,2.25.93l.06.06a3.2,3.2,0,0,1,.87,2.2,3.19,3.19,0,0,1-3.18,3.18H96.79A5.77,5.77,0,0,1,91.94,52a5.81,5.81,0,0,1-4.26-9.73Zm21.89-15.76a23.89,23.89,0,0,0-21.09-6.73A23.35,23.35,0,0,0,75.9,26.21a23,23,0,0,0-4.6,6.59,23.7,23.7,0,0,0,38.27,26.73,23.56,23.56,0,0,0,6.94-16.76,23.83,23.83,0,0,0-.6-5.32,23.54,23.54,0,0,0-1.77-5v0a17.19,17.19,0,0,0-2-3.09,34.8,34.8,0,0,0-2.57-2.81ZM66.05,6.64A36.29,36.29,0,0,1,70.33,8c.89.35,1.76.74,2.62,1.15a38.09,38.09,0,0,0-5.5,4.09A31.45,31.45,0,0,0,63.15,12a3,3,0,0,1-2.56-2.58,4.23,4.23,0,0,0-1.12-2.73,4.3,4.3,0,0,0-2.81-.8,4.14,4.14,0,0,0-2.79.75,4.33,4.33,0,0,0-1.09,2.76h0A3,3,0,0,1,50.37,12,32.09,32.09,0,0,0,45,13.5a31.19,31.19,0,0,0-5,2.41,32.19,32.19,0,0,0-4.45,3.2A32.84,32.84,0,0,0,31.76,23h0a34,34,0,0,0-3.12,4.5,36.21,36.21,0,0,0-2.38,5,30,30,0,0,0-1.51,5.36,31.67,31.67,0,0,0-.49,5.7V57.65a57,57,0,0,1-.4,6.84,49.83,49.83,0,0,1-1.22,6.38l0,.14a38.69,38.69,0,0,1-2.3,6.32A41.65,41.65,0,0,1,17,83.17l-.12.18a36.12,36.12,0,0,1-5.16,5.83l-.08.07h89.83a36.76,36.76,0,0,1-5.15-5.78h0c-.39-.56-.76-1.11-1.11-1.68a38.47,38.47,0,0,0,6.58-.9,31.2,31.2,0,0,0,3.72,4,50.63,50.63,0,0,0,6.24,4.85,3,3,0,0,1-1.66,5.43H3a3,3,0,0,1-1.53-5.52,52.83,52.83,0,0,0,6.19-4.84A30,30,0,0,0,11.94,80a.76.76,0,0,1,.11-.14,36,36,0,0,0,2.86-5,30.06,30.06,0,0,0,1.93-5.33l0-.11a43.26,43.26,0,0,0,1.05-5.61,50.68,50.68,0,0,0,.37-6.12V43.57a37.49,37.49,0,0,1,.61-6.75,36.4,36.4,0,0,1,1.78-6.42,39.69,39.69,0,0,1,2.81-5.88,37.12,37.12,0,0,1,3.7-5.31l0,0h0a38.5,38.5,0,0,1,4.53-4.59A40.25,40.25,0,0,1,37,10.82,39.25,39.25,0,0,1,42.92,8,38.32,38.32,0,0,1,47.3,6.59a9,9,0,0,1,2.64-4.34A9.66,9.66,0,0,1,56.71,0a9.76,9.76,0,0,1,6.71,2.32,9,9,0,0,1,2.63,4.32Z"/>
                 </svg>
               {% endif %}
               {{ space_cta_label }}
             </a>
           {% else %}
-            <span class="tweet-preview-text centertxt">Preview.</span>
+            <span class="tweet-preview-text centertxt">{{ _('Preview.') }}</span>
           {% endif %}
 
         {% endif %}
@@ -909,7 +909,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["quiz"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("quiz") else "🧠" }}
           </span>
-          <span>Quiz</span>
+          <span>{{ _('Quiz') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -942,7 +942,7 @@
               </div>
 
               <div class="wrong-anser">
-                Almost there! Try another answer.
+                {{ _('Almost there! Try another answer.') }}
               </div>
 
             </div>
@@ -966,7 +966,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["poll"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("poll") else "📊" }}
           </span>
-          <span>Poll</span>
+          <span>{{ _('Poll') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -1017,7 +1017,7 @@
                   <input
                     type="text"
                     class="other-input"
-                    placeholder="Other (please specify)"
+                    placeholder="{{ _('Other (please specify)') }}"
                     onfocus="this.previousElementSibling.querySelector('input').checked = true"
                   />
                 </div>
@@ -1118,7 +1118,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["optionscale(numbers)"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("optionscale(numbers)") else "🔢" }}
           </span>
-          <span>Number Scale</span>
+          <span>{{ _('Number Scale') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -1173,7 +1173,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["optionscale(star)"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("optionscale(star)") else "⭐" }}
           </span>
-          <span>Star Take</span>
+          <span>{{ _('Star Take') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -1235,7 +1235,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["invite"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS["invite"] else "✉️" }}
           </span>
-          <span>Invite</span>
+          <span>{{ _('Invite') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -1252,7 +1252,7 @@
                   </span>
 
                   <span class="invite-remaining">
-                    Invite <strong>{{ (numInvites - activeInvites) if numInvites - activeInvites > 0 else 0 }}</strong> more friends to claim
+                    {{ _('Invite') }} <strong>{{ (numInvites - activeInvites) if numInvites - activeInvites > 0 else 0 }}</strong> {{ _('more friends to claim') }}
                   </span>
                 </div>
 
@@ -1268,27 +1268,27 @@
                     {{ inviteLink }}
                   </div>
                 </div>
-                <button class="copy-btn-quest" data-copy-link="{{ inviteLink }}" onclick="copyInviteLink(this)">Copy</button>
+                <button class="copy-btn-quest" data-copy-link="{{ inviteLink }}" onclick="copyInviteLink(this)">{{ _('Copy') }}</button>
               </div>
 
               <!-- Conditions -->
               <div class="conditon-invite">
 
-                <div class="invite-text-title">How to invite?</div>
+                <div class="invite-text-title">{{ _('How to invite?') }}</div>
 
                 <div class="content-block-quest">
-                  <div class="text-bold">1. Recruits join through link</div>
+                  <div class="text-bold">{{ _('1. Recruits join through link') }}</div>
                   <div class="text-small-invite">
-                    New member signs up using your unique invite link.
+                    {{ _('New member signs up using your unique invite link.') }}
                   </div>
                 </div>
 
                 <div class="content-block-quest">
                   <div class="text-bold">
-                    2. Reach <span class="xp-together">{{ xpForValidInvite }} XP</span>
+                    {{ _('2. Reach') }} <span class="xp-together">{{ xpForValidInvite }} XP</span>
                   </div>
                   <div class="text-small-invite">
-                    Recruits earn at least <span class="xp-together">{{ xpForValidInvite }} XP</span> through quests.
+                    {{ _('Recruits earn at least') }} <span class="xp-together">{{ xpForValidInvite }} XP</span> {{ _('through quests.') }}
                   </div>
                 </div>
 
@@ -1298,7 +1298,7 @@
                     3. Complete "{{ subquestName }}" quest
                   </div>
                   <div class="text-small-invite">
-                    Complete
+                    {{ _('Complete') }}
                     <a class="subquest-named"
                       href="/{{ communitySlug }}/quest/{{ questUUID }}/{{ subquestUUID }}">
                       {{ subquestName }}
@@ -1313,7 +1313,7 @@
                               d="M9 8.25H7.5a2.25 2.25 0 0 0-2.25 2.25v9a2.25 2.25 0 0 0 2.25 2.25h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25H15m0-3-3-3m0 0-3 3m3-3V15" />
                       </svg>
                     </a>
-                    quest to count for this quest.
+                    {{ _('quest to count for this quest.') }}
                   </div>
                 </div>
                 {% endif %}
@@ -1322,7 +1322,7 @@
 
               <!-- Footer -->
               <button class="show-invite" data-task-id="{{ task.id }}">
-                <span style="margin-left:4px;">Show my invites</span>
+                <span style="margin-left:4px;">{{ _('Show my invites') }}</span>
               </button>
 
             </div>
@@ -1345,7 +1345,7 @@
             {{ PLATFORM_ICONS["partnership"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("partnership") else "🤝" }}
 
           </span>
-          <span>Partnership</span>
+          <span>{{ _('Partnership') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -1355,7 +1355,7 @@
               <div class="avatar-quest">
                 <img
                   src="{{ task.config.partner_circle_img }}"
-                  alt="Profile picture"
+                  alt="{{ _('Profile picture') }}"
                   style="display: block !important;"
                 />
                 <span class="partnerFallback fallback-letter"></span>
@@ -1374,11 +1374,11 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 style="background: var(--accent-partnership-text)">
-                Join
+                {{ _('Join') }}
               </a>
 
               <p class="partnership-error" style="color: red; display: none;">
-                Join the community to claim this task
+                {{ _('Join the community to claim this task') }}
               </p>
 
             </div>
@@ -1400,7 +1400,7 @@
             {{ PLATFORM_ICONS["partnership_quest"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("partnership") else "" }}
 
           </span>
-          <span>Partnership Quest</span>
+          <span>{{ _('Partnership Quest') }}</span>
         </div>
 
         <div class="card-wrapper-quest">
@@ -1410,7 +1410,7 @@
               <div class="avatar-quest">
                 <img
                   src="{{ task.config.partner_circle_img }}"
-                  alt="Profile picture"
+                  alt="{{ _('Profile picture') }}"
                   style="display: block !important;"
                 />
                 <span class="partnerFallback fallback-letter"></span>
@@ -1429,7 +1429,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 style="background: var(--accent-p-quest-text)">
-                Go to quest
+                {{ _('Go to quest') }}
               </a>
 
               <p class="partnership-error" style="color: red; display: none;"></p>
@@ -1452,7 +1452,7 @@
           <span class="badge-icon-quest">
             {{ PLATFORM_ICONS["p.o.h"].icon | safe if PLATFORM_ICONS and PLATFORM_ICONS.get("p.o.h") else "🧍" }}
           </span>
-          <span>Proof of Humanity</span>
+          <span>{{ _('Proof of Humanity') }}</span>
         </div>
 
         <!-- Wrapper -->
@@ -1462,22 +1462,22 @@
 
               <!-- Title -->
               <div class="poh-title">
-                Verify Your Humanity
+                {{ _('Verify Your Humanity') }}
               </div>
 
               <!-- Subtitle -->
               <div class="poh-subtitle">
-                Click below to prove you’re real
+                {{ _('Click below to prove you’re real') }}
               </div>
 
               <!-- CTA -->
               <button type="button" class="cta-quest poh-btn">
-                Claim Verification
+                {{ _('Claim Verification') }}
               </button>
 
               <!-- Error / status -->
               <p class="prove-self" style="display:none;">
-                Verification required to continue
+                {{ _('Verification required to continue') }}
               </p>
 
             </div>
@@ -1502,13 +1502,13 @@
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" stroke="currentColor">
               <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
             </svg>
-            <span class="completed-forquest">Completed</span>
+            <span class="completed-forquest">{{ _('Completed') }}</span>
           </div>
         </div>
 
         <!-- Cooldown -->
         <div class="cool-display claim-ppqq" style="display: none;">
-          Try again in:
+          {{ _('Try again in:') }}
           <span class="cooldown-retry"></span>
         </div>
 
@@ -1523,7 +1523,7 @@
                 disabled
             {% endif %}
             >
-          Test Claim
+          {{ _('Test Claim') }}
         </button>
 
   </div>

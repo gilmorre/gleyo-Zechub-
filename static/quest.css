@@ -796,23 +796,7 @@
   z-index:-1;
 }
 
-#share-modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
 
-#share-modal.open {
-  opacity: 1;
-  pointer-events: auto;
-}
 
 /* ================= MODAL BOX ================= */
 .share-box {

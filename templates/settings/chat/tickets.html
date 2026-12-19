@@ -310,65 +310,65 @@
 
 <div class="ticket-settings-card">
     <div class="ticket-settings-header">
-        <h3>Disable Ticket System</h3>
-        <p>Shut down ticket access for this community. This action is reversible.</p>
+        <h3>{{ _('Disable Ticket System') }}</h3>
+        <p>{{ _('Shut down ticket access for this community. This action is reversible.') }}</p>
     </div>
 
     <div class="ticket-section">
-      <div class="ticket-section-title">Disable tickets for</div>
+      <div class="ticket-section-title">{{ _('Disable tickets for') }}</div>
 
       <div class="ticket-duration">
           <button class="duration-btn
           {% if remaining_hours and 5 <= remaining_hours < 7 %}active{% endif %}"
           data-hours="6">
-          6 hours
+          {{ _('6 hours') }}
           </button>
 
           <button class="duration-btn
           {% if remaining_hours and 20 <= remaining_hours < 28 %}active{% endif %}"
           data-hours="24">
-          1 day
+          {{ _('1 day') }}
           </button>
 
           <button class="duration-btn
           {% if remaining_hours and 100 <= remaining_hours < 140 %}active{% endif %}"
           data-hours="120">
-          5 days
+          {{ _('5 days') }}
           </button>
 
           <button class="duration-btn
           {% if remaining_hours and remaining_hours >= 160 %}active{% endif %}"
           data-hours="168">
-          1 week
+          {{ _('1 week') }}
           </button>
       </div>
 
       <div class="manual-disable {% if disable_mode == 'manual' %}active{% endif %}">
-          <strong>Disable until manually re-enabled</strong>
-          <p>Tickets stay disabled until you turn them back on.</p>
+          <strong>{{ _('Disable until manually re-enabled') }}</strong>
+          <p>{{ _('Tickets stay disabled until you turn them back on.') }}</p>
       </div>
 
     </div>
 
     <div class="ticket-warning">
-        <div class="ticket-warning-title">What to expect</div>
+        <div class="ticket-warning-title">{{ _('What to expect') }}</div>
         <ul>
-            <li>Tickets become hidden and inaccessible</li>
-            <li>Users cannot open or view tickets</li>
-            <li>No tickets or messages are deleted</li>
+            <li>{{ _('Tickets become hidden and inaccessible') }}</li>
+            <li>{{ _('Users cannot open or view tickets') }}</li>
+            <li>{{ _('No tickets or messages are deleted') }}</li>
         </ul>
     </div>
 
     <div class="ticket-actions">
         <button class="btn-danger {% if tickets_disabled %}active enable{% endif %}">
             {% if tickets_disabled %}
-            Enable Ticket System
+            {{ _('Enable Ticket System') }}
             {% else %}
-            Disable Ticket System
+            {{ _('Disable Ticket System') }}
             {% endif %}
         </button>
 
-        <button class="btn-secondary cancel">Cancel</button>
+        <button class="btn-secondary cancel">{{ _('Cancel') }}</button>
     </div>
 
 </div>

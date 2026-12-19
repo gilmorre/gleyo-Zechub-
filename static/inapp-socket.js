@@ -803,10 +803,10 @@
       </button>
 
       <span id="push-text">
-        Get alerts for new replies, mentions & quests instantly
+        ${__th("Get alerts for new replies, mentions & quests instantly")}
       </span>
 
-      <button id="enable-push-btn">Enable</button>
+      <button id="enable-push-btn">${__th("Enable")}</button>
     `;
 
     document.body.appendChild(banner);
@@ -1138,7 +1138,7 @@
 
       <div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:700;
                   margin-bottom:6px; padding-right:30px;">
-        What are you good at?
+        ${__th("What are you good at?")}
       </div>
       <div style="font-size:14px; opacity:.8; line-height:1.45; margin-bottom:14px;">
         Pick up to ${maxSkills} skills so we can match you with the right
@@ -1151,7 +1151,7 @@
 
       <label class="skills-notify-label">
         <input type="checkbox" id="skills-prompt-notify" class="skills-notify-check">
-        Notify me about opportunities that match my skills
+        ${__th("Notify me about opportunities that match my skills")}
       </label>
 
       <div id="skills-prompt-error" style="color:#ff8a8a; font-size:13px;
@@ -1161,13 +1161,13 @@
         width:100%; padding:12px; border:none; border-radius:20px;
         background:#7c6fff; color:#fff; font-size:15px; font-family:inherit;
         cursor:pointer; margin-bottom:6px; opacity:.5; transition:opacity .2s;">
-        Pick at least 1 skill
+        ${__th("Pick at least 1 skill")}
       </button>
 
       <button id="skills-prompt-cancel" style="
         width:100%; padding:10px; border:none; border-radius:20px;
         background:transparent; color:#e5e7eb; opacity:.7;
-        font-size:14px; font-family:inherit; cursor:pointer;">Cancel</button>
+        font-size:14px; font-family:inherit; cursor:pointer;">${__th("Cancel")}</button>
     `;
 
     overlay.appendChild(card);
@@ -1204,7 +1204,7 @@
       saveBtn.disabled = n === 0;
       saveBtn.style.opacity = n === 0 ? ".5" : "1";
       saveBtn.textContent =
-        n === 0 ? "Pick at least 1 skill" : `Save skills (${n}/${maxSkills})`;
+        n === 0 ? __t("Pick at least 1 skill") : `Save skills (${n}/${maxSkills})`;
     }
 
     chips.forEach((chip) => {
@@ -1247,7 +1247,7 @@
       showError("");
       saveBtn.disabled = true;
       saveBtn.style.opacity = ".7";
-      saveBtn.textContent = "Saving...";
+      saveBtn.textContent = __t("Saving...");
 
       try {
         const res = await fetch("/skills", {
@@ -1269,14 +1269,14 @@
           throw new Error((body && body.error) || "Could not save. Please try again.");
         }
 
-        saveBtn.textContent = "Saved ✓";
+        saveBtn.textContent = __t("Saved ✓");
         window.dispatchEvent(
           new CustomEvent("skills:saved", { detail: { skills: body.skills } })
         );
         setTimeout(close, 700);
       } catch (err) {
         saving = false;
-        showError(err.message || "Could not save. Please try again.");
+        showError(err.message || __t("Could not save. Please try again."));
         refresh();
       }
     };

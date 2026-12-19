@@ -3,6 +3,9 @@ os.environ["EVENTLET_NO_GREENDNS"] = "yes"
 import eventlet
 eventlet.monkey_patch()
 
+from psycogreen.eventlet import patch_psycopg
+patch_psycopg()
+
 
 # ─────────────────────────────────────────────────────────────
 # STDLIB
@@ -40,6 +43,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from decimal import Decimal
 from statistics import median
+from flask_babel import Babel, gettext as _, lazy_gettext as _l, force_locale, get_locale
 from io import BytesIO
 from html import unescape
 from operator import gt, ge, lt, le, eq, ne
@@ -403,11 +407,25 @@ else:
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(basedir, "project.db")
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+if DATABASE_URL:
+    # Postgres: full pool settings
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_size": 10,
+        "max_overflow": 20,
+        "pool_timeout": 30,
+        "pool_recycle": 280,
+        "pool_pre_ping": True,
+    }
+else:
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+    }
+
 app.config["WTF_CSRF_HEADERS"] = ["X-CSRFToken", "X-CSRF-Token"]
 app.config["WTF_CSRF_TIME_LIMIT"] = None 
 app.jinja_env.globals.update(human_readable_number=human_readable_number)
 
-# ── APScheduler persistent job store ──────────────────────────
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 
 scheduler.add_jobstore(
@@ -416,6 +434,33 @@ scheduler.add_jobstore(
 )
 
 
+LANGUAGES = {
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "pt": "Português (Brasil)",
+    "sw": "Kiswahili",
+    "hi": "हिन्दी (India)",
+    "id": "Bahasa Indonesia",
+    "ny": "Chichewa",
+    "tr": "Türkçe",
+    "zu": "isiZulu",
+    "bem": "Chibemba",
+}
+
+app.config["BABEL_DEFAULT_LOCALE"] = "en"
+app.config["BABEL_TRANSLATION_DIRECTORIES"] = os.path.join(basedir, "translations")
+
+def select_locale():
+    lang = session.get("lang")
+    if lang in LANGUAGES:
+        return lang
+    if current_user.is_authenticated and getattr(current_user, "language", None) in LANGUAGES:
+        return current_user.language
+    return request.accept_languages.best_match(LANGUAGES.keys()) or "en"
+
+babel = Babel(app, locale_selector=select_locale)
+app.jinja_env.globals["get_locale"] = get_locale
 
 csrf.init_app(app)
 socketio = SocketIO(
@@ -466,6 +511,7 @@ ALLOWED_ROUTES = {
     "zec_login_session",
     "wallet_guide",
     "view_quiz_report",
+    "set_language", 
     "links",
     "zec_login_poll",
     "handle_invite",
@@ -589,7 +635,17 @@ def shutdown_session(exception=None):
     db.session.remove()
 
 
-
+@app.route("/set-language/<lang>")
+def set_language(lang):
+    if lang not in LANGUAGES:
+        abort(404)
+    session["lang"] = lang
+    session.permanent = True
+    if current_user.is_authenticated:
+        current_user.language = lang
+        db.session.commit()
+    nxt = request.args.get("next") or request.referrer or "/"
+    return redirect(nxt if is_safe_url(nxt) else "/")
 
 UTC = timezone.utc
 
@@ -694,6 +750,17 @@ def inject_globals():
         "current_year": datetime.utcnow().year
     }
 
+@app.context_processor
+def inject_i18n():
+    return {
+        "LANGUAGES": LANGUAGES,
+        "I18N_JS": {
+            "push_text": _("Get alerts for new replies, mentions & quests instantly"),
+            "enable": _("Enable"),
+            "skills_title": _("What are you good at?"),
+            "voice_sent": _("sent a voice message"),
+        },
+    }
 
 app.config["DISCORD_BOT_TOKEN"] = DISCORD_BOT_TOKEN
 
@@ -709,6 +776,10 @@ login_manager.login_message_category = "error"
 
 # app.py
 login_manager.init_app(app)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(Users, int(user_id))
 
 @app.route("/test-supabase")
 def test_supabase():
@@ -1920,11 +1991,6 @@ def landing_page():
 def wallet_guide():
     return render_template('wallet.html')
 
-    
-@login_manager.user_loader
-def load_user(user_id):
-    return db.session.get(Users, int(user_id))
-
 
 
  
@@ -1932,6 +1998,16 @@ def load_user(user_id):
 # ─────────────────────────────────────────────
 # GEOIP SETUP
 # ─────────────────────────────────────────────
+
+
+NON_PAGE_NEXT = ("/set_timezone", "/_i18n.js")
+
+
+def clean_next(next_url):
+    """Return dashboard if next_url points at a non-page path, else next_url."""
+    if next_url and any(p in next_url for p in NON_PAGE_NEXT):
+        return url_for("dashboard")
+    return next_url
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -1950,11 +2026,7 @@ def login():
             ).first()
 
             if user_session:
-                next_url = session.get("next")
-
-                if next_url and "/set_timezone" in next_url:
-                    next_url = url_for("dashboard")
-
+                next_url = clean_next(session.get("next"))
                 return redirect(next_url or url_for("dashboard"))
 
         logout_user()
@@ -1963,10 +2035,7 @@ def login():
     next_url = request.args.get("next")
 
     if next_url and is_safe_url(next_url):
-        if "/set_timezone" in next_url:
-            next_url = url_for("dashboard")
-
-        session["next"] = next_url
+        session["next"] = clean_next(next_url)
 
     if request.headers.get("X-Partial"):
         return render_template(
@@ -1980,7 +2049,6 @@ def login():
         flash_message=flash_message,
         flash_category=flash_category
     )
-
 
 @app.route("/create-account", methods=["GET", "POST"])
 def create_account():
@@ -8322,6 +8390,7 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
     return jsonify({
         "leaderboard":  leaderboard_data,
         "current_user": current_user_data,
+        "color": sprint.color or "#4285f4",
         "end_zone":     sprint.end_zone,
         "total_count":  total_count,
         "next_offset":  next_offset,
@@ -13224,6 +13293,18 @@ EMOJI_CONTENT_TYPES = {
     "svg": "image/svg+xml",
 }
 
+def generate_next_emoji_name(community_id):
+    names = [
+        n for (n,) in db.session.query(CommunityEmoji.name)
+        .filter_by(community_id=community_id).all()
+    ]
+    nums = [
+        int(m.group(1)) for n in names
+        if (m := re.fullmatch(r"emoji_(\d+)", n))
+    ]
+    return f"emoji_{max(nums, default=0) + 1}"
+
+
 
 @app.route("/api/communities/<community_slug>/emojis", methods=["POST"])
 @login_required
@@ -13231,7 +13312,6 @@ EMOJI_CONTENT_TYPES = {
 def upload_community_emoji(community_slug):
     ctx = load_settings_context(community_slug)
 
-    # lock the community row so two simultaneous uploads can't both pass the limit check
     community = (
         Community.query.filter_by(id=ctx["community"].id).with_for_update().first()
     )
@@ -13251,18 +13331,18 @@ def upload_community_emoji(community_slug):
         }), 400
 
     file_bytes = file.read()
-    file_size = len(file_bytes)
-    if file_size > MAX_EMOJI_BYTES:
+    if len(file_bytes) > MAX_EMOJI_BYTES:
         db.session.rollback()
         return jsonify({
             "error": "file_too_large",
             "message": "Emoji files must be 256 KB or smaller."
         }), 413
 
-    # plan-based limit (Free 0, Standard 10, Pro 35, Enterprise 65)
+    community_id = community.id  
+
     emoji_count = (
         db.session.query(CommunityEmoji)
-        .filter_by(community_id=community.id)
+        .filter_by(community_id=community_id)
         .count()
     )
 
@@ -13277,23 +13357,35 @@ def upload_community_emoji(community_slug):
             "count": emoji_count,
         }), 403
 
-    name = generate_next_emoji_name(community.id)
-    emoji_uuid = str(uuid.uuid4())
-    storage_name = f"{community.id}/emojis/{emoji_uuid}.{ext}"
+    # ---- retry loop starts ----
+    emoji = None
+    storage_name = None
 
-    emoji = CommunityEmoji(
-        uuid=emoji_uuid,
-        community_id=community.id,
-        name=name,
-        image_path=None,
-        created_by_id=current_user.id
-    )
+    for _attempt in range(5):
+        name = generate_next_emoji_name(community_id)
+        emoji_uuid = str(uuid.uuid4())
+        storage_name = f"{community_id}/emojis/{emoji_uuid}.{ext}"
 
-    db.session.add(emoji)
-    db.session.commit()
+        emoji = CommunityEmoji(
+            uuid=emoji_uuid,
+            community_id=community_id,
+            name=name,
+            image_path=None,
+            created_by_id=current_user.id,
+        )
+        db.session.add(emoji)
+        try:
+            db.session.commit()
+            break
+        except IntegrityError:
+            db.session.rollback()
+            emoji = None
+
+    if emoji is None:
+        return jsonify({"error": "could_not_create_emoji"}), 409
 
     emoji_id = emoji.id
- 
+
     content_type = EMOJI_CONTENT_TYPES[ext]
     future = upload_executor.submit(_upload_single, file_bytes, storage_name, content_type)
     future.add_done_callback(lambda f: save_emoji_when_done(f, emoji_id))
@@ -13307,7 +13399,6 @@ def upload_community_emoji(community_slug):
         "uploaded_by_avatar": resolve_user_avatar(current_user),
         "created_at": emoji.created_at.isoformat()
     }), 201
-
 
 @app.route("/api/communities/<community_slug>/emojis/<emoji_uuid>", methods=["PATCH"])
 @login_required
@@ -13380,17 +13471,6 @@ def resolve_user_avatar(user):
         return f"/{user.profile_pic.lstrip('/')}"
     
     return "https://i.pravatar.cc/100?img=3"
-
-
-def generate_next_emoji_name(community_id):
-    count = (
-        db.session.query(CommunityEmoji)
-        .filter_by(community_id=community_id)
-        .count()
-    )
-    return f"emoji_{count + 1}"
-
-
 
 @app.route("/community/<community_slug>/settings/chat/emojis")
 @login_required
@@ -32171,6 +32251,14 @@ def delete_sprint(sprint_id):
     return jsonify({'success': True}), 200
 
 
+
+def parse_dt(s):
+    dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt.replace(second=0, microsecond=0)
+
+
 @app.route('/update_sprint/<sprint_uuid>', methods=['POST'])
 @login_required
 def update_sprint(sprint_uuid):
@@ -32179,10 +32267,10 @@ def update_sprint(sprint_uuid):
     sprint = Sprint.query.filter_by(uuid=sprint_uuid).first()
 
     if not sprint:
-        return jsonify({"success": False}), 404
+        return jsonify({"success": False, "error": "Sprint not found"}), 404
 
     if not has_role(user_id, sprint.community_id, "editor"):
-        return jsonify({"success": False}), 403
+        return jsonify({"success": False, "error": "Not allowed"}), 403
 
     data = request.get_json(silent=True) or {}
 
@@ -32192,23 +32280,20 @@ def update_sprint(sprint_uuid):
     start_date_str = data.get("start_date")
     end_date_str = data.get("end_date")
 
-    if start_date_str:
+    if start_date_str and not sprint.started:
         try:
-            new_start = datetime.fromisoformat(start_date_str)
+            new_start = parse_dt(start_date_str)
         except ValueError:
             return jsonify({"success": False, "error": "Invalid start date"}), 400
 
     if end_date_str:
         try:
-            new_end = datetime.fromisoformat(end_date_str)
+            new_end = parse_dt(end_date_str)
         except ValueError:
             return jsonify({"success": False, "error": "Invalid end date"}), 400
 
     if new_end <= new_start:
         return jsonify({"success": False, "error": "End date must be after the start date"}), 400
-
-    if sprint.started and new_start != sprint.start_date:
-        return jsonify({"success": False, "error": "This sprint has already started, so the start date can't be changed"}), 400
 
     sprint.title = data.get("title", sprint.title)
     sprint.description = data.get("description", sprint.description)
@@ -32224,7 +32309,6 @@ def update_sprint(sprint_uuid):
     schedule_sprint_jobs(sprint)
 
     return jsonify({"success": True}), 200
-
 @app.route('/edit_module/<uuid_value>', methods=['POST'])
 def edit_module(uuid_value):
     quest = Quest.query.filter_by(uuid=uuid_value).first()
@@ -32459,6 +32543,7 @@ class UserAdmin(BaseAdmin):
         'banner_pic',
         'username',
         'skills_updated_at',
+        'language',
         'admin_display_name',
         'latest_twitter_username',
         'latest_discord_username',
@@ -32472,6 +32557,7 @@ class UserAdmin(BaseAdmin):
         'uuid': 'UUID',
         'email': 'Email',
         'username': 'App Username',
+        'language': 'Language',
         'admin_display_name': 'Admin Display Name',
         'latest_twitter_username': 'Latest Twitter Handle',
         'skills_updated_at': 'Skill Updated_At',
@@ -32482,7 +32568,7 @@ class UserAdmin(BaseAdmin):
         'profile_pic': 'Profile Picture',
     }
 
-    form_columns = ('username', 'profile_pic', 'password', 'deletion_requested_at')
+    form_columns = ('username', 'profile_pic', 'password', 'deletion_requested_at', 'language')
 
     form_extra_fields = {
         'password': PasswordField('Password')

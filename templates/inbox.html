@@ -1,5 +1,19 @@
-<title>Inbox</title>
-
+<title>{{ _('Inbox') }}</title>
+<script id="inbox-i18n" type="application/json">
+{{ {
+  "No activity found.": _("No activity found."),
+  "Comment:": _("Comment:"),
+  "Couldn't load this review.": _("Couldn't load this review."),
+  "Retry": _("Retry"),
+  "Failed to load": _("Failed to load"),
+  "Visited": _("Visited"),
+  "Did not visit the required link": _("Did not visit the required link"),
+  "No Answer": _("No Answer"),
+  "No Selection": _("No Selection"),
+  "No activity yet.": _("No activity yet."),
+  "Failed to load activity.": _("Failed to load activity.")
+} | tojson }}
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='inbox.css') }}?v=3">
 
 
@@ -9,9 +23,9 @@
 
     <aside class="review-panel review-feed show">
       <div class="review-feed-top" style="padding: 20px; display: flex;">
-        <div>Inbox</div>
-        <div class="review-chipped-cotainer"  style="cursor: pointer; position: relative; margin-left: auto;" title="filter by quest">
-          <div class="review-chipped" id="show-inbox-item-dropdown"  style="cursor: pointer; position: relative;" title="filter by quest">
+        <div>{{ _('Inbox') }}</div>
+        <div class="review-chipped-cotainer"  style="cursor: pointer; position: relative; margin-left: auto;" title="{{ _('filter by quest') }}">
+          <div class="review-chipped" id="show-inbox-item-dropdown"  style="cursor: pointer; position: relative;" title="{{ _('filter by quest') }}">
               <svg xmlns="http://www.w3.org/2000/svg" 
                 viewBox="0 0 24 24" 
                 width="19" height="19" 
@@ -23,7 +37,7 @@
         
         
           <button class="clear-filter-btn-inbox" id="clear-all-filter-inbox" style="display: none; opacity: 0;">
-            Clear filter
+            {{ _('Clear filter') }}
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height=14 fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>
@@ -111,7 +125,7 @@
     <main class="review-panel review-center" style="position: relative;" >
       <div class="inbox-conatiner-wrapper" style="width: 100%; display: none; flex-direction: column;">
           <div class="inbox-bar">
-            <span class="inbox-crumb ellipsis"> Did you find a bug/issue?</span>
+            <span class="inbox-crumb ellipsis"> {{ _('Did you find a bug/issue?') }}</span>
           </div>
 
           <div class="info-inbox">
@@ -150,7 +164,7 @@
             </g>
           </svg>
             <div class="preview-task" id="previewTask">
-                <div class="preview-placeholder">Select a task from the inbox to view details.</div>
+                <div class="preview-placeholder">{{ _('Select a task from the inbox to view details.') }}</div>
             </div>
         </div>
       {% endif %}
@@ -172,16 +186,16 @@
         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
         <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <input type="search" placeholder="Search quest..." />
+      <input type="search" placeholder="{{ _('Search quest...') }}" />
     </div>
 
     <div class="quest-divider"></div>
 
     <ul class="quest-list">
-      <li class="quest-item disabled" style="color: var(--text-muted); opacity: 0.7; text-align: center;">Loading quests...</li>
+      <li class="quest-item disabled" style="color: var(--text-muted); opacity: 0.7; text-align: center;">{{ _('Loading quests...') }}</li>
 
     </ul>
-      <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: var(--text-muted); display: none ;padding-bottom: 15px; padding-top: 8px;"  id="quest-no-result">No result found</div>
+      <div  style=" text-align: center; font-size: 14px; font-style: oblique; color: var(--text-muted); display: none ;padding-bottom: 15px; padding-top: 8px;"  id="quest-no-result">{{ _('No result found') }}</div>
   </div>
 </div>
 
@@ -196,7 +210,7 @@
           <path d="M9 11l3 3L22 4"/>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
-        Quest Activity
+        {{ _('Quest Activity') }}
       </span>
     </div>
 
@@ -207,7 +221,7 @@
           <circle cx="9" cy="7" r="4"/>
           <path d="M19 8v6M22 11h-6"/>
         </svg>
-        Invite Activity
+        {{ _('Invite Activity') }}
       </span>
     </div>
 
@@ -218,7 +232,7 @@
           <path d="M18 6 7 17l-5-5"/>
           <path d="m22 10-7.5 7.5L13 16"/>
         </svg>
-        Read all
+        {{ _('Read all') }}
       </span>
     </div>
 

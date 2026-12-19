@@ -30,7 +30,7 @@
 
       document.title =
         url === "/blog" || url === "/"
-          ? "Blog · Gleyo"
+          ? __t("Blog · Gleyo")
           : document.querySelector(".post-title")?.textContent
             ? `${document.querySelector(".post-title").textContent} · Gleyo Blog`
             : document.title;

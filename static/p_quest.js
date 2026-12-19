@@ -1,4 +1,29 @@
 (function () {
+
+const I18N_FALLBACK = {};   
+
+function i18nDict() {
+  if (window.__I18N__) return window.__I18N__;
+  const el = document.getElementById("pquest-i18n");
+  if (el) {
+    try { return (window.__I18N__ = JSON.parse(el.textContent)); } catch (e) {}
+  }
+  return I18N_FALLBACK;
+}
+
+function __t(str) {
+  const d = i18nDict();
+  return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function __th(str) { return escapeHtml(__t(str)); }
+
 let controller = null;
 let __CHV_HOOK_BOUND__ = false;
 window.__IN_POPSTATE__ = false;
@@ -197,7 +222,7 @@ async function copyInviteLink(btn) {
     await navigator.clipboard.writeText(link);
 
     const originalText = btn.innerText;
-    btn.innerText = "Copied";
+    btn.innerText = __t("Copied");
 
     setTimeout(() => {
       btn.innerText = originalText;
@@ -326,17 +351,17 @@ window.addEventListener("popstate", async () => {
 function handleSprintEmptyState(){
   const root = document.getElementById("quests-root");
   const ModuleNav = document.querySelector(".module-nav-bar");
-
-  // check visible modules
+  if (!window.__QUEST_CACHE__?.length) {
+    document.getElementById("sprint-empty-state")?.remove();
+    return;
+  }
   const visibleModules = [...document.querySelectorAll(".all-content")]
     .filter(m => !m.classList.contains("module-hidden"));
 
   let emptyBox = document.getElementById("sprint-empty-state");
 
-  // ===== NOTHING VISIBLE =====
   if (visibleModules.length === 0 && window.__SPRINT_MODE__ === "sprint") {
 
-    // 🔥 hide module nav
     if (ModuleNav) ModuleNav.style.display = "none";
 
     if (!emptyBox) {
@@ -346,8 +371,8 @@ function handleSprintEmptyState(){
 
       emptyBox.innerHTML = `
         <div class="sprint-empty-image-wrap">
-          <img 
-            src="http://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/5/channels/21/6dd99c1a-8114-4b01-b54e-52ecdbf2af1a.png"
+          <img draggable="false"
+            src="https://zupdpwnloewdkjqsymdm.supabase.co/storage/v1/object/public/uploads/5/channels/21/6dd99c1a-8114-4b01-b54e-52ecdbf2af1a.png"
             class="sprint-empty-image"
             alt="Empty sprint"
           />
@@ -357,11 +382,8 @@ function handleSprintEmptyState(){
       root.appendChild(emptyBox);
     }
 
-  } 
-  // ===== SOMETHING VISIBLE =====
-  else {
+  } else {
 
-    // 🔥 show module nav again
     if (ModuleNav) ModuleNav.style.display = "";
 
     if (emptyBox) emptyBox.remove();
@@ -622,8 +644,8 @@ function showGlobalEmptyState() {
         </svg>
       </div>
 
-      <h3>No quests yet</h3>
-      <p>When quests are created, they’ll show up here.</p>
+      <h3>${__th("No quests yet")}</h3>
+      <p>${__th("When quests are created, they’ll show up here.")}</p>
 
     </div>
   `;
@@ -659,12 +681,12 @@ function injectClaimLimitModal(data){
   overlay.className = "claim-limit-overlay";
   overlay.innerHTML = `
     <div class="claim-limit-modal" role="dialog" aria-modal="true">
-      <div class="claim-limit-title">Claim limit reached</div>
+      <div class="claim-limit-title">${__th("Claim limit reached")}</div>
       <div class="claim-limit-text">
         ${escapeHtmlChv(cl.message || "This community has reached its monthly claim limit.")}
       </div>
       <div class="claim-limit-actions">
-        <button type="button" class="claim-limit-back" onclick="gobacktoquest(event)">Back</button>
+        <button type="button" class="claim-limit-back" onclick="gobacktoquest(event)">${__th("Back")}</button>
         ${canManage ? `
           <a class="claim-limit-upgrade"
              href="/community/${communitySlug}/settings/billing">Upgrade plan</a>
@@ -884,7 +906,7 @@ function initVoteCountdownChips(){
         }
       } else {
         // "starts" chip — just update text, no removal needed
-        valueEl.textContent = "started";
+        valueEl.textContent = __t("started");
       }
     });
   }
@@ -903,11 +925,11 @@ function renderSprintSwitch(){
       <div class="sprint-pill"></div>
 
       <button class="sprint-tab active" data-mode="all">
-        All time
+        ${__th("All time")}
       </button>
 
       <button class="sprint-tab" data-mode="sprint">
-        Sprint
+        ${__th("Sprint")}
       </button>
     </div>
   `;
@@ -1276,7 +1298,7 @@ function refreshModuleState(questUUID){
       "module-state " +
       (state === "completed" ? "module-completed" : "module-locked") +
       (isFirst ? " module-state-first" : "");
-    badge.innerText = state === "completed" ? "Module Completed" : "Module Locked";
+    badge.innerText = state === "completed" ? __t("Module Completed") : __t("Module Locked");
 
     if (infoBox) infoBox.classList.add(state === "completed" ? "completed" : "task-locked");
     root.insertBefore(badge, root.firstChild);
@@ -1323,12 +1345,12 @@ function createConditionList(subquest) {
   wrap.innerHTML = `
     <div class="info-how-too">
       <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 512"><path fill-rule="nonzero" d="M256 0c70.69 0 134.69 28.66 181.02 74.98C483.34 121.3 512 185.31 512 256c0 70.69-28.66 134.7-74.98 181.02C390.69 483.34 326.69 512 256 512c-70.69 0-134.69-28.66-181.02-74.98C28.66 390.69 0 326.69 0 256c0-70.69 28.66-134.69 74.98-181.02C121.31 28.66 185.31 0 256 0zm-9.96 161.03c0-4.28.76-8.26 2.27-11.91 1.5-3.63 3.77-6.94 6.79-9.91 3-2.95 6.29-5.2 9.84-6.7 3.57-1.5 7.41-2.28 11.52-2.28 4.12 0 7.96.78 11.49 2.27 3.54 1.51 6.78 3.76 9.75 6.73 2.95 2.97 5.16 6.26 6.64 9.91 1.49 3.63 2.22 7.61 2.22 11.89 0 4.17-.73 8.08-2.21 11.69-1.48 3.6-3.68 6.94-6.65 9.97-2.94 3.03-6.18 5.32-9.72 6.84-3.54 1.51-7.38 2.29-11.52 2.29-4.22 0-8.14-.76-11.75-2.26-3.58-1.51-6.86-3.79-9.83-6.79-2.94-3.02-5.16-6.34-6.63-9.97-1.48-3.62-2.21-7.54-2.21-11.77zm13.4 178.16c-1.11 3.97-3.35 11.76 3.3 11.76 1.44 0 3.27-.81 5.46-2.4 2.37-1.71 5.09-4.31 8.13-7.75 3.09-3.5 6.32-7.65 9.67-12.42 3.33-4.76 6.84-10.22 10.49-16.31.37-.65 1.23-.87 1.89-.48l12.36 9.18c.6.43.73 1.25.35 1.86-5.69 9.88-11.44 18.51-17.26 25.88-5.85 7.41-11.79 13.57-17.8 18.43l-.1.06c-6.02 4.88-12.19 8.55-18.51 11.01-17.58 6.81-45.36 5.7-53.32-14.83-5.02-12.96-.9-27.69 3.06-40.37l19.96-60.44c1.28-4.58 2.89-9.62 3.47-14.33.97-7.87-2.49-12.96-11.06-12.96h-17.45c-.76 0-1.38-.62-1.38-1.38l.08-.48 4.58-16.68c.16-.62.73-1.04 1.35-1.02l89.12-2.79c.76-.03 1.41.57 1.44 1.33l-.07.43-37.76 124.7zm158.3-244.93c-41.39-41.39-98.58-67-161.74-67-63.16 0-120.35 25.61-161.74 67-41.39 41.39-67 98.58-67 161.74 0 63.16 25.61 120.35 67 161.74 41.39 41.39 98.58 67 161.74 67 63.16 0 120.35-25.61 161.74-67 41.39-41.39 67-98.58 67-161.74 0-63.16-25.61-120.35-67-161.74z"/></svg>
-      How to unlock this quest?
+      ${__th("How to unlock this quest?")}
     </div>
   `;
 
   if (!subquest.conditions || !subquest.conditions.length) {
-    wrap.innerHTML += `<div style="font-size:13px;">No conditions</div>`;
+    wrap.innerHTML += `<div style="font-size:13px;">${__th("No conditions")}</div>`;
     return wrap;
   }
 
@@ -1347,7 +1369,7 @@ function createConditionList(subquest) {
       item.innerHTML = `
         <div class="condition-listers">
           ${status}
-          <p>Must have role: <b>${cond.value || ""}</b></p>
+          <p>${__th("Must have role:")} <b>${cond.value || ""}</b></p>
         </div>
       `;
     }
@@ -1357,7 +1379,7 @@ function createConditionList(subquest) {
       item.innerHTML = `
         <div class="condition-listers">
           ${status}
-          <p>Must have more than <b>${cond.value || 0}</b> followers on X</p>
+          <p>${__th("Must have more than")} <b>${cond.value || 0}</b> ${__th("followers on X")}</p>
         </div>
       `;
     }
@@ -1367,7 +1389,7 @@ function createConditionList(subquest) {
       item.innerHTML = `
         <div class="condition-listers">
           ${status}
-          <p>Reach level <b>${cond.value}</b></p>
+          <p>${__th("Reach level")} <b>${cond.value}</b></p>
         </div>
       `;
     }
@@ -1378,7 +1400,7 @@ function createConditionList(subquest) {
         <div class="condition-listers">
           ${status}
           <p style="display: inline-flex; gap: 13px">
-            Complete quest:
+            ${__th("Complete quest:")}
             <a class="quest-link" href="/${communitySlug}/quest/${cond.quest_uuid}/${cond.subquest_uuid}">
               ${cond.value}
             </a>
@@ -1394,7 +1416,7 @@ function createConditionList(subquest) {
       item.innerHTML = `
         <div class="condition-listers">
           ${status}
-          <p>Unlocks on <b>${localDate}</b></p>
+          <p>${__th("Unlocks on")} <b>${localDate}</b></p>
         </div>
       `;
     }
@@ -1745,11 +1767,11 @@ function createQuestFilterDropdown(questUUID){
   box.dataset.quest = questUUID;
 
   box.innerHTML = `
-    <label><input type="checkbox" data-filter="completed"> Completed</label>
-    <label><input type="checkbox" data-filter="pending"> Pending</label>
-    <label><input type="checkbox" data-filter="locked"> Locked</label>
-    <label><input type="checkbox" data-filter="cooldown"> Cooldown</label>
-    <label><input type="checkbox" data-filter="no_retry"> No Retry</label>
+    <label><input type="checkbox" data-filter="completed"> ${__th("Completed")}</label>
+    <label><input type="checkbox" data-filter="pending"> ${__th("Pending")}</label>
+    <label><input type="checkbox" data-filter="locked"> ${__th("Locked")}</label>
+    <label><input type="checkbox" data-filter="cooldown"> ${__th("Cooldown")}</label>
+    <label><input type="checkbox" data-filter="no_retry"> ${__th("No Retry")}</label>
   `;
 
   return box;
@@ -2093,7 +2115,7 @@ function renderQuest(quest, isFirst = false) {
     infoBox.classList.add("completed");
     const badge = document.createElement("div");
     badge.className = "module-state module-completed" + (isFirst ? " module-state-first" : "");
-    badge.innerText = "Module Completed";
+    badge.innerText = __t("Module Completed");
     root.appendChild(badge);
   }
 
@@ -2101,7 +2123,7 @@ function renderQuest(quest, isFirst = false) {
     infoBox.classList.add("task-locked");
     const badge = document.createElement("div");
     badge.className = "module-state module-locked" + (isFirst ? " module-state-first" : "");
-    badge.innerText = "Module Locked";
+    badge.innerText = __t("Module Locked");
     root.appendChild(badge);
   }
 
@@ -2733,7 +2755,7 @@ function initCooldownTimers() {
       if (isVoteEndTimer) {
         const wrap = el.closest(".vote-ends-wrap");
         if (wrap) {
-          wrap.outerHTML = `<span class="span-con voting-ended-pill">Voting has ended</span>`;
+          wrap.outerHTML = `<span class="span-con voting-ended-pill">${__th("Voting has ended")}</span>`;
         }
 
         const tasksList = document.querySelector(".tasks-list");
@@ -2741,7 +2763,7 @@ function initCooldownTimers() {
 
         const claimBtn = document.querySelector("#claim-task");
         if (claimBtn) {
-          claimBtn.textContent = "Voting Ended";
+          claimBtn.textContent = __t("Voting Ended");
           claimBtn.setAttribute("disabled", "true");
           claimBtn.classList.remove("enabled");
           claimBtn.classList.add("disable", "disabled-task");
@@ -2998,7 +3020,7 @@ function initSocialTooltips(communitySlug) {
 
   const link = document.createElement("a");
   link.className = "settings-link";
-  link.textContent = "settings.";
+  link.textContent = __t("settings.");
   link.target = "_blank";
   link.rel = "noopener noreferrer";
 
@@ -3567,20 +3589,20 @@ function createInviteOverlay(communitySlug, taskId) {
   
         </button>
 
-        <h2>Invited friends</h2>
+        <h2>${__th("Invited friends")}</h2>
 
         <div class="invite-tabs">
           <button class="invite-tab invite-active"
-            data-url="/${communitySlug}/${taskId}/active_invite">Active</button>
+            data-url="/${communitySlug}/${taskId}/active_invite">${__th("Active")}</button>
 
           <button class="invite-tab"
-            data-url="/${communitySlug}/${taskId}/pending_invite">Pending</button>
+            data-url="/${communitySlug}/${taskId}/pending_invite">${__th("Pending")}</button>
 
           <button class="invite-tab"
-            data-url="/${communitySlug}/${taskId}/consumed_invite">Consumed</button>
+            data-url="/${communitySlug}/${taskId}/consumed_invite">${__th("Consumed")}</button>
         </div>
 
-        <div class="invite-content">Loading invites...</div>
+        <div class="invite-content">${__th("Loading invites...")}</div>
       </div>
     </div>
   `;
@@ -3977,7 +3999,7 @@ async function openCoinHolderVoteModal({ card, zecPerVote, projectIndex, project
   overlay.innerHTML = `
     <div class="chv-vote-modal">
       <div class="chv-vote-header">
-        <h2>Vote</h2>
+        <h2>${__th("Vote")}</h2>
         <button class="chv-vote-close" aria-label="Close">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/>
@@ -3987,8 +4009,8 @@ async function openCoinHolderVoteModal({ card, zecPerVote, projectIndex, project
       </div>
       <div class="chv-vote-body">${chvSkeletonHTML()}</div>
       <div class="chv-vote-footer">
-        <button class="chv-vote-cancel">Cancel</button>
-        <button class="chv-vote-select" disabled>Select</button>
+        <button class="chv-vote-cancel">${__th("Cancel")}</button>
+        <button class="chv-vote-select" disabled>${__th("Select")}</button>
       </div>
     </div>
   `;
@@ -5936,7 +5958,7 @@ async function routeToSubquest(box){
     const data = await res.json();
 
     if (!res.ok) {
-      container.innerHTML = `<div class="quest-error">Failed to load quest</div>`;
+      container.innerHTML = `<div class="quest-error">${__th("Failed to load quest")}</div>`;
       window.__ACTIVE_SUBQUEST__ = { questUUID, subUUID };
       syncArrowButtons();
       return;
@@ -5991,13 +6013,11 @@ async function routeToSubquest(box){
     if (err instanceof TypeError) {
       container.innerHTML = `
         <div class="quest-error">
-          Couldn't load this quest — an ad-blocker or privacy extension
-          (uBlock Origin, Brave Shields, AdGuard, etc.) may be blocking
-          it. Try disabling it for this site and refreshing the page.
+          ${__th("Couldn't load this quest — an ad-blocker or privacy extension (uBlock Origin, Brave Shields, AdGuard, etc.) may be blocking it. Try disabling it for this site and refreshing the page.")}
         </div>
       `;
     } else {
-      container.innerHTML = `<div class="quest-error">Network error</div>`;
+      container.innerHTML = `<div class="quest-error">${__th("Network error")}</div>`;
     }
 
     window.__ACTIVE_SUBQUEST__ = { questUUID, subUUID };
@@ -6586,7 +6606,7 @@ async function handleClaim(subquestId, claimBtn){
 
       // 🚫 MAX CLAIM REACHED
       if (!data.success && data.error_code === "MAX_CLAIM_REACHED") {
-        showError(data.toast || "Max number of claims reached");
+        showError(data.toast || __t("Max number of claims reached"));
         disableClaimButton();
         return; 
       }

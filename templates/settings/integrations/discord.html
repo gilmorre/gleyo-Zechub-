@@ -396,27 +396,27 @@
 
 <div class="sub-tab-content active" id="discord">
     {% if not discord_connected %}
-        <p>Notify channels, control quest access through Discord roles, and automatically grant roles as rewards.</p>
+        <p>{{ _('Notify channels, control quest access through Discord roles, and automatically grant roles as rewards.') }}</p>
         <div class="linked-card">
-        <img src="https://cdn-icons-png.flaticon.com/512/2111/2111370.png" alt="Discord">
-        <span>Discord</span>
+        <img src="https://cdn-icons-png.flaticon.com/512/2111/2111370.png" alt="{{ _('Discord') }}">
+        <span>{{ _('Discord') }}</span>
         <span class="buttos discord-connect"
                 onclick="window.location.href='/invite_bot?community_id={{ community.id }}&next={{ request.full_path | urlencode }}'">
-            Connect
+            {{ _('Connect') }}
         </span>
         </div>
     {% else %}
     
     <button class="linked-btn" style="cursor: not-allowed;">
-        <i class="fab fa-discord"></i> Bot connected successfully <span><img src="{{ url_for('static', filename='sprint.png') }}" width="17" height="17" class="bot-joined-img" alt=""></span>
+        <i class="fab fa-discord"></i> {{ _('Bot connected successfully') }} <span><img src="{{ url_for('static', filename='sprint.png') }}" width="17" height="17" class="bot-joined-img" alt=""></span>
     </button>
     
     <form method="POST" action="">
         
         <div class="notify-container">
         <div class="notify-header">
-            <h2 class="notify-title">Discord Notifications</h2>
-            <p class="notify-subtitle">Choose how your community gets notified in Discord</p>
+            <h2 class="notify-title">{{ _('Discord Notifications') }}</h2>
+            <p class="notify-subtitle">{{ _('Choose how your community gets notified in Discord') }}</p>
         </div>
 
         <div class="notify-grid">
@@ -425,7 +425,7 @@
         <div class="notify-card">
 
             <div class="notify-card-head">
-            <h3 class="notify-card-title">New Quest</h3>
+            <h3 class="notify-card-title">{{ _('New Quest') }}</h3>
 
             <label class="notify-switch">
                 <input type="checkbox"
@@ -437,7 +437,7 @@
             </div>
 
             <p class="notify-card-desc">
-            Notify when a new quest is created or published
+            {{ _('Notify when a new quest is created or published') }}
             </p>
             <div class="notify-options" {% if not setting %}style="display:none"{% endif %}>
 
@@ -448,7 +448,7 @@
                 <input type="hidden" name="new_quest_channel">
 
                 <div class="smart-dd-trigger">
-                <span class="straight-up">Select channel</span>
+                <span class="straight-up">{{ _('Select channel') }}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none">
                 <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -465,7 +465,7 @@
                 <input type="hidden" name="new_quest_role">
 
                 <div class="smart-dd-trigger">
-                <span  class="straight-up">Select role</span>
+                <span  class="straight-up">{{ _('Select role') }}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none">
                 <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>

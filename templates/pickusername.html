@@ -1,4 +1,4 @@
-<title>Create Username</title>
+<title>{{ _('Create Username') }}</title>
 
 <style>
   @property --edge-hi {
@@ -318,32 +318,31 @@
     </svg>
   </div>
 
-  <h1 class="username-title">Create your username</h1>
+  <h1 class="username-title">{{ _('Create your username') }}</h1>
 
   <p class="username-sub">
-    Choose a unique username that represents you on Gleyo.
-    You can change it later from your settings.
+    {{ _('Choose a unique username that represents you on Gleyo. You can change it later from your settings.') }}
   </p>
 
   <div class="username-rules">
-    <span class="rules-title">Username guidelines</span>
+    <span class="rules-title">{{ _('Username guidelines') }}</span>
     <ul>
-      <li>Usernames are <strong>case-sensitive</strong> and must be lowercase</li>
-      <li>3 to 20 characters long</li>
-      <li>Only letters (a–z), numbers (0–9), and underscores (_)</li>
-      <li>No spaces or special characters</li>
+      <li>{{ _('Usernames are') }} <strong>{{ _('case-sensitive') }}</strong> {{ _('and must be lowercase') }}</li>
+      <li>{{ _('3 to 20 characters long') }}</li>
+      <li>{{ _('Only letters (a–z), numbers (0–9), and underscores (_)') }}</li>
+      <li>{{ _('No spaces or special characters') }}</li>
     </ul>
-    <div class="rules-example">Example: <code>nickname</code></div>
+    <div class="rules-example">{{ _('Example:') }} <code>nickname</code></div>
   </div>
 
   <div class="username-form">
 
     <fieldset class="user-fieldset" id="usernameFieldset">
-      <legend>Username</legend>
+      <legend>{{ _('Username') }}</legend>
       <input
         id="username-input"
         type="text"
-        placeholder="e.g. nickname"
+        placeholder="{{ _('e.g. nickname') }}"
         autocomplete="off"
         autocapitalize="none"
         autocorrect="off"
@@ -354,7 +353,7 @@
 
     <p id="username-error" class="error-text" style="display:none;"></p>
 
-    <button type="button" id="continueBtn">Continue</button>
+    <button type="button" id="continueBtn">{{ _('Continue') }}</button>
   </div>
 
 </div>

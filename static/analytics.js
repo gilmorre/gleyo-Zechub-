@@ -1,399 +1,82 @@
-
 (function () {
+  let I18N_CACHE = null;
+
+  function i18nDict() {
+    if (I18N_CACHE) return I18N_CACHE;
+    const el = document.getElementById("analytics-i18n");
+    if (!el) return {}; // template not in the DOM yet, so don't cache
+    try { I18N_CACHE = JSON.parse(el.textContent); } catch (e) { I18N_CACHE = {}; }
+    return I18N_CACHE;
+  }
+
+  // English text in, translated text out (falls back to the English text)
+  function __t(str) {
+    const d = i18nDict();
+    return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function __th(str) { return escapeHtml(__t(str)); }
   const ANALYTICS_STATE = {
     type: "users",
     range: "7d"
   };
   let USERS = [];
 
-  const GrowthOppSVG = `
-    <svg
+  // Replaces {n} / {name} style placeholders in an already-translated string
+  function fill(str, vars) {
+    return Object.keys(vars).reduce(
+      (s, k) => s.split("{" + k + "}").join(vars[k]),
+      str
+    );
+  }
 
-      width="513.68683"
-      height="491.95261"
-      version="1.1"
-      id="svg75"
-      sodipodi:docname="rocket-312767.svg"
-      viewBox="0 0 513.68683 491.95261"
-      inkscape:version="0.92pre1_64bit r15016">
-      <defs
-        id="defs79" />
-      <sodipodi:namedview
-        pagecolor="#ffffff"
-        bordercolor="#666666"
-        borderopacity="1"
-        objecttolerance="10"
-        gridtolerance="10"
-        guidetolerance="10"
-        inkscape:pageopacity="0"
-        inkscape:pageshadow="2"
-        inkscape:window-width="1366"
-        inkscape:window-height="745"
-        id="namedview77"
-        showgrid="false"
-        fit-margin-top="10"
-        fit-margin-left="10"
-        fit-margin-right="10"
-        fit-margin-bottom="10"
-        inkscape:zoom="1.91875"
-        inkscape:cx="380.89306"
-        inkscape:cy="291.55133"
-        inkscape:window-x="-8"
-        inkscape:window-y="-8"
-        inkscape:window-maximized="1"
-        inkscape:current-layer="svg75" />
-      <metadata
-        id="metadata1906">image/svg+xml<rdf:RDF>
-      <cc:Work
-        rdf:about="">
-        <dc:format>image/svg+xml</dc:format>
-        <dc:type
-          rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title></dc:title>
-        <cc:license
-          rdf:resource="http://creativecommons.org/publicdomain/zero/1.0/" />
-      </cc:Work>
-      <cc:License
-        rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
-        <cc:permits
-          rdf:resource="http://creativecommons.org/ns#Reproduction" />
-        <cc:permits
-          rdf:resource="http://creativecommons.org/ns#Distribution" />
-        <cc:permits
-          rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
-      </cc:License>
-    </rdf:RDF>
-    </metadata>
-      <g
-        transform="matrix(-0.26597355,-0.26597355,0.63371805,-0.63371805,38.735973,548.75353)"
-        id="svg_29">
-        <metadata
-          id="svg_28">image/svg+xml</metadata>
-        <path
-          style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000039pt"
-          inkscape:connector-curvature="0"
-          d="M 58.95454,347.23395 C -9.037541,242.85088 73.060089,233.52847 52.118831,90.624024 103.47625,158.04097 117.81456,240.7354 139.37527,265.19403 c 14.88034,19.20859 22.2192,42.3949 20.21849,66.21726 -0.20173,18.85366 23.6251,41.6983 17.10981,59.3005 -34.64389,-27.74878 -94.232524,-9.66226 -117.74903,-43.47784 z"
-          id="svg_27" />
-        <path
-          style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000021pt"
-          inkscape:connector-curvature="0"
-          d="m 161.7809,377.71368 c 0.39303,-19.99023 -23.79616,-28.66238 -33.52622,-44.27447 -16.1147,-11.92496 -21.21929,-30.48685 -21.57498,-48.76584 -1.3098,-29.23367 24.74826,-203.54258 62.71112,-250.35614 -14.5484,71.88596 21.56903,167.64252 43.88286,199.32079 15.09956,24.61357 20.77625,52.95274 15.3373,80.83769 -2.67223,22.24722 -21.10112,35.61532 -31.07051,55.56906 -9.97252,12.01678 -23.5441,13.15533 -35.75957,7.66891 z"
-          id="svg_26" />
-        <path
-          style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000021pt"
-          inkscape:connector-curvature="0"
-          d="m 175.5607,387.49258 c 5.78662,-17.36703 -5.66486,-44.89495 -9.27092,-61.00222 -9.78333,-14.50379 -8.83797,-32.01615 -4.1256,-48.07773 6.93673,-25.87512 8.08193,-147.98087 120.02512,-205.321894 -86.81754,85.182644 -29.17041,154.410894 -19.77231,187.745504 5.49048,25.33325 2.68381,51.73715 -9.69748,74.51981 -17.09363,31.45379 -62.73308,48.78924 -77.15881,52.13653 z"
-          id="svg_25" />
-        <path
-          style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000003pt"
-          inkscape:connector-curvature="0"
-          d="m 157.11595,377.31308 c 0.29729,-16.31976 -17.99898,-23.39954 -25.35861,-36.14505 -12.18886,-9.73538 -16.04987,-24.88901 -16.31891,-39.81174 -0.99071,-23.86596 23.32575,-150.04612 42.82692,-204.387219 -13.30745,123.179279 20.92102,136.860989 37.79878,162.722669 11.42102,20.09418 15.71477,43.22989 11.60085,65.99475 -2.02123,18.16233 -10.73396,34.71701 -18.27463,51.00696 -7.54301,9.81034 -23.03485,5.09867 -32.2744,0.61963 z"
-          id="svg_24" />
-        <path
-          style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000039pt"
-          inkscape:connector-curvature="0"
-          d="m 86.962914,353.92651 c -69.840643,-71.70462 6.256737,-76.69827 -13.112495,-175.17469 23.002991,46.41659 42.077881,81.28575 50.453851,114.24382 12.39538,11.63806 55.22529,82.68295 52.65835,95.56353 -26.99225,-15.36667 -69.8897,-13.98593 -89.999706,-34.63266 z"
-          id="svg_23" />
-        <path
-          style="fill:#e7e100;fill-rule:evenodd;stroke-width:1.00000039pt"
-          inkscape:connector-curvature="0"
-          d="M 100.90993,349.60901 C 59.13153,309.94962 90.33152,286.66406 89.958259,237.12917 c 11.549271,43.35273 48.079751,54.03501 47.610721,80.07765 6.03492,7.79028 37.63431,63.34457 34.99195,70.48333 -14.05024,-11.25384 -55.82177,-23.05477 -71.651,-38.08114 z"
-          id="svg_22" />
-        <path
-          style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000021pt"
-          inkscape:connector-curvature="0"
-          d="m 168.06467,344.26385 c -7.3404,-10.88214 -6.63111,-24.0216 -3.09543,-36.07254 5.2046,-19.414 28.07133,-127.32403 60.7381,-150.79486 -23.59104,44.36028 7.42985,112.59653 14.4812,137.60736 4.11949,19.00745 5.27165,41.48987 -7.27597,55.91193 -18.95542,21.78708 -42.88182,34.47507 -56.29,37.51706 -8.52365,5.98154 -5.85229,-32.08371 -8.5579,-44.16895 z"
-          id="svg_21" />
-        <path
-          style="fill:#e7e100;fill-rule:evenodd;stroke-width:0.99999985pt"
-          inkscape:connector-curvature="0"
-          d="m 156.26263,378.50754 c 0.58986,-9.98438 -10.43516,-14.77625 -14.6226,-22.76364 -7.21938,-6.26514 -9.20458,-15.6395 -8.99637,-24.78269 -0.0101,-14.63678 -0.50958,-105.87648 18.02599,-128.55794 -8.20394,35.6561 22.69143,88.80791 32.37858,105.06359 6.49039,12.58816 8.54106,26.86035 5.4534,40.6954 -1.69139,11.06943 -7.43953,20.98737 -12.46341,30.77249 -4.86341,5.8179 -14.23059,2.54602 -19.77558,-0.42721 z"
-          id="svg_20" />
-        <path
-          style="fill:#e7e100;fill-rule:evenodd;stroke-width:0.99999985pt"
-          inkscape:connector-curvature="0"
-          d="m 165.07971,379.78284 c 4.74578,-6.95044 -1.13754,-15.17905 -0.70358,-22.75531 -2.49935,-7.64521 0.12405,-15.26957 4.23044,-21.77805 6.32576,-10.56763 17.44223,-89.10139 40.63311,-97.45039 -21.34854,22.18303 15.72362,81.49476 15.68122,97.41783 -0.76264,11.89306 -15.23012,27.96655 -23.44464,36.61523 -6.01024,7.2569 -17.9049,14.23078 -25.76445,19.11887 -6.02721,-3.66385 -7.91678,-6.6232 -10.6321,-11.16818 z"
-          id="svg_19" />
-        <path
-          style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt"
-          inkscape:connector-curvature="0"
-          d="m 157.0795,371.83478 c -14.75608,-23.24143 -9.28153,-49.17026 -3.00633,-77.45117 2.85862,19.18917 14.76661,42.47567 21.49823,50.11206 4.64589,5.99725 6.93719,13.23639 6.31254,20.67413 -0.063,5.88641 -3.05125,13.01889 -5.08543,18.51459 -10.81639,-8.66364 -12.37677,-1.29184 -19.71901,-11.84961 z"
-          id="svg_18" />
-        <path
-          style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt"
-          inkscape:connector-curvature="0"
-          d="m 173.66742,360.30753 c 11.43123,-25.04462 0.11491,-44.76145 26.31412,-64.40897 -7.82358,18.21469 10.06971,46.97555 8.12272,56.94846 -3.27428,16.7716 -25.88508,29.25442 -31.60083,30.54705 1.36171,-13.79126 -7.68024,-11.17401 -2.83601,-23.08654 z"
-          id="svg_17" />
-        <path
-          style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt"
-          inkscape:connector-curvature="0"
-          d=""
-          id="svg_16" />
+  const GrowthOppSVG = `
+    <svg width="513.68683" height="491.95261" version="1.1" viewBox="0 0 513.68683 491.95261">
+      <g transform="matrix(-0.26597355,-0.26597355,0.63371805,-0.63371805,38.735973,548.75353)">
+        <path style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000039pt" d="M 58.95454,347.23395 C -9.037541,242.85088 73.060089,233.52847 52.118831,90.624024 103.47625,158.04097 117.81456,240.7354 139.37527,265.19403 c 14.88034,19.20859 22.2192,42.3949 20.21849,66.21726 -0.20173,18.85366 23.6251,41.6983 17.10981,59.3005 -34.64389,-27.74878 -94.232524,-9.66226 -117.74903,-43.47784 z" />
+        <path style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000021pt" d="m 161.7809,377.71368 c 0.39303,-19.99023 -23.79616,-28.66238 -33.52622,-44.27447 -16.1147,-11.92496 -21.21929,-30.48685 -21.57498,-48.76584 -1.3098,-29.23367 24.74826,-203.54258 62.71112,-250.35614 -14.5484,71.88596 21.56903,167.64252 43.88286,199.32079 15.09956,24.61357 20.77625,52.95274 15.3373,80.83769 -2.67223,22.24722 -21.10112,35.61532 -31.07051,55.56906 -9.97252,12.01678 -23.5441,13.15533 -35.75957,7.66891 z" />
+        <path style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000021pt" d="m 175.5607,387.49258 c 5.78662,-17.36703 -5.66486,-44.89495 -9.27092,-61.00222 -9.78333,-14.50379 -8.83797,-32.01615 -4.1256,-48.07773 6.93673,-25.87512 8.08193,-147.98087 120.02512,-205.321894 -86.81754,85.182644 -29.17041,154.410894 -19.77231,187.745504 5.49048,25.33325 2.68381,51.73715 -9.69748,74.51981 -17.09363,31.45379 -62.73308,48.78924 -77.15881,52.13653 z" />
+        <path style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000003pt" d="m 157.11595,377.31308 c 0.29729,-16.31976 -17.99898,-23.39954 -25.35861,-36.14505 -12.18886,-9.73538 -16.04987,-24.88901 -16.31891,-39.81174 -0.99071,-23.86596 23.32575,-150.04612 42.82692,-204.387219 -13.30745,123.179279 20.92102,136.860989 37.79878,162.722669 11.42102,20.09418 15.71477,43.22989 11.60085,65.99475 -2.02123,18.16233 -10.73396,34.71701 -18.27463,51.00696 -7.54301,9.81034 -23.03485,5.09867 -32.2744,0.61963 z" />
+        <path style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000039pt" d="m 86.962914,353.92651 c -69.840643,-71.70462 6.256737,-76.69827 -13.112495,-175.17469 23.002991,46.41659 42.077881,81.28575 50.453851,114.24382 12.39538,11.63806 55.22529,82.68295 52.65835,95.56353 -26.99225,-15.36667 -69.8897,-13.98593 -89.999706,-34.63266 z" />
+        <path style="fill:#e7e100;fill-rule:evenodd;stroke-width:1.00000039pt" d="M 100.90993,349.60901 C 59.13153,309.94962 90.33152,286.66406 89.958259,237.12917 c 11.549271,43.35273 48.079751,54.03501 47.610721,80.07765 6.03492,7.79028 37.63431,63.34457 34.99195,70.48333 -14.05024,-11.25384 -55.82177,-23.05477 -71.651,-38.08114 z" />
+        <path style="fill:#e78c00;fill-rule:evenodd;stroke-width:1.00000021pt" d="m 168.06467,344.26385 c -7.3404,-10.88214 -6.63111,-24.0216 -3.09543,-36.07254 5.2046,-19.414 28.07133,-127.32403 60.7381,-150.79486 -23.59104,44.36028 7.42985,112.59653 14.4812,137.60736 4.11949,19.00745 5.27165,41.48987 -7.27597,55.91193 -18.95542,21.78708 -42.88182,34.47507 -56.29,37.51706 -8.52365,5.98154 -5.85229,-32.08371 -8.5579,-44.16895 z" />
+        <path style="fill:#e7e100;fill-rule:evenodd;stroke-width:0.99999985pt" d="m 156.26263,378.50754 c 0.58986,-9.98438 -10.43516,-14.77625 -14.6226,-22.76364 -7.21938,-6.26514 -9.20458,-15.6395 -8.99637,-24.78269 -0.0101,-14.63678 -0.50958,-105.87648 18.02599,-128.55794 -8.20394,35.6561 22.69143,88.80791 32.37858,105.06359 6.49039,12.58816 8.54106,26.86035 5.4534,40.6954 -1.69139,11.06943 -7.43953,20.98737 -12.46341,30.77249 -4.86341,5.8179 -14.23059,2.54602 -19.77558,-0.42721 z" />
+        <path style="fill:#e7e100;fill-rule:evenodd;stroke-width:0.99999985pt" d="m 165.07971,379.78284 c 4.74578,-6.95044 -1.13754,-15.17905 -0.70358,-22.75531 -2.49935,-7.64521 0.12405,-15.26957 4.23044,-21.77805 6.32576,-10.56763 17.44223,-89.10139 40.63311,-97.45039 -21.34854,22.18303 15.72362,81.49476 15.68122,97.41783 -0.76264,11.89306 -15.23012,27.96655 -23.44464,36.61523 -6.01024,7.2569 -17.9049,14.23078 -25.76445,19.11887 -6.02721,-3.66385 -7.91678,-6.6232 -10.6321,-11.16818 z" />
+        <path style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt" d="m 157.0795,371.83478 c -14.75608,-23.24143 -9.28153,-49.17026 -3.00633,-77.45117 2.85862,19.18917 14.76661,42.47567 21.49823,50.11206 4.64589,5.99725 6.93719,13.23639 6.31254,20.67413 -0.063,5.88641 -3.05125,13.01889 -5.08543,18.51459 -10.81639,-8.66364 -12.37677,-1.29184 -19.71901,-11.84961 z" />
+        <path style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt" d="m 173.66742,360.30753 c 11.43123,-25.04462 0.11491,-44.76145 26.31412,-64.40897 -7.82358,18.21469 10.06971,46.97555 8.12272,56.94846 -3.27428,16.7716 -25.88508,29.25442 -31.60083,30.54705 1.36171,-13.79126 -7.68024,-11.17401 -2.83601,-23.08654 z" />
       </g>
-      <g
-        transform="matrix(1.4938907,1.5212294,-1.5212294,1.4938907,-120.80487,-819.40453)"
-        id="svg_1">
-        <path
-          style="fill:#ececec;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          id="path3217"
-          d="m 481.66812,67.248428 c -8.02402,6.942398 -69.69934,65.128842 -22.98169,176.556102 h 46.54151 0.17102 C 552.11639,132.37779 490.4415,74.199982 482.4173,67.257279 l -0.74918,-0.0088 z" />
-        <path
-          style="fill:#cccccc;fill-rule:nonzero;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          inkscape:connector-curvature="0"
-          stroke-miterlimit="4"
-          d="m 483.60232,139.38954 c -9.71862,0 -17.62307,8.60173 -17.62307,19.1668 0,10.56509 7.90445,19.15799 17.62307,19.15799 9.71866,0 17.6312,-8.5929 17.6312,-19.15799 0,-10.56507 -7.91254,-19.1668 -17.6312,-19.1668 z m 0,2.26637 c 8.59061,0 15.54639,7.5616 15.54639,16.90043 0,9.33883 -6.95578,16.8916 -15.54639,16.8916 -8.59063,0 -15.53829,-7.55277 -15.53829,-16.8916 3e-5,-9.33883 6.94766,-16.90043 15.53829,-16.90043 z"
-          id="path3219" />
-        <path
-          style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 450.56461,112.99554 11.31958,-22.607677 15.79473,-19.459793 4.47516,-3.720245 16.84775,19.173599 13.16223,23.180036 1.05304,4.86496 -62.91574,-0.28618"
-          id="path2419" />
-        <path
-          style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 444.24673,199.1337 c 0,0 -27.90408,-0.37778 -11.05633,76.69446 0,0 1.57947,-64.35379 16.32123,-56.41986"
-          id="path2408" />
-        <path
-          style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          id="path2410"
-          d="m 519.91931,199.1337 c 0,0 27.90393,-0.37778 11.05628,76.69446 0,0 -1.57947,-64.35379 -16.32123,-56.41986" />
-        <path
-          style="fill:#b3b3b3;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 451.88086,228.03723 6.84439,15.73953 46.85773,-0.28619 5.5281,-15.45334 z"
-          id="path2423" />
-        <path
-          style="fill:#d20000;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 526.37933,206.86041 -5.26489,14.30869 -3.15894,-2.86179 -3.68548,1.71704 5.00171,-21.46298 8.95037,4.86496 c 0,0 15.53144,11.73312 3.42218,70.11252 7.10761,-60.3826 -5.52819,-66.67844 -5.26495,-66.67844 z"
-          id="path3209" />
-        <path
-          style="fill:#d20000;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 432.40066,274.96967 c 0,0 -2.62188,-62.42981 15.26826,-62.67194 1.97418,-0.0267 1.84271,6.86813 1.84271,6.86813 l -7.10764,1.71704 -5.52814,18.88746 z"
-          id="path3213" />
-        <path
-          style="fill:#999999;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 493.94302,228.03854 c 1.05622,3.45911 1.68036,8.2858 1.37632,15.16526 0.2247,0.0861 0.4627,0.20685 0.70849,0.34527 l 9.55264,-0.062 4.45456,-12.44739 c -0.17968,-1.0635 -0.38726,-2.01275 -0.5863,-3.00116 z"
-          id="path3232" />
-        <path
-          style="fill:#cccccc;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 488.18735,196.77953 c -1.77692,-0.1431 -2.89917,0.15936 -2.89917,0.15936 l -1.31931,22.03522 c 0,0 6.3418,-1.36139 9.33274,8.02081 h 15.53827 c -5.04676,-25.58417 -15.54917,-29.80447 -20.65253,-30.21539 z"
-          id="path3227" />
-        <path
-          style="fill:#cccccc;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 452.62167,229.3186 5.21198,14.16486 7.29681,0.56662 -2.08478,-16.14798 z"
-          id="path3241" />
-        <path
-          style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 450.56461,113.5679 h 61.8627"
-          id="path2394" />
-        <path
-          style="fill:#b3b3b3;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          inkscape:connector-curvature="0"
-          stroke-miterlimit="4"
-          id="path2400"
-          d="m 498.62714,156.85487 a 16.584475,18.028923 0 1 1 -33.16895,0 16.584475,18.028923 0 1 1 33.16895,0 z" />
-        <path
-          style="fill:#80e5ff;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          inkscape:connector-curvature="0"
-          stroke-miterlimit="4"
-          d="m 492.83575,156.85487 a 10.793091,11.733133 0 1 1 -21.58618,0 10.793091,11.733133 0 1 1 21.58618,0 z"
-          id="path2402" />
-        <path
-          style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 453.67666,227.99668 h 58.44049"
-          id="path2417" />
-        <path
-          style="fill:#ff0000;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          inkscape:connector-curvature="0"
-          stroke-miterlimit="4"
-          d="m 479.67346,198.56137 h 4.73844 v 77.26679 h -4.73844 z"
-          id="rect2414" />
-        <path
-          style="fill:#cccccc;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 509.35697,226.15086 c 0,0 21.05969,-52.65588 4.21197,-103.30856 0.78974,89.85842 -21.84942,103.30856 -21.84942,103.30856 z"
-          id="path2425" />
-        <rect
-          style="fill:#ffffff;fill-rule:nonzero;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          stroke-miterlimit="4"
-          id="rect2429"
-          width="34.470276"
-          height="83.713531"
-          x="672.60468"
-          y="-389.67041"
-          transform="matrix(0.18343478,0.20122734,-0.18343478,0.20122734,291.74655,87.84773)" />
-        <path
-          style="fill:none;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4"
-          inkscape:connector-curvature="0"
-          stroke-miterlimit="4"
-          id="path2431"
-          d="m 492.83575,156.85487 a 10.793091,11.733133 0 1 1 -21.58618,0 10.793091,11.733133 0 1 1 21.58618,0 z" />
-        <path
-          style="fill:#d20000;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 506.1095,109.2753 c 0,0 -8.16068,-23.180055 -23.69214,-35.485505 14.21524,29.762035 6.84436,35.485505 6.84436,35.485505 z"
-          id="path2437" />
-        <path
-          style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 519.91931,199.1337 c 0,0 27.90393,-0.37778 11.05628,76.69446 0,0 -1.57947,-64.35379 -16.32123,-56.41986"
-          id="path3211" />
-        <path
-          style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          id="path3215"
-          d="m 444.24673,199.1337 c 0,0 -27.90408,-0.37778 -11.05633,76.69446 0,0 1.57947,-64.35379 16.32123,-56.41986" />
-        <path
-          style="fill:#ffffff;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 454.25006,108.41678 c 0,0 13.95203,-29.475862 25.53479,-37.202531 11.58286,-7.7267 -25.27154,37.774871 -25.53479,37.202531 z"
-          id="path3237" />
-        <path
-          style="fill:#ffffff;fill-rule:evenodd;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 446.03223,186.74307 c -0.8245,-0.49765 -5.92191,-41.35026 6.70114,-66.77717 7.78332,-6.81024 18.37289,-3.22869 17.86972,-0.40473 -4.35901,24.46296 -19.66736,70.14168 -24.57086,67.1819 z"
-          id="path3239" />
-        <path
-          style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3"
-          inkscape:connector-curvature="0"
-          d="m 481.66812,67.248428 c -8.02402,6.942398 -69.69934,65.128842 -22.98169,176.556102 h 46.54151 0.17102 C 552.11639,132.37779 490.4415,74.199982 482.4173,67.257279 l -0.74918,-0.0088 z"
-          id="path2382" />
-      </g>
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1756" />
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1755" />
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1754" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13209957pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1753" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1752" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1751" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1750" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13209921pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1749" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13209921pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1748" />
-      <path
-        style="fill:#ffff9e;fill-rule:evenodd;stroke-width:2.13210171pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1747" />
-      <path
-        style="fill:#ffff9e;fill-rule:evenodd;stroke-width:2.13210171pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1746" />
-      <path
-        style="fill:#ffff9e;fill-rule:evenodd;stroke-width:2.13210171pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_1745" />
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_13" />
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_12" />
-      <path
-        style="fill:#e73900;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_11" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13209957pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_10" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_9" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13210028pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_8" />
-      <path
-        style="fill:#e78c00;fill-rule:evenodd;stroke-width:2.13209993pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_7" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13209921pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_6" />
-      <path
-        style="fill:#e7e100;fill-rule:evenodd;stroke-width:2.13209921pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_5" />
-      <path
-        style="fill:#ffff9e;fill-rule:evenodd;stroke-width:2.13210171pt"
-        inkscape:connector-curvature="0"
-        d=""
-        id="svg_4" />
-      <g
-        id="svg_1758"
-        transform="matrix(2.1320995,0,0,2.1320995,-686.53718,-194.38429)" />
-      <g
-        id="svg_15"
-        transform="matrix(2.1320995,0,0,2.1320995,-686.53718,-194.38429)">
-        <path
-          style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt"
-          inkscape:connector-curvature="0"
-          d=""
-          id="svg_3" />
-        <path
-          style="fill:#ffff9e;fill-rule:evenodd;stroke-width:1.0000011pt"
-          inkscape:connector-curvature="0"
-          d=""
-          id="svg_2" />
+      <g transform="matrix(1.4938907,1.5212294,-1.5212294,1.4938907,-120.80487,-819.40453)">
+        <path style="fill:#ececec;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 481.66812,67.248428 c -8.02402,6.942398 -69.69934,65.128842 -22.98169,176.556102 h 46.54151 0.17102 C 552.11639,132.37779 490.4415,74.199982 482.4173,67.257279 l -0.74918,-0.0088 z" />
+        <path style="fill:#cccccc;fill-rule:nonzero;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" d="m 483.60232,139.38954 c -9.71862,0 -17.62307,8.60173 -17.62307,19.1668 0,10.56509 7.90445,19.15799 17.62307,19.15799 9.71866,0 17.6312,-8.5929 17.6312,-19.15799 0,-10.56507 -7.91254,-19.1668 -17.6312,-19.1668 z m 0,2.26637 c 8.59061,0 15.54639,7.5616 15.54639,16.90043 0,9.33883 -6.95578,16.8916 -15.54639,16.8916 -8.59063,0 -15.53829,-7.55277 -15.53829,-16.8916 3e-5,-9.33883 6.94766,-16.90043 15.53829,-16.90043 z" />
+        <path style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 450.56461,112.99554 11.31958,-22.607677 15.79473,-19.459793 4.47516,-3.720245 16.84775,19.173599 13.16223,23.180036 1.05304,4.86496 -62.91574,-0.28618" />
+        <path style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 444.24673,199.1337 c 0,0 -27.90408,-0.37778 -11.05633,76.69446 0,0 1.57947,-64.35379 16.32123,-56.41986" />
+        <path style="fill:#ff0000;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 519.91931,199.1337 c 0,0 27.90393,-0.37778 11.05628,76.69446 0,0 -1.57947,-64.35379 -16.32123,-56.41986" />
+        <path style="fill:#b3b3b3;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 451.88086,228.03723 6.84439,15.73953 46.85773,-0.28619 5.5281,-15.45334 z" />
+        <path style="fill:#d20000;fill-rule:evenodd;stroke-width:3" d="m 526.37933,206.86041 -5.26489,14.30869 -3.15894,-2.86179 -3.68548,1.71704 5.00171,-21.46298 8.95037,4.86496 c 0,0 15.53144,11.73312 3.42218,70.11252 7.10761,-60.3826 -5.52819,-66.67844 -5.26495,-66.67844 z" />
+        <path style="fill:#d20000;fill-rule:evenodd;stroke-width:3" d="m 432.40066,274.96967 c 0,0 -2.62188,-62.42981 15.26826,-62.67194 1.97418,-0.0267 1.84271,6.86813 1.84271,6.86813 l -7.10764,1.71704 -5.52814,18.88746 z" />
+        <path style="fill:#999999;fill-rule:evenodd;stroke-width:3" d="m 493.94302,228.03854 c 1.05622,3.45911 1.68036,8.2858 1.37632,15.16526 0.2247,0.0861 0.4627,0.20685 0.70849,0.34527 l 9.55264,-0.062 4.45456,-12.44739 c -0.17968,-1.0635 -0.38726,-2.01275 -0.5863,-3.00116 z" />
+        <path style="fill:#cccccc;fill-rule:evenodd;stroke-width:3" d="m 488.18735,196.77953 c -1.77692,-0.1431 -2.89917,0.15936 -2.89917,0.15936 l -1.31931,22.03522 c 0,0 6.3418,-1.36139 9.33274,8.02081 h 15.53827 c -5.04676,-25.58417 -15.54917,-29.80447 -20.65253,-30.21539 z" />
+        <path style="fill:#cccccc;fill-rule:evenodd;stroke-width:3" d="m 452.62167,229.3186 5.21198,14.16486 7.29681,0.56662 -2.08478,-16.14798 z" />
+        <path style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 450.56461,113.5679 h 61.8627" />
+        <path style="fill:#b3b3b3;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" d="m 498.62714,156.85487 a 16.584475,18.028923 0 1 1 -33.16895,0 16.584475,18.028923 0 1 1 33.16895,0 z" />
+        <path style="fill:#80e5ff;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" d="m 492.83575,156.85487 a 10.793091,11.733133 0 1 1 -21.58618,0 10.793091,11.733133 0 1 1 21.58618,0 z" />
+        <path style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 453.67666,227.99668 h 58.44049" />
+        <path style="fill:#ff0000;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" d="m 479.67346,198.56137 h 4.73844 v 77.26679 h -4.73844 z" />
+        <path style="fill:#cccccc;fill-rule:evenodd;stroke-width:3" d="m 509.35697,226.15086 c 0,0 21.05969,-52.65588 4.21197,-103.30856 0.78974,89.85842 -21.84942,103.30856 -21.84942,103.30856 z" />
+        <rect style="fill:#ffffff;fill-rule:nonzero;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" width="34.470276" height="83.713531" x="672.60468" y="-389.67041" transform="matrix(0.18343478,0.20122734,-0.18343478,0.20122734,291.74655,87.84773)" />
+        <path style="fill:none;fill-rule:nonzero;stroke:#000000;stroke-width:3;stroke-linecap:round;stroke-miterlimit:4" stroke-miterlimit="4" d="m 492.83575,156.85487 a 10.793091,11.733133 0 1 1 -21.58618,0 10.793091,11.733133 0 1 1 21.58618,0 z" />
+        <path style="fill:#d20000;fill-rule:evenodd;stroke-width:3" d="m 506.1095,109.2753 c 0,0 -8.16068,-23.180055 -23.69214,-35.485505 14.21524,29.762035 6.84436,35.485505 6.84436,35.485505 z" />
+        <path style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 519.91931,199.1337 c 0,0 27.90393,-0.37778 11.05628,76.69446 0,0 -1.57947,-64.35379 -16.32123,-56.41986" />
+        <path style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 444.24673,199.1337 c 0,0 -27.90408,-0.37778 -11.05633,76.69446 0,0 1.57947,-64.35379 16.32123,-56.41986" />
+        <path style="fill:#ffffff;fill-rule:evenodd;stroke-width:3" d="m 454.25006,108.41678 c 0,0 13.95203,-29.475862 25.53479,-37.202531 11.58286,-7.7267 -25.27154,37.774871 -25.53479,37.202531 z" />
+        <path style="fill:#ffffff;fill-rule:evenodd;stroke-width:3" d="m 446.03223,186.74307 c -0.8245,-0.49765 -5.92191,-41.35026 6.70114,-66.77717 7.78332,-6.81024 18.37289,-3.22869 17.86972,-0.40473 -4.35901,24.46296 -19.66736,70.14168 -24.57086,67.1819 z" />
+        <path style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:3" d="m 481.66812,67.248428 c -8.02402,6.942398 -69.69934,65.128842 -22.98169,176.556102 h 46.54151 0.17102 C 552.11639,132.37779 490.4415,74.199982 482.4173,67.257279 l -0.74918,-0.0088 z" />
       </g>
     </svg>
   `;
@@ -422,6 +105,30 @@
   function formatDate(dateStr){
     if(!dateStr) return "-";
     return new Date(dateStr).toLocaleDateString();
+  }
+
+  /* ---------- TRANSLATED LABELS ---------- */
+
+  // user segment status (active / new / inactive / banned)
+  function segmentLabel(status) {
+    switch (status) {
+      case "active":   return __t("Active");
+      case "new":      return __t("New");
+      case "inactive": return __t("Inactive");
+      case "banned":   return __t("Suspended");
+      default:         return status;
+    }
+  }
+
+  // quest activity verbs (usernames and quest names are NOT translated)
+  function questStatusLabel(status) {
+    switch (status) {
+      case "completed": return __t("completed");
+      case "started":   return __t("started");
+      case "failed":    return __t("failed");
+      case "abandoned": return __t("abandoned");
+      default:          return status;
+    }
   }
 
   const SvgInitActivi = {
@@ -506,10 +213,6 @@
     let svgId;
     let metricLabels;
 
-
-    console.log("Backend:", backend)
-    console.log("type of:", type)
-
     if (type === "users") {
 
       svgId = "userGrowthChart";
@@ -521,9 +224,9 @@
       };
 
       metricLabels = {
-        total: "Total Users",
-        active: "Active Users",
-        new: "New Users"
+        total: __t("Total Users"),
+        active: __t("Active Users"),
+        new: __t("New Users")
       };
 
     }
@@ -538,12 +241,10 @@
         abandoned: []
       };
 
-      console.log("Rawdata:", rawData)
-
       metricLabels = {
-        started: "Started",
-        completed: "Completed",
-        abandoned: "Abandoned"
+        started: __t("Started"),
+        completed: __t("Completed"),
+        abandoned: __t("Abandoned")
       };
 
     }
@@ -560,9 +261,9 @@
       };
 
       metricLabels = {
-        messages: "Total Messages",
-        members: "Active Members",
-        engagement: "Messages per Member"
+        messages: __t("Total Messages"),
+        members: __t("Active Members"),
+        engagement: __t("Messages per Member")
       };
 
     }
@@ -581,21 +282,22 @@
 
     const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
 
-    if (seconds < 5) return "just now";
+    if (seconds < 5) return __t("just now");
 
+    // [seconds per unit, singular template, plural template]
     const intervals = [
-      { label: "year",   secs: 31536000 },
-      { label: "month",  secs: 2592000 },
-      { label: "day",    secs: 86400 },
-      { label: "hr",     secs: 3600 },
-      { label: "min",    secs: 60 },
-      { label: "sec",    secs: 1 }
+      [31536000, () => __t("{n} year ago"),  () => __t("{n} years ago")],
+      [2592000,  () => __t("{n} month ago"), () => __t("{n} months ago")],
+      [86400,    () => __t("{n} day ago"),   () => __t("{n} days ago")],
+      [3600,     () => __t("{n} hr ago"),    () => __t("{n} hrs ago")],
+      [60,       () => __t("{n} min ago"),   () => __t("{n} mins ago")],
+      [1,        () => __t("{n} sec ago"),   () => __t("{n} secs ago")]
     ];
 
-    for (const i of intervals) {
-      const count = Math.floor(seconds / i.secs);
+    for (const [secs, one, many] of intervals) {
+      const count = Math.floor(seconds / secs);
       if (count >= 1) {
-        return count + " " + i.label + (count > 1 ? "s" : "") + " ago";
+        return fill(count > 1 ? many() : one(), { n: count });
       }
     }
 
@@ -624,12 +326,13 @@
 
     const filtered = USERS.filter(u => u.status === type);
 
+    // class stays the raw status (for CSS colours), only the visible text is translated
     tbody.innerHTML = filtered.map(u => `
       <tr>
         <td>${u.name}</td>
         <td>${timeAgo(u.last)}</td>
         <td>${formatDate(u.joined)}</td>
-        <td><span class="badge ${u.status}">${u.status}</span></td>
+        <td><span class="badge ${u.status}">${segmentLabel(u.status)}</span></td>
       </tr>
     `).join("");
 
@@ -701,9 +404,6 @@
     let lastData = null;
 
     let METRICS = [];
-
-    /* ---------- LABELS ---------- */
-
 
     /* ---------- NORMALIZE ---------- */
 
@@ -1075,9 +775,6 @@
         class: "line-" + key
       }));
 
-      console.log(data);
-
-
       draw(data);
     }
 
@@ -1163,7 +860,7 @@
     const container = document.getElementById("QuestActivityfee");
 
     if (!list || !list.length) {
-      container.innerHTML = `<div class="activity-empty">No activity yet</div>`;
+      container.innerHTML = `<div class="activity-empty">${__th("No activity yet")}</div>`;
       return;
     }
 
@@ -1181,7 +878,7 @@
           <div class="activity-content">
             <div class="activity-text">
               <b>${item.user}</b>
-              ${item.status}
+              ${questStatusLabel(item.status)}
               <span class="activity-highlight">${item.quest}</span>
             </div>
 
@@ -1203,7 +900,7 @@
     const container = document.querySelector("#top-reviewers .reviewer-list");
 
     if (!list || !list.length) {
-      container.innerHTML = `<div class="activity-empty">No reviewers yet</div>`;
+      container.innerHTML = `<div class="activity-empty">${__th("No reviewers yet")}</div>`;
       return;
     }
 
@@ -1213,7 +910,7 @@
         <div class="reviewer-info">
           <div class="reviewer-name">${user.name}</div>
           <div class="reviewer-meta">
-            Reviewed ${user.reviews.toLocaleString()} quests
+            ${fill(__t("Reviewed {n} quests"), { n: user.reviews.toLocaleString() })}
           </div>
         </div>
       </div>
@@ -1225,17 +922,19 @@
     const tbody = document.querySelector("#Topperformingquests tbody");
 
     if (!list || !list.length) {
-      tbody.innerHTML = "<tr><td colspan='5'>No data</td></tr>";
+      tbody.innerHTML = "<tr><td colspan='5'>" + __th("No data") + "</td></tr>";
       return;
     }
 
+    // q.status comes from the backend in English ("High", "Good", "Needs Fix");
+    // __t returns it unchanged if there is no translation for it
     tbody.innerHTML = list.map(q => `
       <tr>
         <td>${q.name}</td>
         <td>${q.starts.toLocaleString()}</td>
         <td>${q.completed.toLocaleString()}</td>
         <td>${q.rate}%</td>
-        <td><span class="badge ${q.badge}">${q.status}</span></td>
+        <td><span class="badge ${q.badge}">${__t(q.status)}</span></td>
       </tr>
     `).join("");
   }
@@ -1248,7 +947,7 @@
     );
 
     if(!data || !data.length){
-      container.innerHTML = "<div>No data</div>";
+      container.innerHTML = "<div>" + __th("No data") + "</div>";
       return;
     }
 
@@ -1297,15 +996,15 @@
 
     });
 
-    // legend update
+    // legend update (translated labels)
     document.querySelector('[data-seg="easy"]').innerHTML =
-      `<span class="dot c1"></span> Easy — ${data.easy}%`;
+      `<span class="dot c1"></span> ${__t("Easy")} — ${data.easy}%`;
 
     document.querySelector('[data-seg="medium"]').innerHTML =
-      `<span class="dot c2"></span> Medium — ${data.medium}%`;
+      `<span class="dot c2"></span> ${__t("Medium")} — ${data.medium}%`;
 
     document.querySelector('[data-seg="hard"]').innerHTML =
-      `<span class="dot c3"></span> Hard — ${data.hard}%`;
+      `<span class="dot c3"></span> ${__t("Hard")} — ${data.hard}%`;
 
 
   }
@@ -1330,7 +1029,6 @@
       }
 
       const data = await res.json();
-      console.log(data.chart);
 
 
       /* KPI */
@@ -1375,7 +1073,6 @@
 
 
   function renderRecentActivity(list = []){
-  console.log("Recent activity:", list); 
     const container = document.getElementById("recentActivityContainer");
 
 
@@ -1386,6 +1083,15 @@
       let icon = "";
 
       icon = SvgInitActivi.message;
+
+      const count = item.count || 1;
+
+      const text = fill(
+        count > 1
+          ? __t("sent {n} messages in #{channel}")
+          : __t("sent {n} message in #{channel}"),
+        { n: count, channel: item.channel }
+      );
 
       const el = document.createElement("div");
       el.className = "activity-item";
@@ -1398,8 +1104,7 @@
         <div class="activity-content">
           <div class="activity-text">
             <b>${item.user}</b>
-            sent ${item.count || 1} message${item.count > 1 ? "s" : ""}
-            in #${item.channel}
+            ${text}
           </div>
 
           <div class="activity-time">
@@ -1430,10 +1135,10 @@
           <div class="activity-text">
             #${ch.name} — 
             <span class="activity-highlight">
-              ${formatNumber(ch.messages)} msgs
+              ${fill(__t("{n} msgs"), { n: formatNumber(ch.messages) })}
             </span>
           </div>
-          <div class="activity-time">${ch.label || ""}</div>
+          <div class="activity-time">${ch.label ? __t(ch.label) : ""}</div>
         </div>
       `;
 
@@ -1488,7 +1193,7 @@
         <div class="reviewer-info">
           <div class="reviewer-name">${user.name}</div>
           <div class="reviewer-meta">
-            Sent ${formatNumber(user.messages)} messages
+            ${fill(__t("Sent {n} messages"), { n: formatNumber(user.messages) })}
           </div>
         </div>
       `;
@@ -1610,7 +1315,6 @@
 
           } else if (newType === "chats") {
             await loadChatAnalytics(ANALYTICS_STATE.range); 
-            // or: await loadCommunity();  ← if you have a separate function
 
           } else if (newType === "users") {
             await loadCommunityAnalytics(ANALYTICS_STATE.range);
@@ -1646,10 +1350,6 @@
       const range = pill.dataset.range;
 
       ANALYTICS_STATE.range = range;
-      
-      console.log("range of:", range)
-      console.log("ANALYTICS_STATE:", ANALYTICS_STATE)
-      
 
       if (ANALYTICS_STATE.type === "users") {
 
@@ -1701,7 +1401,7 @@
     trendEl.classList.remove("up", "down");
 
     if (trend === null || trend === undefined) {
-      trendEl.textContent = "New";
+      trendEl.textContent = __t("New");
       trendEl.classList.add("up");
       return;
     }
@@ -1778,22 +1478,22 @@
 
           <div class="seg-item" data-seg="active">
             <span class="dot active"></span>
-            Active Users — ${active}%
+            ${__t("Active Users")} — ${active}%
           </div>
 
           <div class="seg-item" data-seg="new">
             <span class="dot new"></span>
-            New Users — ${fresh}%
+            ${__t("New Users")} — ${fresh}%
           </div>
 
           <div class="seg-item" data-seg="inactive">
             <span class="dot inactive"></span>
-            Inactive — ${inactive}%
+            ${__t("Inactive")} — ${inactive}%
           </div>
 
           <div class="seg-item" data-seg="banned">
             <span class="dot banned"></span>
-            Suspended — ${banned}%
+            ${__t("Suspended")} — ${banned}%
           </div>
 
         </div>
@@ -1812,7 +1512,7 @@
     box.innerHTML = "";
 
     if(!list || !list.length){
-      box.innerHTML = `<div class="empty">No recent activity</div>`;
+      box.innerHTML = `<div class="empty">${__th("No recent activity")}</div>`;
       return;
     }
 
@@ -1820,6 +1520,8 @@
 
       const icon = SvgInitActivi[act.type] || "";
 
+      // act.label comes from the backend in English; __t returns it unchanged
+      // when there is no translation for that exact text
       const html = `
         <div class="activity-item">
           <div class="activity-icon ${act.type}">
@@ -1828,7 +1530,7 @@
 
           <div class="activity-content">
             <div class="activity-text">
-              <b>${act.user}</b> ${act.label}
+              <b>${act.user}</b> ${__t(act.label)}
             </div>
             <div class="activity-time">
               ${timeAgo(act.time)}
@@ -1855,7 +1557,7 @@
     box.innerHTML = "";
 
     if(!list || !list.length){
-      box.innerHTML = `<div class="empty">No location data</div>`;
+      box.innerHTML = `<div class="empty">${__th("No location data")}</div>`;
       return;
     }
 
@@ -1897,6 +1599,8 @@
       i => i.type === "risk"
     );
 
+    // title/text are translated by the backend (see the Python route);
+    // the fallbacks below only show when the backend sends nothing
     container.innerHTML = `
       <div class="insight-card">
         <div class="insight-icon">
@@ -1904,7 +1608,7 @@
         </div>
 
         <div class="insight-title">
-          ${growth?.title || "Growth Opportunity"}
+          ${growth?.title || __t("Growth Opportunity")}
         </div>
 
         <div class="insight-text">
@@ -1918,7 +1622,7 @@
         </div>
 
         <div class="insight-title">
-          ${risk?.title || "Retention Risk"}
+          ${risk?.title || __t("Retention Risk")}
         </div>
 
         <div class="insight-text">
@@ -2043,5 +1747,3 @@
 
 
 })();
-
-

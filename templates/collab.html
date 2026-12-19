@@ -5620,7 +5620,7 @@ body.dark #toast-message{
 
   {% endif %}
 
-      <h1 style="margin: 0; padding: 0;" class="tab-init">Chat</h1>
+      <h1 style="margin: 0; padding: 0;" class="tab-init">{{ _('Chat') }}</h1>
     </div>
     <div class="icons">
       <span class="drop-message">
@@ -5629,7 +5629,7 @@ body.dark #toast-message{
       </svg>
       </span>
       
-      <span class="message-close" data-index="${index}">
+      {{ _('<span class="message-close" data-index="${index}">') }}
         <svg class="message-close-icon" viewBox="0 0 24 24"
             stroke="currentColor" stroke-width="2" fill="none"
             stroke-linecap="round" stroke-linejoin="round">
@@ -5645,13 +5645,13 @@ body.dark #toast-message{
       <circle cx="11" cy="11" r="7"></circle>
       <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
     </svg>
-    <input type="text" class="serch-input" placeholder="Search">
+    <input type="text" class="serch-input" placeholder="{{ _('Search') }}">
   </div>
 
   <!-- Tabs -->
   <div class="tabs_message">
-    <button style="font-size: 14px;" class="active">All</button>
-    <button style="font-size: 14px;">Unread {% if unread_chats|length > 0 %} {{ unread_chats|length }}{% endif %}</button>
+    <button style="font-size: 14px;" class="active">{{ _('All') }}</button>
+    <button style="font-size: 14px;">{{ _('Unread') }} {% if unread_chats|length > 0 %} {{ unread_chats|length }}{% endif %}</button>
   </div>
 
   <!-- Chats -->
@@ -5736,7 +5736,7 @@ body.dark #toast-message{
 {% endfor %}
 
   <div class="no-results no-results-all">
-  No results found
+  {{ _('No results found') }}
   </div>
   </div>
 
@@ -5827,8 +5827,8 @@ body.dark #toast-message{
 
       {% endfor %}
     {% else %}
-      <div style="text-align: center;" class="unread-list">No unread chat</div>
-      <div class="no-results no-results-unread" style="text-align: center;">No unread chats</div>
+      <div style="text-align: center;" class="unread-list">{{ _('No unread chat') }}</div>
+      <div class="no-results no-results-unread" style="text-align: center;">{{ _('No unread chats') }}</div>
     {% endif %}
   </div>
 </div>
@@ -5861,18 +5861,18 @@ body.dark #toast-message{
         <h3 class="ellipsis" style="margin: 0;" title="{{ req.from_community_name }}">
           {{ req.from_community_name }}
         </h3>
-        <p style="margin: 0;">wants to connect with you</p>
+        <p style="margin: 0;">{{ _('wants to connect with you') }}</p>
       </div>
 
       <div class="actions">
-        <button class="accept" data-id="{{ req.id }}">Accept</button>
-        <button class="decline" data-id="{{ req.id }}">Decline</button>
+        <button class="accept" data-id="{{ req.id }}">{{ _('Accept') }}</button>
+        <button class="decline" data-id="{{ req.id }}">{{ _('Decline') }}</button>
       </div>
     </div>
   {% endfor %}
   {% else %}
   <div class="no-request">
-    No requests found
+    {{ _('No requests found') }}
   </div>
   {% endif %}
   </div>
@@ -5891,7 +5891,7 @@ body.dark #toast-message{
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
       </svg>
-      Chats
+      {{ _('Chats') }}
     </button>
 
     <button>
@@ -5900,7 +5900,7 @@ body.dark #toast-message{
                 1.79-4 4 1.79 4 4 4z"></path>
         <path d="M6 20c0-2.21 3.58-4 6-4s6 1.79 6 4"></path>
       </svg>
-      Requests
+      {{ _('Requests') }}
       {% if incoming_requests|length > 0 %}
         <span class="request-badge">{{ incoming_requests|length }}</span>
       {% endif %}
@@ -5922,7 +5922,7 @@ body.dark #toast-message{
 
   <div class="div-containers">
   <div class="landing-chat">
-    <div>Select a chat to view message</div>
+    <div>{{ _('Select a chat to view message') }}</div>
   </div>
   <div class="perepaty-chat">
 
@@ -5938,7 +5938,7 @@ body.dark #toast-message{
       </button>
       <div class="message-image">
         <span class="profile-fallback"></span>
-      <img src="" alt="Profile Image" class="profile-image"  style="background-color: rgb(168, 167, 167) !important;" loading="lazy" decoding="async">
+      <img src="" alt="{{ _('Profile Image') }}" class="profile-image"  style="background-color: rgb(168, 167, 167) !important;" loading="lazy" decoding="async">
 
       </div>
       <div class="header-details">
@@ -5950,11 +5950,11 @@ body.dark #toast-message{
             >
 
               {% if comm.is_online %}
-                Online
+                {{ _('Online') }}
               {% elif comm.last_seen %}
                 Last seen {{ comm.last_seen|naturaltime }}
               {% else %}
-                Offline
+                {{ _('Offline') }}
               {% endif %}
             </div>
           {% endfor %}
@@ -6030,7 +6030,7 @@ body.dark #toast-message{
 
     <div class="chat-messages" id="chatMessages" style="user-select: none !important;">
       <div class="skeleton-error-overlay" id="skeletonError" style="display:none; white-space: no-wrap;">
-        Could not load messages
+        {{ _('Could not load messages') }}
       </div>
 
     <div class="skeleton-container" >
@@ -6066,13 +6066,13 @@ body.dark #toast-message{
       <!-- Add this near the bottom, before </body> -->
     <div id="deletePopup_recip" class="delete-popup">
       <div class="delete-box_recip">
-        <h3>Delete message?</h3>
+        <h3>{{ _('Delete message?') }}</h3>
 
     
 
         <div class="delete-actions">
-          <button id="deleteMe_recip" class="delete-btn delete-me">Delete for me</button>
-          <button id="cancelDelete_recip" class="delete-btn cancel-popup">Cancel</button>
+          <button id="deleteMe_recip" class="delete-btn delete-me">{{ _('Delete for me') }}</button>
+          <button id="cancelDelete_recip" class="delete-btn cancel-popup">{{ _('Cancel') }}</button>
         </div>
       </div>
     </div>
@@ -6080,23 +6080,23 @@ body.dark #toast-message{
 
     <div id="deletePopup" class="delete-popup">
       <div class="delete-box">
-        <h3>Delete message?</h3>
+        <h3>{{ _('Delete message?') }}</h3>
 
         <label class="delete-option">
           <input type="checkbox" id="deleteMedia">
-          <span>Also delete for the other person</span>
+          <span>{{ _('Also delete for the other person') }}</span>
         </label>
 
         <div class="delete-actions">
-          <button id="deleteMe" class="delete-btn delete-me">Delete</button>
-          <button id="cancelDelete" class="delete-btn cancel-popup">Cancel</button>
+          <button id="deleteMe" class="delete-btn delete-me">{{ _('Delete') }}</button>
+          <button id="cancelDelete" class="delete-btn cancel-popup">{{ _('Cancel') }}</button>
         </div>
       </div>
     </div>
 
 
     <!-- Scroll-to-bottom button -->
-    <button id="scrollToBottomBtn" class="scroll-bottom-btn" title="Go to latest" >
+    <button id="scrollToBottomBtn" class="scroll-bottom-btn" title="{{ _('Go to latest') }}" >
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3" />
       </svg>
@@ -6105,7 +6105,7 @@ body.dark #toast-message{
 
 
       <div class="chat-free-area">
-        <div class="chat-free-wrapper" role="group" aria-label="message input with reply preview">
+        <div class="chat-free-wrapper" role="group" aria-label="{{ _('message input with reply preview') }}">
           <div class="chat-free-reply-row" id="replyRow" style="display: none;">
             <div class="chat-free-reply-left">
               <div class="chat-free-reply-indicator" aria-hidden="true"></div>
@@ -6116,7 +6116,7 @@ body.dark #toast-message{
             </div>
               <div class="thumbnail-image" style="display: none;">
                 <div class="thumbnail-wrapper">
-                  <img src="" alt="Thumbnail" loading="lazy" decoding="async"/>
+                  <img src="" alt="{{ _('Thumbnail') }}" loading="lazy" decoding="async"/>
                   <span id="closeReplyImage">&times;</span>
                 </div>
               </div>
@@ -6138,8 +6138,8 @@ body.dark #toast-message{
               </div>
 
               <div class="chat-free-edit-text">
-                <div class="chat-free-edit-user">Edit message</div>
-                <div class="chat-free-edit-message">sdfgfdfds</div>
+                <div class="chat-free-edit-user">{{ _('Edit message') }}</div>
+                <div class="chat-free-edit-message">{{ _('sdfgfdfds') }}</div>
               </div>
             </div>
 
@@ -6171,7 +6171,7 @@ body.dark #toast-message{
             contenteditable="true"
             id="chat-input"
             class="chat-free-input empty"
-            data-placeholder="Type a message..."
+            data-placeholder="{{ _('Type a message...') }}"
           ></div>
           <button class="chat-free-send-btn send-btn linersin" id="sendBtn"  data-tooltip="Record a voice message">
             
@@ -6235,7 +6235,7 @@ body.dark #toast-message{
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <rect x="9" y="9" width="13" height="13" rx="2"></rect>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg> Copy
+        </svg> {{ _('Copy') }}
       </div>
 
       <div class="menu-item-drop triggerDeletePopup">
@@ -6254,7 +6254,7 @@ body.dark #toast-message{
 
 
         
-        Delete
+        {{ _('Delete') }}
       </div>
 
       <div class="menu-item-drop forward-message ">
@@ -6264,7 +6264,7 @@ body.dark #toast-message{
       <path stroke-linecap="round" stroke-linejoin="round"
             d="M370 90c-12 5-20 17-20 30v70H240c-100 0-180 80-180 180 0 112 82 172 98 180 3 1 6 2 9 2 10 0 18-8 18-18 0-7-4-13-9-18-8-7-26-25-26-64 0-50 40-90 90-90h90v70c0 13 8 25 20 30s26 3 36-7l160-160c12-12 12-31 0-43L406 97c-10-10-24-12-36-7z"/>
     </svg>
-     Forward
+     {{ _('Forward') }}
       </div>
 
       <div class="menu-divider"></div>
@@ -6284,7 +6284,7 @@ body.dark #toast-message{
               stroke="currentColor" stroke-width="2" fill="none"
               stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Edit
+      {{ _('Edit') }}
     </div>
     
 
@@ -6295,7 +6295,7 @@ body.dark #toast-message{
             d="M270 90c12 5 20 17 20 30v70h110c100 0 180 80 180 180 0 112-82 172-98 180-3 1-6 2-9 2-10 0-18-8-18-18 0-7 4-13 9-18 8-7 26-25 26-64 0-50-40-90-90-90H290v70c0 13-8 25-20 30s-26 3-36-7L80 295c-12-12-12-31 0-43L234 97c10-10 24-12 36-7z"/>
     </svg>
 
-    Reply
+    {{ _('Reply') }}
     </div>
 
     <div class="menu-item-drop select-header">
@@ -6314,7 +6314,7 @@ body.dark #toast-message{
           <polyline points="22 4 12 14.01 9 11.01"></polyline>
         </svg>
       
-      Select
+      {{ _('Select') }}
     </div>
 
     </div>
@@ -6341,7 +6341,7 @@ body.dark #toast-message{
         <div class="quirk-header" id="hdrMain">
           <div class="quirk-hleft">
             <svg class="mobile-back" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            <div class="quirk-htitle">Forward to...</div>
+            <div class="quirk-htitle">{{ _('Forward to...') }}</div>
           </div>
           <div class="quirk-hright" id="icSearch">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -6350,17 +6350,17 @@ body.dark #toast-message{
 
         <div class="quirk-searchhdr" id="hdrSearch">
           <svg id="icBack" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          <input type="text" id="inSearch" placeholder="Search name..." />
+          <input type="text" id="inSearch" placeholder="{{ _('Search name...') }}" />
         </div>
 
         <div class="quirk-selectedarea" id="areaSel">
           <div class="quirk-taglist" id="lstTags"></div>
-          <button id="quirkBtn" class="quirk-forward-btn" onclick="handleForwardConfirm()">Forward</button>
+          <button id="quirkBtn" class="quirk-forward-btn" onclick="handleForwardConfirm()">{{ _('Forward') }}</button>
         </div>
 
           <div class="quirk-scroll" id="scrollList">
             <div class="quirk-section">
-              <h4>Frequently contacted</h4>
+              <h4>{{ _('Frequently contacted') }}</h4>
 
           {% for comm in visible_chats %}
 
@@ -6475,7 +6475,7 @@ body.dark #toast-message{
     </div>
   <div class="footer-editfont">
   <div class="editor-caption-container">
-      <input type="text" class="editor-caption" placeholder="Caption (optional)" />
+      <input type="text" class="editor-caption" placeholder="{{ _('Caption (optional)') }}" />
   </div>
     <div class="editor-footer">
       <button class="add-image-button" data-tooltip="Add image">
@@ -6493,7 +6493,7 @@ body.dark #toast-message{
       </button>
       <input type="file" id="imagePicker" accept="image/*" multiple style="display:none" />
       <div class="image-thumbnail">
-        <img src=" " alt="Thumbnail" loading="lazy" decoding="async"/>
+        <img src=" " alt="{{ _('Thumbnail') }}" loading="lazy" decoding="async"/>
       </div>
       <button class="send-button" data-tooltip="Send">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
@@ -6507,11 +6507,11 @@ body.dark #toast-message{
   <div class="crop-modal" id="cropModal">
     <div class="crop-content">
       <div class="crop-image-container">
-        <img id="cropImage" src="" alt="To Crop">
+        <img id="cropImage" src="" alt="{{ _('To Crop') }}">
       </div>
       <div class="crop-buttons">
-        <button class="crop-btn crop-cancel">Cancel</button>
-        <button class="crop-btn crop-save">Save</button>
+        <button class="crop-btn crop-cancel">{{ _('Cancel') }}</button>
+        <button class="crop-btn crop-save">{{ _('Save') }}</button>
       </div>
     </div>
   </div>
@@ -6533,7 +6533,7 @@ const replyTo = chatInput.dataset.replyTo;
 if (replyTo) {
   const replyRef = document.createElement("div");
   replyRef.classList.add("reply-ref");
-  replyRef.textContent = document.querySelector(`#${replyTo} .caption-text`)?.textContent || "Replied message";
+  replyRef.textContent = document.querySelector(`#${replyTo} .caption-text`)?.textContent || __t("Replied message");
   bubble.prepend(replyRef);
   
   document.getElementById("replyPreview").style.display = "none";

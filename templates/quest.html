@@ -1,5 +1,99 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='quest.css') }}?v=9">
-
+<script type="application/json" id="quest-i18n">
+{{ {
+  "Untitled quest": _("Untitled quest"),
+  "Draft": _("Draft"),
+  "Live": _("Live"),
+  "Preview": _("Preview"),
+  "All": _("All"),
+  "Active": _("Active"),
+  "Archive": _("Archive"),
+  "Templates": _("Templates"),
+  "No quest found": _("No quest found"),
+  "Nothing here yet": _("Nothing here yet"),
+  "Quest Hub": _("Quest Hub"),
+  "Welcome to your Quest hub! This is where you create fun quests, tasks, and reward your community for taking actions.": _("Welcome to your Quest hub! This is where you create fun quests, tasks, and reward your community for taking actions."),
+  "Create Module": _("Create Module"),
+  "Cancelled": _("Cancelled"),
+  "Moved successfully": _("Moved successfully"),
+  "Move failed": _("Move failed"),
+  "Move error": _("Move error"),
+  "Rename Quest": _("Rename Quest"),
+  "Enter a new name for this quest": _("Enter a new name for this quest"),
+  "Quest name...": _("Quest name..."),
+  "Rename": _("Rename"),
+  "Rename failed": _("Rename failed"),
+  "Tap a module to move here": _("Tap a module to move here"),
+  "Delete Subquest": _("Delete Subquest"),
+  "Are you sure you want to delete this quest? This action cannot be undone.": _("Are you sure you want to delete this quest? This action cannot be undone."),
+  "Cancel": _("Cancel"),
+  "Delete": _("Delete"),
+  "Quest deleted": _("Quest deleted"),
+  "Delete failed": _("Delete failed"),
+  "Quest archived": _("Quest archived"),
+  "Quest restored": _("Quest restored"),
+  "Archive failed": _("Archive failed"),
+  "Quest duplicated — token reward was not copied": _("Quest duplicated — token reward was not copied"),
+  "Quest duplicated successfully": _("Quest duplicated successfully"),
+  "Duplicate failed": _("Duplicate failed"),
+  "Link copied": _("Link copied"),
+  "Share this module": _("Share this module"),
+  "Copy Link": _("Copy Link"),
+  "Reddit": _("Reddit"),
+  "WhatsApp": _("WhatsApp"),
+  "X (Twitter)": _("X (Twitter)"),
+  "Linkedin": _("Linkedin"),
+  "Failed to load preview": _("Failed to load preview"),
+  "Network error": _("Network error"),
+  "Rename Module": _("Rename Module"),
+  "Enter a new name for this module": _("Enter a new name for this module"),
+  "Module name...": _("Module name..."),
+  "Are you sure you want to delete this module? This action cannot be undone.": _("Are you sure you want to delete this module? This action cannot be undone."),
+  "Module not found": _("Module not found"),
+  "This module can't be shared yet. Add a quest first.": _("This module can't be shared yet. Add a quest first."),
+  "Module duplicated — token rewards were not copied": _("Module duplicated — token rewards were not copied"),
+  "Module duplicated successfully": _("Module duplicated successfully"),
+  "No quest in this module": _("No quest in this module"),
+  "Create a new quest": _("Create a new quest"),
+  "Start from scratch": _("Start from scratch"),
+  "Begin with a blank slate": _("Begin with a blank slate"),
+  "or": _("or"),
+  "Search templates...": _("Search templates..."),
+  "Search...": _("Search..."),
+  "Select a template": _("Select a template"),
+  "Select module": _("Select module"),
+  "Module": _("Module"),
+  "Use template": _("Use template"),
+  "No template found": _("No template found"),
+  "Could not load preview": _("Could not load preview"),
+  "Twitter tasks need a paid plan": _("Twitter tasks need a paid plan"),
+  "Connect your X account": _("Connect your X account"),
+  "Upgrade your plan": _("Upgrade your plan"),
+  "to use Twitter tasks.": _("to use Twitter tasks."),
+  "in settings to use Twitter tasks.": _("in settings to use Twitter tasks."),
+  "Create a module first": _("Create a module first"),
+  "Failed to use template": _("Failed to use template"),
+  "Could not create quest": _("Could not create quest"),
+  "Type here...": _("Type here..."),
+  "Enter secret code...": _("Enter secret code..."),
+  "Yes": _("Yes"),
+  "No": _("No"),
+  "Abstain": _("Abstain"),
+  "Option A": _("Option A"),
+  "Option B": _("Option B"),
+  "Option C": _("Option C"),
+  "Not Likely": _("Not Likely"),
+  "Very Likely": _("Very Likely"),
+  "Community channel": _("Community channel"),
+  "Community Discord": _("Community Discord"),
+  "Community Telegram": _("Community Telegram"),
+  "Partner community": _("Partner community"),
+  "Join the partner community.": _("Join the partner community."),
+  "Partner quest": _("Partner quest"),
+  "Your announcement will appear here.": _("Your announcement will appear here."),
+  "Your community": _("Your community")
+} | tojson }}
+</script>
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
  
 
@@ -40,7 +134,7 @@
       </g>
     </svg>
 
-    New Module
+    {{ _('New Module') }}
   </a>
 
   <a id="createSprintBtn" class="dropdown-item-init"
@@ -71,6 +165,6 @@
     </svg>
 
 
-    Create a Sprint
+    {{ _('Create a Sprint') }}
   </a>
 </div>

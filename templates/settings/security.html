@@ -381,13 +381,13 @@
 </style>
 
 <div class="tab-content" id="security">
-  <h3 class="h3info">Security</h3>
-  <p class="section-desc" style="font-size: 13px;">Configure who can access your community and claim quests.</p>
+  <h3 class="h3info">{{ _('Security') }}</h3>
+  <p class="section-desc" style="font-size: 13px;">{{ _('Configure who can access your community and claim quests.') }}</p>
 
   <div class="setting-group">
     <div class="security-card">
       <div class="setting-head">
-        <h3 class="h3info">Private Community</h3>
+        <h3 class="h3info">{{ _('Private Community') }}</h3>
 
         <label class="switch">
           <input type="checkbox" name="private_community" id="privateCommunityToggle"
@@ -397,12 +397,12 @@
       </div>
 
       <p class="desc">
-        Require an invite to join the community and see the quests.
+        {{ _('Require an invite to join the community and see the quests.') }}
       </p>
 
       <div class="invite-perm-chevron-row" id="invitePermChevronRow"
            style="{% if not (security_settings and security_settings.private_community) %}display:none;{% endif %}">
-        <span class="span" style="font-size:13px;">Who can invite people?</span>
+        <span class="span" style="font-size:13px;">{{ _('Who can invite people?') }}</span>
         <button type="button" class="invite-perm-chevron-btn" id="invitePermChevronBtn" aria-expanded="false">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="invite-perm-chevron-icon">
             <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -415,21 +415,20 @@
         <div class="invite-perm-option" data-value="members">
           <div class="invite-perm-option-head">
             <div class="invite-perm-radio"></div>
-            <span class="invite-perm-title">Members can invite</span>
+            <span class="invite-perm-title">{{ _('Members can invite') }}</span>
           </div>
           <p class="invite-perm-desc">
-            Any member of this community can generate an invite link and bring new people in.
+            {{ _('Any member of this community can generate an invite link and bring new people in.') }}
           </p>
         </div>
 
         <div class="invite-perm-option" data-value="admins_only">
           <div class="invite-perm-option-head">
             <div class="invite-perm-radio"></div>
-            <span class="invite-perm-title">Admins only</span>
+            <span class="invite-perm-title">{{ _('Admins only') }}</span>
           </div>
           <p class="invite-perm-desc">
-            Only admins can generate invite links. Regular members won't be able to invite anyone —
-            the <strong>Invite</strong> task type will no longer appear as an option when building quests.
+            {{ _('Only admins can generate invite links. Regular members won\'t be able to invite anyone — the') }} <strong>{{ _('Invite') }}</strong> {{ _('task type will no longer appear as an option when building quests.') }}
           </p>
         </div>
 
@@ -444,11 +443,11 @@
 
 
   <div class="setting-group">
-    <h3 class="h3info">Invites</h3>
-    <p class="desc" style="font-size: 13px;">Configure how invites are calculated</p>
+    <h3 class="h3info">{{ _('Invites') }}</h3>
+    <p class="desc" style="font-size: 13px;">{{ _('Configure how invites are calculated') }}</p>
     <div class="security-card">
 
-      <label class="input-label" style="color: var(--text-main); font-weight: 550; margin-bottom: 4px; font-size: 12px;">XP for Valid Invite</label>
+      <label class="input-label" style="color: var(--text-main); font-weight: 550; margin-bottom: 4px; font-size: 12px;">{{ _('XP for Valid Invite') }}</label>
       <input 
         type="number" 
         class="xp-input"
@@ -456,22 +455,22 @@
         name="xp_for_valid_invite" 
         value="{{ security_settings.xp_for_valid_invite if security_settings else 0 }}">
       <span class="error-msg" style="display:none; color:#ff4d4d; font-size:14px; margin-left:6px;">
-        Invalid number
+        {{ _('Invalid number') }}
       </span>
 
 
-      <p class="span" style="font-size:13px; opacity: 0.9;">XP needed for a user's invite to count</p>
+      <p class="span" style="font-size:13px; opacity: 0.9;">{{ _('XP needed for a user\'s invite to count') }}</p>
 
     </div>
 
   </div>
 
   <div class="setting-group">
-    <h3 class="h3info">Guest access verification</h3>
-    <p class="desc" style="font-size: 13px;">Ensure users connect using these platforms for added security before claiming quests.</p>
+    <h3 class="h3info">{{ _('Guest access verification') }}</h3>
+    <p class="desc" style="font-size: 13px;">{{ _('Ensure users connect using these platforms for added security before claiming quests.') }}</p>
     <div class="security-card">
       <div class="toggle-row">
-        <span class="span">Zash-Wallet</span>
+        <span class="span">{{ _('Zash-Wallet') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_wallet" {% if security_settings and security_settings.require_wallet %}checked{% endif %}>
           <span class="slider"></span>
@@ -479,7 +478,7 @@
       </div>
 
       <div class="toggle-row">
-        <span class="span">Github</span>
+        <span class="span">{{ _('Github') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_github" {% if security_settings and security_settings.require_github %}checked{% endif %}>
           <span class="slider"></span>
@@ -487,7 +486,7 @@
       </div>
 
       <div class="toggle-row">
-        <span class="span">Discord</span>
+        <span class="span">{{ _('Discord') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_discord" {% if security_settings and security_settings.require_discord %}checked{% endif %}>
           <span class="slider"></span>
@@ -495,7 +494,7 @@
       </div>
 
       <div class="toggle-row">
-        <span class="span">YouTube</span>
+        <span class="span">{{ _('YouTube') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_youtube" {% if security_settings and security_settings.require_youtube %}checked{% endif %}>
           <span class="slider"></span>
@@ -503,7 +502,7 @@
       </div>
 
       <div class="toggle-row">
-        <span class="span">Telegram</span>
+        <span class="span">{{ _('Telegram') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_telegram" {% if security_settings and security_settings.require_telegram %}checked{% endif %}>
           <span class="slider"></span>
@@ -512,7 +511,7 @@
 
 
       <div class="toggle-row">
-        <span class="span">Twitter</span>
+        <span class="span">{{ _('Twitter') }}</span>
         <label class="switch">
           <input type="checkbox" name="require_twitter" {% if security_settings and security_settings.require_twitter %}checked{% endif %}>
           <span class="slider"></span>

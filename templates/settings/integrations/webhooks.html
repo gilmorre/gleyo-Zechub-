@@ -433,8 +433,8 @@
      data-community-slug="{{ community.slug }}">
 
   <div class="webhook-header">
-    <h3>Outgoing Webhooks</h3>
-    <p>Send real-time events to external services.</p>
+    <h3>{{ _('Outgoing Webhooks') }}</h3>
+    <p>{{ _('Send real-time events to external services.') }}</p>
   </div>
 
   <!-- CREATE -->
@@ -442,18 +442,18 @@
     <div>
       <div class="webhook-field">
         <fieldset class="url-fieldset">
-          <legend>Webhook URL</legend>
+          <legend>{{ _('Webhook URL') }}</legend>
           <input
             type="url"
             id="createWebhookUrl"
             class="webhook-url"
-            placeholder="https://your-server.com/webhooks/community"
+            placeholder="{{ _('https://your-server.com/webhooks/community') }}"
           >
         </fieldset>
       </div>
 
       <button type="button" class="webhook-save webhook-create-btn" onclick="saveWebhook(this.closest('#webhookCreateUI'), this)">
-        Create Webhook
+        {{ _('Create Webhook') }}
       </button>
     </div>
   </div>
@@ -463,19 +463,19 @@
 
     <div class="webhook-field">
       <fieldset class="url-fieldset">
-        <legend>Webhook URL</legend>
+        <legend>{{ _('Webhook URL') }}</legend>
         <input
           type="url"
           id="manageWebhookUrl"
           class="webhook-url"
-          placeholder="https://your-server.com/webhooks/community"
+          placeholder="{{ _('https://your-server.com/webhooks/community') }}"
           value="{{ webhook.endpoint_url if webhook else '' }}"
         >
       </fieldset>
     </div>
 
     <div class="webhook-field">
-      <label>Signing Secret</label>
+      <label>{{ _('Signing Secret') }}</label>
       <div class="secret-wrap">
         <div class="event-card webhook-url-span">
           <input
@@ -486,13 +486,13 @@
           >
         </div>
 
-        <button type="button" class="secret-btn" title="Copy" onclick="copySecret(event)">
+        <button type="button" class="secret-btn" title="{{ _('Copy') }}" onclick="copySecret(event)">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M17.5 14H19C20.1046 14 21 13.1046 21 12V5C21 3.89543 20.1046 3 19 3H12C10.8954 3 10 3.89543 10 5V6.5M5 10H12C13.1046 10 14 10.8954 14 12V19C14 20.1046 13.1046 21 12 21H5C3.89543 21 3 20.1046 3 19V12C3 10.8954 3.89543 10 5 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
 
-        <button type="button" class="secret-btn" title="Regenerate" onclick="showWebhookConfirmation(event, {{ webhook.id if webhook else 'null' }})">
+        <button type="button" class="secret-btn" title="{{ _('Regenerate') }}" onclick="showWebhookConfirmation(event, {{ webhook.id if webhook else 'null' }})">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M20.5 15C18.9558 18.0448 15.7622 21 12 21C7.14776 21 3.58529 17.5101 3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             <path d="M3.5 9C4.89106 5.64934 8.0647 3 12 3C16.7819 3 20.4232 6.48993 21 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -501,16 +501,16 @@
           </svg>
         </button>
       </div>
-      <small class="secret-help">Used to verify webhook signatures.</small>
+      <small class="secret-help">{{ _('Used to verify webhook signatures.') }}</small>
     </div>
 
     <div class="webhook-events" style="margin: 0;">
-      <label class="event-label">Events</label>
+      <label class="event-label">{{ _('Events') }}</label>
 
       <div class="event-card">
 
         <label class="event-item">
-          <span class="event-name">user.joined</span>
+          <span class="event-name">{{ _('user.joined') }}</span>
           <span class="toggle-switch">
             <input type="checkbox" value="on_user_joined" {% if webhook and webhook.on_user_joined %}checked{% endif %}>
             <span class="toggle-slider"></span>
@@ -518,7 +518,7 @@
         </label>
 
         <label class="event-item">
-          <span class="event-name">quest.completed</span>
+          <span class="event-name">{{ _('quest.completed') }}</span>
           <span class="toggle-switch">
             <input type="checkbox" value="on_quest_completed" {% if webhook and webhook.on_quest_completed %}checked{% endif %}>
             <span class="toggle-slider"></span>
@@ -526,7 +526,7 @@
         </label>
 
         <label class="event-item">
-          <span class="event-name">role.upgraded</span>
+          <span class="event-name">{{ _('role.upgraded') }}</span>
           <span class="toggle-switch">
             <input type="checkbox" value="on_role_upgraded" {% if webhook and webhook.on_role_upgraded %}checked{% endif %}>
             <span class="toggle-slider"></span>
@@ -534,7 +534,7 @@
         </label>
 
         <label class="event-item">
-          <span class="event-name">subscription.expired</span>
+          <span class="event-name">{{ _('subscription.expired') }}</span>
           <span class="toggle-switch">
             <input type="checkbox" value="on_subscription_expired" {% if webhook and webhook.on_subscription_expired %}checked{% endif %}>
             <span class="toggle-slider"></span>
@@ -545,17 +545,15 @@
     </div>
 
     <button type="button" class="webhook-save" style="font-size: 13px;" onclick="saveWebhook(this.closest('#webhookManageUI'), this)">
-      Save Webhook
+      {{ _('Save Webhook') }}
     </button>
   </div>
 
   <div class="webhook-dev-note">
-    Webhooks are delivered via <code>POST</code> requests with JSON payloads.
-    Each request includes <code>X-Webhook-Signature</code> and
-    <code>X-Webhook-Timestamp</code> headers.
+    {{ _('Webhooks are delivered via') }} <code>POST</code> {{ _('requests with JSON payloads. Each request includes') }} <code>X-Webhook-Signature</code> {{ _('and') }}
+    <code>X-Webhook-Timestamp</code> {{ _('headers.') }}
     <br>
-    If you're a developer, check our <a href="/docs/webhooks" target="_blank">documentation</a> for payload schemas and
-    verification examples.
+    {{ _('If you\'re a developer, check our') }} <a href="/docs/webhooks" target="_blank">{{ _('documentation') }}</a> {{ _('for payload schemas and verification examples.') }}
   </div>
 
 </div>

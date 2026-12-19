@@ -1,6 +1,17 @@
 
-<title>Partnership</title>
-
+<title>{{ _('Partnership') }}</title>
+<script type="application/json" id="partnership-i18n">
+{{ {
+  "An unexpected error occurred": _("An unexpected error occurred"),
+  "About:": _("About:"),
+  "Your Community": _("Your Community"),
+  "Partners": _("Partners"),
+  "Request sent": _("Request sent"),
+  "Send request": _("Send request"),
+  "Partnership request sent to {name}": _("Partnership request sent to {name}"),
+  "Error:": _("Error:")
+} | tojson }}
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='partnership.css') }}">
  
 
@@ -12,7 +23,7 @@
   <div class="all-partner-contain" >
     <div class="main-partnership-conatiner">
       <div class="mainer-iss">
-      <h2 class="main-partnership {% if not is_premium %}blurred-pp{% endif %}">Partnership</h2>
+      <h2 class="main-partnership {% if not is_premium %}blurred-pp{% endif %}">{{ _('Partnership') }}</h2>
 
 
       </div>
@@ -37,7 +48,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
 
-            <input class="placeholder-saml" type="search" placeholder="Search community..." style="color: var(--text-main);">
+            <input class="placeholder-saml" type="search" placeholder="{{ _('Search community...') }}" style="color: var(--text-main);">
           </div>
           <a href="/community/{{community.slug}}/settings/general" style="display: flex; font-size: 15px; cursor: pointer !important; align-items: center;" class="redirect-link">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" width="15" height="15" style="position: relative;" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
@@ -45,7 +56,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
             </svg>
 
-            <button style="background-color: transparent; border: none;cursor: pointer; font-size: 14px; white-space: nowrap;  color: var(--text-main);" class="highlight">Edit info</button>
+            <button style="background-color: transparent; border: none;cursor: pointer; font-size: 14px; white-space: nowrap;  color: var(--text-main);" class="highlight">{{ _('Edit info') }}</button>
           </a>
 
     
@@ -147,7 +158,7 @@
   
 
   <div id="no-results-message" style="display:none; text-align:center; font-weight:bold; color: var(--text-main); padding: 40px 0">
-            No result found
+            {{ _('No result found') }}
           </div>
     </div>
 
@@ -174,9 +185,9 @@
   <div class="premium-all-mode">
     <div class="premium-modal">
       <h2>
-        Unlock <span class="highlight">5.4× Growth</span> with Premium
+        {{ _('Unlock') }} <span class="highlight">{{ _('5.4× Growth') }}</span> {{ _('with Premium') }}
       </h2>
-      <p class="subtitle">Discover new collaborations, partner offers, and grow your network with our partners.</p>
+      <p class="subtitle">{{ _('Discover new collaborations, partner offers, and grow your network with our partners.') }}</p>
       <div class="features-grid">
         <div class="feature">
           <svg
@@ -215,10 +226,10 @@
               inkscape:window-maximized="1"
               inkscape:current-layer="svg75" />
             <metadata
-              id="metadata1906">image/svg+xml<rdf:RDF>
+              id="metadata1906">{{ _('image/svg+xml') }}<rdf:RDF>
             <cc:Work
               rdf:about="">
-              <dc:format>image/svg+xml</dc:format>
+              <dc:format>{{ _('image/svg+xml') }}</dc:format>
               <dc:type
                 rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
               <dc:title></dc:title>
@@ -240,7 +251,7 @@
               transform="matrix(-0.26597355,-0.26597355,0.63371805,-0.63371805,38.735973,548.75353)"
               id="svg_29">
               <metadata
-                id="svg_28">image/svg+xml</metadata>
+                id="svg_28">{{ _('image/svg+xml') }}</metadata>
               <path
                 style="fill:#e73900;fill-rule:evenodd;stroke-width:1.00000039pt"
                 inkscape:connector-curvature="0"
@@ -570,8 +581,8 @@
           </svg>
           
           <div class="info">
-            <h3>Reach Higher</h3>
-            <p>Push your limits, unlock new quests, and achieve next-level growth.</p>
+            <h3>{{ _('Reach Higher') }}</h3>
+            <p>{{ _('Push your limits, unlock new quests, and achieve next-level growth.') }}</p>
           </div>
         </div>
 
@@ -595,8 +606,8 @@
           </svg>
 
           <div class="info">
-            <h3>Get Noticed</h3>
-            <p>Boost your visibility and attract more top visitors to your page.</p>
+            <h3>{{ _('Get Noticed') }}</h3>
+            <p>{{ _('Boost your visibility and attract more top visitors to your page.') }}</p>
           </div>
         </div>
 
@@ -641,8 +652,8 @@
 
 
           <div class="info">
-            <h3>Actionable Insights</h3>
-            <p>Deep-dive analytics to track, measure, and grow smarter.</p>
+            <h3>{{ _('Actionable Insights') }}</h3>
+            <p>{{ _('Deep-dive analytics to track, measure, and grow smarter.') }}</p>
           </div>
         </div>
 
@@ -700,18 +711,18 @@
         </svg>
 
           <div class="info">
-            <h3>Exclusive Network</h3>
-            <p>Partner with premium Communities for bigger wins and shared success.</p>
+            <h3>{{ _('Exclusive Network') }}</h3>
+            <p>{{ _('Partner with premium Communities for bigger wins and shared success.') }}</p>
           </div>
         </div>
 
 
         <div class="feature">
-        <img src="{{ url_for('static', filename='AICHAT.png') }}" loading="lazy" decoding="async" alt="Community Chat" loading="lazy" decoding="async">
+        <img src="{{ url_for('static', filename='AICHAT.png') }}" loading="lazy" decoding="async" alt="{{ _('Community Chat') }}" loading="lazy" decoding="async">
 
           <div class="info">
-            <h3>AI ChatBot</h3>
-            <p>Reduce lesser work for the Team by allowing AI to Create, Review quest and give insights on your community analytics</p>
+            <h3>{{ _('AI ChatBot') }}</h3>
+            <p>{{ _('Reduce lesser work for the Team by allowing AI to Create, Review quest and give insights on your community analytics') }}</p>
           </div>
         </div>
 
@@ -722,10 +733,9 @@
           </svg>
 
           <div class="info">
-            <h3>Community Chat</h3>
+            <h3>{{ _('Community Chat') }}</h3>
             <p>
-              Bring your community to life with a real-time chat space where membersfriction 
-              share ideas, react instantly, and build real connections.
+              {{ _('Bring your community to life with a real-time chat space where membersfriction share ideas, react instantly, and build real connections.') }}
             </p>
           </div>
         </div>
@@ -733,9 +743,9 @@
       </div>
 
       <div class="btn" style="display: flex; align-items: center; width: 100%; justify-content: center;">
-        <a href="/community/{{ community.slug }}/settings/billing" style="width: fit-content;">
+        <a href="/community/{{ community.slug }}/settings/billing" style="width: fit-content;" onclick="event.preventDefault(); saveCommunityBackRoute(event, this); navigateTo(this.href);">
         <button class="cta">
-                View Plan
+                {{ _('View Plan') }}
         </button>
         </a>
       </div>
@@ -748,12 +758,12 @@
   <div id="unlock-toast" class="unlock-toast">
     <div class="unlock-toast-inner">
       <div class="toast-text">
-        🎉 Congratulations, You’ve unlocked <strong>Chat</strong>!<br>
-        You can now connect with communities directly.
+        {{ _('🎉 Congratulations, You’ve unlocked') }} <strong>{{ _('Chat') }}</strong>!<br>
+        {{ _('You can now connect with communities directly.') }}
       </div>
 
       <button id="openChatNow" class="toast-btn">
-        Open Chat
+        {{ _('Open Chat') }}
       </button>
 
     </div>
@@ -764,7 +774,7 @@
 <div class="community-card-container" style="display: none;">
   <div class="community-card">
     <div class="community-info">
-      <img class="community-logo" src="my_logo.png" alt="Community logo">
+      <img class="community-logo" src="my_logo.png" alt="{{ _('Community logo') }}">
       <div class="community-name"></div>
     </div>
 
@@ -794,9 +804,7 @@
     </div>
   </div>
     <div class="description" id="desc">
-      <strong>Note:</strong> Stay connected and grow your community with Gleyo Hub.
-      Track your followers across platforms and unlock insights that help boost your engagement.
-      Use the navigation arrows to move between items, then tap "Send Request" to submit.
+      <strong>{{ _('Note:') }}</strong> {{ _('Stay connected and grow your community with Gleyo Hub. Track your followers across platforms and unlock insights that help boost your engagement. Use the navigation arrows to move between items, then tap "Send Request" to submit.') }}
     </div>
 
     <div class="arrow-row">

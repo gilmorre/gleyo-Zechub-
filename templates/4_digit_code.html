@@ -1,4 +1,4 @@
-<title>OTP Verification</title>
+<title>{{ _('OTP Verification') }}</title>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
 <style>
@@ -390,8 +390,8 @@
       </svg>
     </div>
 
-    <h1 class="pickmy">OTP Verification</h1>
-    <p class="otp-sub">Please enter the 6-digit code sent to <u class="fire-pee">{{ email }}</u>.</p>
+    <h1 class="pickmy">{{ _('OTP Verification') }}</h1>
+    <p class="otp-sub">{{ _('Please enter the 6-digit code sent to') }} <u class="fire-pee">{{ email }}</u>.</p>
 
     <form onsubmit="return false;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -409,17 +409,17 @@
     </form>
 
     <div class="resend-line">
-      <span>Didn't receive a code?</span>
-      <div id="resendBtn" class="resend_link" role="button" tabindex="0">Resend</div>
+      <span>{{ _('Didn\'t receive a code?') }}</span>
+      <div id="resendBtn" class="resend_link" role="button" tabindex="0">{{ _('Resend') }}</div>
     </div>
 
   </div>
 
   <div class="otp-footer">
     <label class="terms-label">
-      By continuing, you acknowledge you've read and agreed to our
-      <a href="{{ url_for('terms') }}" target="_blank" class="link-terms">Terms of Service</a> &
-      <a href="{{ url_for('privacy') }}" target="_blank" class="link-terms">Privacy Policy</a>
+      {{ _('By continuing, you acknowledge you\'ve read and agreed to our') }}
+      <a href="{{ url_for('terms') }}" target="_blank" class="link-terms">{{ _('Terms of Service') }}</a> &
+      <a href="{{ url_for('privacy') }}" target="_blank" class="link-terms">{{ _('Privacy Policy') }}</a>
     </label>
   </div>
 

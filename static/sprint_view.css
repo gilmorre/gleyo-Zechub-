@@ -624,19 +624,35 @@ body.no-scroll {
 }
 
 .edit-icon-btn {
+  position: relative;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  background: var(--bg-surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s ease, transform 0.2s ease;
+  border: none; 
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edit-icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px; 
+  background: linear-gradient(135deg, #7c69ab, #92a8d100, rgba(255,255,255,0.15));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .edit-icon-btn:hover {
-  background: var(--bg-hover);
-  transform: scale(1.05);
+  transform: translateY(-1px);
 }
 
 .edit-icon-img {

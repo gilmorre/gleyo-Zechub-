@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Admin Panel</title>
+  <title>{{ _('Admin Panel') }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     body {
@@ -82,22 +82,22 @@
 </head>
 <body>
   <header>
-    <h1>Admin Dashboard</h1>
+    <h1>{{ _('Admin Dashboard') }}</h1>
     <form class="search-bar" method="GET" action="/admin/search">
-      <input type="text" name="q" placeholder="Search users by email or username...">
+      <input type="text" name="q" placeholder="{{ _('Search users by email or username...') }}">
     </form>
   </header>
 
   <div class="container">
-    <h2>Users</h2>
+    <h2>{{ _('Users') }}</h2>
     <table>
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Email</th>
-          <th>Username</th>
-          <th>Role</th>
-          <th>Actions</th>
+          <th>{{ _('ID') }}</th>
+          <th>{{ _('Email') }}</th>
+          <th>{{ _('Username') }}</th>
+          <th>{{ _('Role') }}</th>
+          <th>{{ _('Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -109,10 +109,10 @@
           <td>{{ user.role or 'participant' }}</td>
           <td class="actions">
             <form method="POST" action="/admin/ban/{{ user.id }}" style="display:inline;">
-              <button class="ban">Ban</button>
+              <button class="ban">{{ _('Ban') }}</button>
             </form>
             <form method="POST" action="/admin/delete/{{ user.id }}" style="display:inline;">
-              <button class="delete">Delete</button>
+              <button class="delete">{{ _('Delete') }}</button>
             </form>
           </td>
         </tr>
@@ -122,11 +122,11 @@
 
     <div class="pagination">
       {% if users.has_prev %}
-        <a href="?page={{ users.prev_num }}">&laquo; Previous</a>
+        <a href="?page={{ users.prev_num }}">{{ _('&laquo; Previous') }}</a>
       {% endif %}
       Page {{ users.page }} of {{ users.pages }}
       {% if users.has_next %}
-        <a href="?page={{ users.next_num }}">Next &raquo;</a>
+        <a href="?page={{ users.next_num }}">{{ _('Next &raquo;') }}</a>
       {% endif %}
     </div>
   </div>

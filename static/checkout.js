@@ -33,7 +33,7 @@ function startTimer(seconds) {
       timerDiv.innerHTML = '❌ Session expired';
       document.getElementById('status').innerHTML = `
         <span style="color: red; font-weight: bold;">
-          ❌ Session expired
+          ${__th("❌ Session expired")}
         </span>
       `;
     } else {
@@ -71,7 +71,7 @@ function setupCopyBtn(addressText) {
         const successful = document.execCommand("copy");
         if (successful) showCopiedState();
       } catch (err) {
-        alert("Copy failed. Please copy manually.");
+        alert(__t("Copy failed. Please copy manually."));
       }
 
       document.body.removeChild(tempInput);
@@ -80,11 +80,11 @@ function setupCopyBtn(addressText) {
     function showCopiedState() {
       copyIcon.style.display = "none";
       checkIcon.style.display = "inline";
-      copyText.textContent = "Copied";
+      copyText.textContent = __t("Copied");
       setTimeout(() => {
         copyIcon.style.display = "inline";
         checkIcon.style.display = "none";
-        copyText.textContent = "Copy";
+        copyText.textContent = __t("Copy");
       }, 1500);
     }
   };
@@ -97,7 +97,7 @@ generateBtn.addEventListener('click', async () => {
   const refCode = document.getElementById("payment-data").dataset.ref;
 
   if (!amount) {
-    alert("Amount is missing.");
+    alert(__t("Amount is missing."));
     return;
   }
 
@@ -127,14 +127,14 @@ generateBtn.addEventListener('click', async () => {
   }, 150);
 
   // Show instructions
-  output.innerHTML = `Send exactly <strong>${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} ${TOKEN}</strong> on <strong>${NETWORK}</strong>`;
+  output.innerHTML = `Send exactly <strong>${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} ${TOKEN}</strong> ${__th("on")} <strong>${NETWORK}</strong>`;
   walletAddress.textContent = fixedAddress;
 
   // Waiting for payment
   statusDiv.innerHTML = `
     <span class="payment-waiting">
       <span class="spinner"></span>
-      Waiting for payment...
+      ${__th("Waiting for payment...")}
     </span>
   `;
 
@@ -172,7 +172,7 @@ generateBtn.addEventListener('click', async () => {
 
       statusDiv.innerHTML = `
         <span class="pop-status">
-          <span class="check-circle">✔️</span> Payment received!
+          <span class="check-circle">✔️</span> ${__th("Payment received!")}
         </span>
       `;
       document.getElementById('payment-sound').play();
@@ -190,7 +190,7 @@ generateBtn.addEventListener('click', async () => {
       clearInterval(poll);
       statusDiv.innerHTML = `
         <span style="color: red; font-weight: bold;">
-          ❌ Session expired
+          ${__th("❌ Session expired")}
         </span>
       `;
 

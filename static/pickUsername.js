@@ -88,7 +88,7 @@ function pickUsername() {
     clearError();
     isSaving = true;
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+    btn.textContent = __t("Saving...");
 
     try {
       const res = await fetch('/api/pick-username', {
@@ -123,13 +123,13 @@ function pickUsername() {
       }
     } catch (err) {
       console.error('pick-username failed:', err);
-      showError('Something went wrong. Please try again.');
+      showError(__t("Something went wrong. Please try again."));
     } finally {
       isSaving = false;
 
       if (document.body.contains(btn)) {
         btn.disabled = false;
-        btn.textContent = 'Continue';
+        btn.textContent = __t("Continue");
       }
     }
   }

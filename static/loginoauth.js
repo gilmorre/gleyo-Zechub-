@@ -3,7 +3,7 @@ const emailView = document.getElementById("email-view");
 const continueEmailBtn = document.getElementById("continueEmailBtn");
 const backFromEmail = document.getElementById("backFromEmail");
 const logoLink = document.getElementById("logo-link");
-
+window.__t = window.__t || function (s) { return s; };
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HEROES = {
   default: {
@@ -147,13 +147,13 @@ function updateTopButton(path) {
   stopNudge();
 
   if (path === "/login") {
-    btn.textContent = "Create Account";
-    document.title = "Log In";
+    btn.textContent = __t("Create Account");
+    document.title = __t("Log In");
     btn.dataset.path = "/create-account";
     btn.href = "/create-account";
   } else if (path === "/create-account") {
-    btn.textContent = "Log In";
-    document.title = "Create Account";
+    btn.textContent = __t("Log In");
+    document.title = __t("Create Account");
     btn.dataset.path = "/login";
     btn.href = "/login";
   }
@@ -296,10 +296,10 @@ function CalledIniter() {
     legend.classList.add("error-legend");
 
     if (data.error === "no_account") {
-      errorMsg.textContent = "No account found with this email. Tap Create Account above to sign up with it.";
+      errorMsg.textContent = __t("No account found with this email. Tap Create Account above to sign up with it.");
       nudgeTopButton();
     } else {
-      errorMsg.textContent = data.message || "Something went wrong.";
+      errorMsg.textContent = data.message || __t("Something went wrong.");
     }
   }
 
@@ -336,7 +336,7 @@ function CalledIniter() {
     if (!EMAIL_REGEX.test(email)) {
       fieldset.classList.add("error");
       legend.classList.add("error-legend");
-      errorMsg.textContent = "Please enter a valid email address";
+      errorMsg.textContent = __t("Please enter a valid email address");
       return;
     }
 
@@ -382,7 +382,7 @@ function CalledIniter() {
       loginBtn.disabled = false;
       loginBtn.innerHTML = originalText;
 
-      errorMsg.textContent = "Something went wrong. Check your connection.";
+      errorMsg.textContent = __t("Something went wrong. Check your connection.");
     }
   });
 
@@ -441,24 +441,24 @@ async function runPageScript() {
   }
 
   if (document.querySelector(".code-input")) {
-    document.title = "OTP Verification";
+    document.title = __t("OTP Verification");
     await loadScript("/static/4_digit.js");
     CalledIniter4_digit();
   }
 
   if (document.querySelector("#username-error")) {
-    document.title = "Create Username";
+    document.title = __t("Create Username");
     await loadScript("/static/pickUsername.js?v1");
     pickUsername();
   }
 
   if (document.querySelector("#card")) {
-    document.title = "Set Passcode";
+    document.title = __t("Set Passcode");
     await loadScript("/static/createpasscode.js");
   }
 
   if (document.querySelector("#skillsRoot")) {
-    document.title = "Your skills";
+    document.title = __t("Your skills");
     await loadScript("/static/skills.js?v=1");
     initSkills();
   }

@@ -1,10 +1,43 @@
 (function () {
+  let I18N_CACHE = null;
 
-  // The date inputs hold LOCAL time ("2026-10-17T19:00", no offset).
-  // Convert to real UTC before sending, so the server never has to guess the timezone.
+  function i18nDict() {
+    if (I18N_CACHE) return I18N_CACHE;
+    const el = document.getElementById("sprint-panel-i18n");
+    if (!el) return {};
+    try { I18N_CACHE = JSON.parse(el.textContent); } catch (e) { I18N_CACHE = {}; }
+    return I18N_CACHE;
+  }
+
+  function __t(str) {
+    const d = i18nDict();
+    return Object.prototype.hasOwnProperty.call(d, str) && d[str] ? d[str] : str;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function __th(str) { return escapeHtml(__t(str)); }
+
+  function initSprintColorFromDOM() {
+    const wrapper = document.querySelector(".main-wrapper");
+    const raw = (wrapper?.dataset.color || "").trim();
+
+    if (!raw || ["none", "null", "undefined"].includes(raw.toLowerCase())) return;
+
+    document.documentElement.style.setProperty("--sprint-color", raw);
+    window.selectedColor = raw;   
+    document
+      .querySelectorAll(".preview-header, .preview-container")
+      .forEach(el => { el.style.backgroundColor = raw; });
+  }
+
   function localToUtcISO(localStr) {
-    const d = new Date(localStr);            // no offset in the string = parsed as local time
-    return isNaN(d) ? localStr : d.toISOString();   // "2026-10-17T18:00:00.000Z"
+    const d = new Date(localStr);           
+    return isNaN(d) ? localStr : d.toISOString();    
   }
   
   function getSprintUUIDFromURL() {
@@ -20,13 +53,10 @@
 
       const sprintUuid = getSprintUUIDFromURL();
       if (!sprintUuid) {
-        showError("Invalid sprint ID.");
+        showError(__t("Invalid sprint ID."));
         return;
       }
 
-      // NOTE: distribution and reward tiers are deliberately NOT sent.
-      // They are locked once the sprint is created (funds are already reserved),
-      // so the edit page can't change them.
       const payload = {
         title: document.getElementById("title").value.trim(),
         description: document.getElementById("description").value.trim(),
@@ -36,14 +66,11 @@
         end_date: localToUtcISO(document.getElementById("end_date_iso").value)
       };
 
-      // the Rewards textarea only exists for self distribution; with platform
-      // distribution the ranks are the rewards, so the field isn't sent at all
       const rewardsEl = document.getElementById("rewards");
       if (rewardsEl) payload.rewards = rewardsEl.value.trim();
 
-      // simple guard
       if (!payload.title || !payload.start_date || !payload.end_date) {
-        showError("Please fill all required fields.");
+        showError(__t("Please fill all required fields."));
         return;
       }
 
@@ -63,20 +90,19 @@
         saveBtn.disabled = false;
 
         if (!res.ok) {
-          showError(data.message || "Failed to update sprint.");
+          showError(data.message || __t("Failed to update sprint."));
           return;
         }
 
-        showSuccess("Sprint updated successfully.");
+        showSuccess(__t("Sprint updated successfully."));
 
-        // 🔥 redirect using SAME UUID from browser
         setTimeout(() => {
           loadMainSettingsSection(`/${communitySlug}/leaderboard/${sprintUuid}`);
         }, 400);
 
       } catch (err) {
         saveBtn.disabled = false;
-        showError("Network error. Please try again.");
+        showError(__t("Network error. Please try again."));
       }
     });
   }
@@ -118,7 +144,7 @@
         <img class="orion-eyedropper-icon" id="orion-eyedropper-icon" title="Pick screen color" src="https://cdn-icons-png.flaticon.com/512/151/151933.png" />
       </div>
 
-      <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">Okay</button>
+      <button type="button" class="orion-confirm-btn" id="orion-confirm-btn">${__th("Okay")}</button>
     `;
     return panel;
   }
@@ -184,21 +210,17 @@
     function setSprintColor(color) {
       document.documentElement.style.setProperty('--sprint-color', color);
       hiddenInput.value = color;
-      window.selectedColor = color;   // read by the save handler (was missing, so color never saved)
+      window.selectedColor = color;    
     }
 
 
     if (isPremium) {
-      // ⭐ Premium users: full access
-
-      // 🎨 Swatches
       swatches.forEach((swatch) => {
         const color = swatch.getAttribute('data-color');
 
         swatch.addEventListener('click', () => {
           setSprintColor(color);
 
-          // ✅ close ONLY because a color was chosen
           picker.classList.remove('is-open');
         });
       });
@@ -226,20 +248,16 @@
       colorInputField.addEventListener('input', () => {
         let val = colorInputField.value;
 
-        // 🛑 Always force leading #
         if (!val.startsWith('#')) {
           val = '#' + val.replace(/#/g, '');
         }
 
-        // ⛔ Remove invalid characters
         val = '#' + val.slice(1).replace(/[^0-9a-fA-F]/g, '');
 
-        // ⛔ Limit length (# + 6 chars)
         val = val.slice(0, 7);
 
         colorInputField.value = val;
 
-        // ✅ Only accept valid hex
         if (/^#[0-9a-fA-F]{3,6}$/.test(val)) {
           draftColor = val;
 
@@ -253,12 +271,10 @@
       colorInputField.addEventListener('keydown', (e) => {
         const cursorPos = colorInputField.selectionStart;
 
-        // 🚫 Prevent backspace deleting #
         if (e.key === 'Backspace' && cursorPos <= 1) {
           e.preventDefault();
         }
 
-        // 🚫 Prevent cursor going before #
         if (e.key === 'ArrowLeft' && cursorPos <= 1) {
           e.preventDefault();
         }
@@ -267,7 +283,6 @@
 
       }
 
-      // Eyedropper
       if (eyedropperIcon) {
         eyedropperIcon.addEventListener('click', async () => {
           if ('EyeDropper' in window) {
@@ -288,7 +303,7 @@
               console.warn('Eyedropper canceled:', err);
             }
           } else {
-            alert('Eyedropper API not supported in this browser.');
+            alert(__t("Eyedropper API not supported in this browser."));
           }
         });
       }
@@ -297,7 +312,6 @@
 
       swatches.forEach(swatch => {
         swatch.classList.add('lock-base', 'lock-swatch');
-        // 🔒 Disable click completely
         swatch.addEventListener('click', (e) => {
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -341,8 +355,7 @@
     const toggle = document.getElementById('orion-toggle-picker');
     if (!toggle) return;
 
-    let picker = null;   // was undeclared before, which threw a ReferenceError on click
-
+    let picker = null;   
     toggle.addEventListener('click', (e) => {
       e.stopPropagation();
 
@@ -466,14 +479,14 @@
         if (now < startDate) {
           // 🟢 NOT STARTED
           target = startDate;
-          countdownLabel.textContent = "Starting in:";
+          countdownLabel.textContent = __t("Starting in:");
 
           showCountdown();
 
         } else if (now < endDate) {
           // 🔵 LIVE
           target = endDate;
-          countdownLabel.textContent = "Ends in:";
+          countdownLabel.textContent = __t("Ends in:");
 
           showCountdown();
 
@@ -540,7 +553,7 @@
 
       if (hourInput) hourInput.value = h12;
       if (minuteEl)  minuteEl.textContent = String(d.getMinutes()).padStart(2, "0");
-      if (amPmEl)    amPmEl.textContent = h24 >= 12 ? "PM" : "AM";
+      if (amPmEl)    amPmEl.textContent = h24 >= 12 ? __t("PM") : __t("AM");
 
       // 🔥 redraw calendar grid + header
       window.dispatchEvent(new CustomEvent("calendar:refresh"));
@@ -688,6 +701,8 @@
   }
 
   function updateInfoBottomHeight() {
+    if (!window.location.pathname.includes("/sprint/edit/")) return;
+
     const infoTop = document.querySelector('.info-top');
     const switchSprints = document.querySelector('.switch-between-sprints');
     const infoBottom = document.querySelector('.info-bottom');
@@ -746,10 +761,10 @@
     const previewTitle = document.getElementById("previewTitle");
 
     if (titleInput && previewTitle) {
-      previewTitle.textContent = titleInput.value.trim() || "Title";
+      previewTitle.textContent = titleInput.value.trim() || __t("Title");
 
       titleInput.addEventListener("input", () => {
-        previewTitle.textContent = titleInput.value.trim() || "Title";
+        previewTitle.textContent = titleInput.value.trim() || __t("Title");
       });
     }
 
@@ -804,7 +819,7 @@
 
       if (data.success) {
         // Optionally show success and reload
-        alertBox.innerText = 'Sprint deleted successfully.';
+        alertBox.innerText = __t("Sprint deleted successfully.");
         alertBox.className = 'delete-alert success';
         alertBox.style.display = 'block';
 
@@ -825,8 +840,8 @@
     .querySelectorAll('.info-top, .switch-between-sprints')
     .forEach(el => el && ro.observe(el));
 
-
-  initOrionColorPicker();
+  initSprintColorFromDOM();
+  initOrionColorPicker(); 
   initSprintDatePickers();
 
 
@@ -865,7 +880,7 @@
         if (data.success) {
 
           // ✅ Show toast immediately (SPA style)
-          showSuccess("Sprint deleted successfully");
+          showSuccess(__t("Sprint deleted successfully"));
 
           const path = `/${communitySlug}/leaderboard`;
 
@@ -876,12 +891,12 @@
           }, 300);
 
         } else {
-          showError(data.message || "Failed to delete sprint.");
+          showError(data.message || __t("Failed to delete sprint."));
         }
       })
       .catch(err => {
         console.error(err);
-        showError("An error occurred while deleting.");
+        showError(__t("An error occurred while deleting."));
       });
     });
   }

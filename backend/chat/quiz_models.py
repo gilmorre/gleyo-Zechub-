@@ -67,7 +67,7 @@ class QuizQuestion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     quiz_id = db.Column(db.Integer, db.ForeignKey("quizzes.id", ondelete="CASCADE"),
                         nullable=False, index=True)
-
+    message_uuid = db.Column(db.String(36), nullable=True)
     position = db.Column(db.Integer, nullable=False)
     text = db.Column(db.Text, nullable=False)
     options = db.Column(db.JSON, nullable=False)

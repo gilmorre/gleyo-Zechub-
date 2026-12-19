@@ -274,17 +274,17 @@
 
 <div class="channel-permission-card">
   <div class="permission-header">
-    <h3>Manage User Interaction</h3>
+    <h3>{{ _('Manage User Interaction') }}</h3>
   </div>
 
-    <p class="permission-headerp">Control what users can do, this action will take effect across all channels.</p>
+    <p class="permission-headerp">{{ _('Control what users can do, this action will take effect across all channels.') }}</p>
   
     <div class="permission-list">
 
     <div class="permission-row">
         <div class="permission-info">
-        <strong>Send Messages</strong>
-        <span>Allow users to send text messages</span>
+        <strong>{{ _('Send Messages') }}</strong>
+        <span>{{ _('Allow users to send text messages') }}</span>
         </div>
         <label class="toggle-switch-mod">
         <input
@@ -298,8 +298,8 @@
 
     <div class="permission-row">
         <div class="permission-info">
-        <strong>Send Links</strong>
-        <span>Allow messages containing URLs</span>
+        <strong>{{ _('Send Links') }}</strong>
+        <span>{{ _('Allow messages containing URLs') }}</span>
         </div>
         <label class="toggle-switch-mod">
         <input
@@ -313,8 +313,8 @@
 
     <div class="permission-row">
         <div class="permission-info">
-        <strong>Upload Images</strong>
-        <span>Allow image uploads (PNG, JPG, GIF)</span>
+        <strong>{{ _('Upload Images') }}</strong>
+        <span>{{ _('Allow image uploads (PNG, JPG, GIF)') }}</span>
         </div>
         <label class="toggle-switch-mod">
         <input
@@ -328,8 +328,8 @@
 
     <div class="permission-row">
         <div class="permission-info">
-        <strong>Send Voice Messages</strong>
-        <span>Allow voice recordings</span>
+        <strong>{{ _('Send Voice Messages') }}</strong>
+        <span>{{ _('Allow voice recordings') }}</span>
         </div>
         <label class="toggle-switch-mod">
         <input
@@ -345,20 +345,19 @@
 
   <div class="permission-override">
     <div class="override-header">
-      <strong>Role Overrides</strong>
-      <span>These roles are not affected by channel restrictions</span>
+      <strong>{{ _('Role Overrides') }}</strong>
+      <span>{{ _('These roles are not affected by channel restrictions') }}</span>
     </div>
 
 
     <div class="override-badges">
-      <span class="role-badge" data-role="admin">Admin</span>
-      <span class="role-badge" data-role="editor">Editor</span>
+      <span class="role-badge" data-role="admin">{{ _('Admin') }}</span>
+      <span class="role-badge" data-role="editor">{{ _('Editor') }}</span>
     </div>
 
 
     <p class="override-note">
-      Admins and Editors can always send messages, links, media, and voice recordings
-      regardless of the settings above.
+      {{ _('Admins and Editors can always send messages, links, media, and voice recordings regardless of the settings above.') }}
     </p>
   </div>
 </div>

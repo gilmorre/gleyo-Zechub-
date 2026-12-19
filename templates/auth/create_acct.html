@@ -2,18 +2,18 @@
 <div class="royal-card-conatiner-init">
 
     <div class="spacing0nerster">
-        <h1 class="interger">Welcome to Gleyo</h1>
+        <h1 class="interger">{{ _('Welcome to Gleyo') }}</h1>
     </div>
 
     <p style="margin-bottom: 30px;">
-        Build with communities you care about — rewards follow naturally.
+        {{ _('Build with communities you care about — rewards follow naturally.') }}
     </p>
     <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 26px;">
 
     </div>
     <fieldset class="email-fieldset" id="emailFieldset">
-        <legend id="legend">Enter address</legend>
-        <input type="email" id="aboutBox" name="box" placeholder="james@gmail.com">
+        <legend id="legend">{{ _('Enter address') }}</legend>
+        <input type="email" id="aboutBox" name="box" placeholder="{{ _('james@gmail.com') }}">
     </fieldset>
 
     <p class="inavid-email"></p>
@@ -21,15 +21,15 @@
     <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
 
     <button type="button" id="loginBtn" class="main-login-btn createacc">
-        Send Code
+        {{ _('Send Code') }}
     </button>
 
     <div class="lagelmm-s" style="margin-top: 22px;">
         <label class="terms-label">
-            By continuing, you acknowledge you've read and agreed to our
-            <a href="{{ url_for('terms')}}" target="_blank" class="link-terms">Terms of Service</a>
-            and
-            <a href="{{ url_for('privacy')}}" target="_blank" class="link-terms">Privacy Policy</a>.
+            {{ _('By continuing, you acknowledge you\'ve read and agreed to our') }}
+            <a href="{{ url_for('terms')}}" target="_blank" class="link-terms">{{ _('Terms of Service') }}</a>
+            {{ _('and') }}
+            <a href="{{ url_for('privacy')}}" target="_blank" class="link-terms">{{ _('Privacy Policy') }}</a>.
         </label>
     </div>
 

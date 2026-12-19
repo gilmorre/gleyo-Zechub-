@@ -35,7 +35,7 @@
 <meta name="color-scheme" content="light">
 <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 
-<link rel="stylesheet" href="{{ url_for('static', filename='your_communitys.css') }}?v=6">
+<link rel="stylesheet" href="{{ url_for('static', filename='your_communitys.css') }}?v=1">
 <style>
 
 :root {
@@ -199,15 +199,12 @@
   width: 100%;
   min-width: 100%;
   max-width: 100%;
-  height: 100px;            
+  height: 100px;
   transition: height 0.18s ease;
 
   padding: 0 !important;
 }
 
-/* ----------------------------
-  BACKGROUND IMAGE
------------------------------ */
 .profile.with-bg::before {
   content: "";
   position: absolute;
@@ -216,20 +213,21 @@
   z-index: 0;
 }
 
-/* ----------------------------
-  DARK OVERLAY (REPLACES filter)
------------------------------ */
 .profile.with-bg::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.335); /* 👈 control darkness */
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.70) 30%,
+    rgba(0, 0, 0, 0.30) 60%,
+    rgba(0, 0, 0, 0.00) 100%
+  );
   z-index: 1;
+  pointer-events: none;
 }
 
-/* ----------------------------
-  NO-BG FALLBACK
------------------------------ */
 .profile.no-bg::before {
   content: "";
   position: absolute;
@@ -238,9 +236,25 @@
   z-index: 0;
 }
 
-/* ----------------------------
-  CONTENT ABOVE EVERYTHING
------------------------------ */
+.profile > * {
+  position: relative;
+  z-index: 2;
+}
+
+.profile.with-bg .Name-class {
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.profile.with-bg .community-menu-btn {
+  color: #fff;
+}
+
+.profile.with-bg .community-menu-btn svg,
+.profile.with-bg .chat-for-svg {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+
 .profile > * {
   position: relative;
   z-index: 2;
@@ -311,11 +325,11 @@
       <div class="flatpickr-month">
         <div class="flatpickr-current-month" style="display: flex; align-items: center; justify-content: center;">
           <div>
-            <div class="flatpickr-monthDropdown-panel">January</div>
+            <div class="flatpickr-monthDropdown-panel">{{ _('January') }}</div>
 
           </div>
         <div class="numInputWrapper" style="position: absolute; right: 0;">
-          <input class="numInput cur-year" type="number" tabindex="-1" aria-label="Year">
+          <input class="numInput cur-year" type="number" tabindex="-1" aria-label="{{ _('Year') }}">
           <span class="arrowUp up-year"></span>
           <span class="arrowDown down-year"></span>
         </div>
@@ -331,67 +345,67 @@
       <div class="flatpickr-weekdays">
         <div class="flatpickr-weekdaycontainer">
         <span class="flatpickr-weekday">
-          Sun
+          {{ _('Sun') }}
         </span>
-        <span class="flatpickr-weekday">Mon</span>
-        <span class="flatpickr-weekday">Tue</span>
-        <span class="flatpickr-weekday">Wed</span>
-        <span class="flatpickr-weekday">Thu</span>
-        <span class="flatpickr-weekday">Fri</span>
-        <span class="flatpickr-weekday">Sat
+        <span class="flatpickr-weekday">{{ _('Mon') }}</span>
+        <span class="flatpickr-weekday">{{ _('Tue') }}</span>
+        <span class="flatpickr-weekday">{{ _('Wed') }}</span>
+        <span class="flatpickr-weekday">{{ _('Thu') }}</span>
+        <span class="flatpickr-weekday">{{ _('Fri') }}</span>
+        <span class="flatpickr-weekday">{{ _('Sat') }}
         </span>
         </div>
       </div>
       <div class="flatpickr-days" tabindex="-1">
         <div class="dayContainer">
-          <span class="flatpickr-day prevMonthDay" aria-label="November 30, 2025" tabindex="-1">30</span>
-          <span class="flatpickr-day" aria-label="December 1, 2025" tabindex="-1">1</span>
-          <span class="flatpickr-day" aria-label="December 2, 2025" tabindex="-1">2</span>
-          <span class="flatpickr-day" aria-label="December 3, 2025" tabindex="-1">3</span>
-          <span class="flatpickr-day" aria-label="December 4, 2025" tabindex="-1">4</span>
-          <span class="flatpickr-day" aria-label="December 5, 2025" tabindex="-1">5</span>
-          <span class="flatpickr-day" aria-label="December 6, 2025" tabindex="-1">6</span>
-          <span class="flatpickr-day" aria-label="December 7, 2025" tabindex="-1">7</span>
-          <span class="flatpickr-day" aria-label="December 8, 2025" tabindex="-1">8</span>
-          <span class="flatpickr-day" aria-label="December 9, 2025" tabindex="-1">9</span>
-          <span class="flatpickr-day" aria-label="December 10, 2025" tabindex="-1">10</span>
-          <span class="flatpickr-day" aria-label="December 11, 2025" tabindex="-1">11</span>
-          <span class="flatpickr-day" aria-label="December 12, 2025" tabindex="-1">12</span>
-          <span class="flatpickr-day" aria-label="December 13, 2025" tabindex="-1">13</span>
-          <span class="flatpickr-day" aria-label="December 14, 2025" tabindex="-1">14</span>
-          <span class="flatpickr-day" aria-label="December 15, 2025" tabindex="-1">15</span>
-          <span class="flatpickr-day" aria-label="December 16, 2025" tabindex="-1">16</span>
-          <span class="flatpickr-day" aria-label="December 17, 2025" tabindex="-1">17</span>
-          <span class="flatpickr-day" aria-label="December 18, 2025" tabindex="-1">18</span>
-          <span class="flatpickr-day" aria-label="December 19, 2025" tabindex="-1">19</span>
-          <span class="flatpickr-day" aria-label="December 20, 2025" tabindex="-1">20</span>
-          <span class="flatpickr-day" aria-label="December 21, 2025" tabindex="-1">21</span>
-          <span class="flatpickr-day" aria-label="December 22, 2025" tabindex="-1">22</span>
-          <span class="flatpickr-day" aria-label="December 23, 2025" tabindex="-1">23</span>
-          <span class="flatpickr-day" aria-label="December 24, 2025" tabindex="-1">24</span>
-          <span class="flatpickr-day" aria-label="December 25, 2025" tabindex="-1">25</span>
-          <span class="flatpickr-day" aria-label="December 26, 2025" tabindex="-1">26</span>
-          <span class="flatpickr-day" aria-label="December 27, 2025" tabindex="-1">27</span>
-          <span class="flatpickr-day" aria-label="December 28, 2025" tabindex="-1">28</span>
-          <span class="flatpickr-day" aria-label="December 29, 2025" tabindex="-1">29</span>
-          <span class="flatpickr-day" aria-label="December 30, 2025" tabindex="-1">30</span>
-          <span class="flatpickr-day" aria-label="December 31, 2025" tabindex="-1">31</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 1, 2026" tabindex="-1">1</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 2, 2026" tabindex="-1">2</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 3, 2026" tabindex="-1">3</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 4, 2026" tabindex="-1">4</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 5, 2026" tabindex="-1">5</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 6, 2026" tabindex="-1">6</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 7, 2026" tabindex="-1">7</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 8, 2026" tabindex="-1">8</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 9, 2026" tabindex="-1">9</span>
-          <span class="flatpickr-day nextMonthDay" aria-label="January 10, 2026" tabindex="-1">10</span>
+          <span class="flatpickr-day prevMonthDay" aria-label="{{ _('November 30, 2025') }}" tabindex="-1">30</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 1, 2025') }}" tabindex="-1">1</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 2, 2025') }}" tabindex="-1">2</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 3, 2025') }}" tabindex="-1">3</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 4, 2025') }}" tabindex="-1">4</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 5, 2025') }}" tabindex="-1">5</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 6, 2025') }}" tabindex="-1">6</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 7, 2025') }}" tabindex="-1">7</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 8, 2025') }}" tabindex="-1">8</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 9, 2025') }}" tabindex="-1">9</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 10, 2025') }}" tabindex="-1">10</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 11, 2025') }}" tabindex="-1">11</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 12, 2025') }}" tabindex="-1">12</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 13, 2025') }}" tabindex="-1">13</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 14, 2025') }}" tabindex="-1">14</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 15, 2025') }}" tabindex="-1">15</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 16, 2025') }}" tabindex="-1">16</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 17, 2025') }}" tabindex="-1">17</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 18, 2025') }}" tabindex="-1">18</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 19, 2025') }}" tabindex="-1">19</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 20, 2025') }}" tabindex="-1">20</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 21, 2025') }}" tabindex="-1">21</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 22, 2025') }}" tabindex="-1">22</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 23, 2025') }}" tabindex="-1">23</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 24, 2025') }}" tabindex="-1">24</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 25, 2025') }}" tabindex="-1">25</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 26, 2025') }}" tabindex="-1">26</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 27, 2025') }}" tabindex="-1">27</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 28, 2025') }}" tabindex="-1">28</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 29, 2025') }}" tabindex="-1">29</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 30, 2025') }}" tabindex="-1">30</span>
+          <span class="flatpickr-day" aria-label="{{ _('December 31, 2025') }}" tabindex="-1">31</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 1, 2026') }}" tabindex="-1">1</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 2, 2026') }}" tabindex="-1">2</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 3, 2026') }}" tabindex="-1">3</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 4, 2026') }}" tabindex="-1">4</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 5, 2026') }}" tabindex="-1">5</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 6, 2026') }}" tabindex="-1">6</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 7, 2026') }}" tabindex="-1">7</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 8, 2026') }}" tabindex="-1">8</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 9, 2026') }}" tabindex="-1">9</span>
+          <span class="flatpickr-day nextMonthDay" aria-label="{{ _('January 10, 2026') }}" tabindex="-1">10</span>
         </div>
       </div>
     </div>
   </div>
   <div class="flatpickr-time" tabindex="-1">
-    <div class="numInputWrapper"><input class="numInput flatpickr-hour" type="number" aria-label="Hour" tabindex="-1" step="1" min="1" max="12" maxlength="2">
+    <div class="numInputWrapper"><input class="numInput flatpickr-hour" type="number" aria-label="{{ _('Hour') }}" tabindex="-1" step="1" min="1" max="12" maxlength="2">
       <span class="arrowUp up-hour"></span>
       <span class="arrowDown down-hour"></span>
     </div>
@@ -401,7 +415,7 @@
         <div class="numInput flatpickr-minute">00</div>
       </div>
 
-      <span class="flatpickr-am-pm" title="Click to toggle" tabindex="-1">AM
+      <span class="flatpickr-am-pm" title="{{ _('Click to toggle') }}" tabindex="-1">{{ _('AM') }}
       </span>
     </div>
   </div>
@@ -409,11 +423,11 @@
   {% if is_banned %}
   <div class="banned-modal-container">
     <div class="banned-modal-header">
-      <img src="{{ community.logo_path }}"  alt="community-img">
+      <img src="{{ community.logo_path }}"  alt="{{ _('community-img') }}">
       <h2>{{ community.name }}</h2>
     </div>
     <div class="banned-modal-message">
-      You have been banned from this community by the admin. If you believe this was a mistake or wish to discuss it, please contact the community admin as soon as possible.
+      {{ _('You have been banned from this community by the admin. If you believe this was a mistake or wish to discuss it, please contact the community admin as soon as possible.') }}
     </div>
     <div class="banned-modal-icons">
       <div style="display: flex; align-items: center; gap: 16px;">
@@ -436,7 +450,7 @@
 
 
     </div>
-    <a href="mailto:donald@gleyo.app" class="contact-link">Contact us</a>
+    <a href="mailto:donald@gleyo.app" class="contact-link">{{ _('Contact us') }}</a>
 
   </div>
   {% endif %}
@@ -462,21 +476,18 @@
         </svg>
       </div>
 
-      <h3>Private Community</h3>
+      <h3>{{ _('Private Community') }}</h3>
 
       <p>
-        <strong>{{ community.name }}</strong> keeps its quests, leaderboard, and members
-        invite-only. That means you'll need a direct invite link from an admin
-        or an existing member to get in and start earning XP here.
+        <strong>{{ community.name }}</strong> {{ _('keeps its quests, leaderboard, and members invite-only. That means you\'ll need a direct invite link from an admin or an existing member to get in and start earning XP here.') }}
       </p>
 
       <p class="modal-subtext">
-        If you don't have an invite, no worries there's plenty going on
-        elsewhere. Explore other communities while you wait for one.
+        {{ _('If you don\'t have an invite, no worries there\'s plenty going on elsewhere. Explore other communities while you wait for one.') }}
       </p>
 
       <a href="/?available=communities" class="btn-explore-communities">
-        Check out other communities
+        {{ _('Check out other communities') }}
       </a>
 
     </div>
@@ -490,7 +501,7 @@
       <div class="welcome-left">
         {% if user_has_role %}
           <p style=" color: var(--text-muted); font-size: 15px; line-height: 1.4;">
-              Join the community to unlock admin tools, manage quests, and drive engagement. 🌟
+              {{ _('Join the community to unlock admin tools, manage quests, and drive engagement. 🌟') }}
           </p>
           {% else %}
             <h2 style="
@@ -519,13 +530,13 @@
                 </span>
               {% endif %}
               
-              <strong style="opacity: 0.9;">{{ inviter_username }}</strong> invited you to join as a community leader — help manage, grow, and shape the community. 🚀
+              <strong style="opacity: 0.9;">{{ inviter_username }}</strong> {{ _('invited you to join as a community leader — help manage, grow, and shape the community. 🚀') }}
           </p>
           {% endif %}
-          <button onclick="acceptInvite('{{ community.slug }}', '{{ limited_code }}')" class="join-btn">Join and Start Leading</button>
+          <button onclick="acceptInvite('{{ community.slug }}', '{{ limited_code }}')" class="join-btn">{{ _('Join and Start Leading') }}</button>
       </div>
       <div class="welcome-right">
-          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/welmoceart.jpg" alt="Welcome Art">
+          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/welmoceart.jpg" alt="{{ _('Welcome Art') }}">
       </div>
     </div>
 
@@ -568,25 +579,25 @@
                 </span>
               {% endif %}
               
-              <strong style="opacity: 0.9;">{{ inviter_username }}</strong> invited you to join the community click the button below to get started
+              <strong style="opacity: 0.9;">{{ inviter_username }}</strong> {{ _('invited you to join the community click the button below to get started') }}
           </p>
           {% else %}
           <p style=" color: var(--text-muted); font-size: 15px; line-height: 1.4;">
-              Join the community to start completing quests and earning rewards.
+              {{ _('Join the community to start completing quests and earning rewards.') }}
           </p>
           {% endif %}
           {% if not user.id %}
           <button onclick="openAuthModal()" class="join-btn">
-            Login to Continue
+            {{ _('Login to Continue') }}
           </button>
           {% else %}
           <button onclick="acceptInviteNormal('{{ community.slug }}', '{{ invitation_code or '' }}', {{ 'true' if is_limited_invite else 'false' }})" class="join-btn">
-            Join
+            {{ _('Join') }}
           </button>
           {% endif %}
       </div>
       <div class="welcome-right">
-          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/welmoceart.jpg" alt="Welcome Art" decoding="async">
+          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/welmoceart.jpg" alt="{{ _('Welcome Art') }}" decoding="async">
       </div>
     </div>
 
@@ -597,14 +608,14 @@
 <div class="topbar">
 
   <div class="bar-quest-container" style="flex: 0 0 auto;"
-      role="button" aria-label="Toggle menu" tabindex="0">
+      role="button" aria-label="{{ _('Toggle menu') }}" tabindex="0">
     <div class="bar-quest-init bar-top-init"></div>
     <div class="bar-quest-init bar-bottom-init"></div>
   </div>
 
   <div class="brand" id="brandSection">
     {% if community.logo_path %}
-      <img class="brand-avatar initials-circled" src="{{ community.logo_path }}" alt="Community Logo">
+      <img class="brand-avatar initials-circled" src="{{ community.logo_path }}" alt="{{ _('Community Logo') }}">
     {% else %}
       <div class="brand-avatar initials-circle">
         {{ community.name[:1].upper() }}{{ community.name[1:2].upper() }}
@@ -660,23 +671,23 @@
               {% endif %}
 
               <div>
-                <strong>{{ inviter_username }}</strong> invited you to join <strong>{{ community.name }}</strong>. Tap below to get started.
+                <strong>{{ inviter_username }}</strong> {{ _('invited you to join') }} <strong>{{ community.name }}</strong>{{ _('. Tap below to get started.') }}
               </div>
           </div>
       {% else %}
           <div class="community-info init">
-              Join the community to start completing quests and earning rewards.
+              {{ _('Join the community to start completing quests and earning rewards.') }}
           </div>
       {% endif %}
 
       {% if not user.id %}
       <span class="name-join join-bts" onclick="openAuthModal()">
-          Login to Continue
+          {{ _('Login to Continue') }}
       </span>
       {% else %}
       <span class="name-join join-bts"
             onclick="acceptInviteNormal('{{ community.slug }}', '{{ invitation_code or '' }}', {{ 'true' if is_limited_invite else 'false' }})">
-          Join
+          {{ _('Join') }}
       </span>
       {% endif %}
     </div>
@@ -691,7 +702,7 @@
 
         {% if user_has_role %}
             <div class="community-info init">
-                Join the community to access admin tools, manage quests, and drive engagement.
+                {{ _('Join the community to access admin tools, manage quests, and drive engagement.') }}
             </div>
         {% else %}
             <div class="community-info">
@@ -709,15 +720,15 @@
                 {% endif %}
 
                 <div>
-                  <strong>{{ inviter_username }}</strong> invited you to join 
-                  <strong>{{ community.name }}</strong> as a community leader.                  
+                  <strong>{{ inviter_username }}</strong> {{ _('invited you to join') }} 
+                  <strong>{{ community.name }}</strong> {{ _('as a community leader.') }}                  
                 </div>
             </div>
         {% endif %}
 
         <span class="name-join join-bts"
               onclick="acceptInvite('{{ community.slug }}', '{{ limited_code }}')">
-            Join and Start Leading
+            {{ _('Join and Start Leading') }}
         </span>        
       </div>
 
@@ -736,29 +747,26 @@
             <a href="/" onclick="DestroyCurrentPage(this, event)" style="margin-bottom: 14px; display: flex; align-items: center; gap: 13px; padding-left: 3px; cursor: pointer;">
               <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png"  alt="" style="border-radius: 50%; width: 32px; height: 32px; ">
 
-              <div  class="comm-name-list init" style="color: var(--text-muted); font-weight: 550;">Home</div>
+              <div  class="comm-name-list init" style="color: var(--text-muted); font-weight: 550;">{{ _('Home') }}</div>
             </a>
           </div>
-          <div style="display: flex; gap: 10px; width: 100%; align-items: center; justify-content: center;" class="over-all-list-img">
+          <div class="over-all-list-img">
 
-          
-          <div class="show-comm-lister" style="background-color: transparent; color: var(--text-muted); align-items: center; justify-content: center; cursor: pointer;" onclick="RemoveExpanded()">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" style="position: relative; top: -4px;" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>  
-          </div>
+            <div class="show-comm-lister" onclick="RemoveExpanded()" role="button" aria-label="{{ _('Back') }}">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </div>
 
+            <div class="search-top" id="communitySearchToggle">
+              <svg viewBox="0 -0.24 28.423 28.423" xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="search-icon-top">
+                <path d="M14.953 2.547A12.643 12.643 0 1 0 27.6 15.19 12.649 12.649 0 0 0 14.953 2.547Zm0 2A10.643 10.643 0 1 1 4.31 15.19 10.648 10.648 0 0 1 14.953 4.547Z" transform="translate(-2.31 -2.547)" fill-rule="evenodd"></path>
+                <path d="m30.441 28.789-6.276-6.276a1 1 0 1 0-1.414 1.414l6.276 6.276a1 1 0 1 0 1.414-1.414Z" transform="translate(-2.31 -2.547)" fill-rule="evenodd"></path>
+              </svg>
 
-          <div class="search-top" id="communitySearchToggle"> 
+              <input type="text" class="search-input-list search-input" placeholder="{{ _('Search community...') }}" enterkeyhint="done">
+            </div>
 
-
-            <svg viewBox="0 -0.24 28.423 28.423" xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="search-icon-top">
-              <path d="M14.953 2.547A12.643 12.643 0 1 0 27.6 15.19 12.649 12.649 0 0 0 14.953 2.547Zm0 2A10.643 10.643 0 1 1 4.31 15.19 10.648 10.648 0 0 1 14.953 4.547Z" transform="translate(-2.31 -2.547)" fill-rule="evenodd"/>
-              <path d="m30.441 28.789-6.276-6.276a1 1 0 1 0-1.414 1.414l6.276 6.276a1 1 0 1 0 1.414-1.414Z" transform="translate(-2.31 -2.547)" fill-rule="evenodd"/>
-            </svg>
-
-            <input type="text" class="search-input-list search-input" placeholder="Search community..." enterkeyhint="done">
-          </div>
           </div>
 
    
@@ -839,7 +847,7 @@
                 </div>
 
               
-                <button type="button" class="community-menu-btn" aria-label="Community info and settings"
+                <button type="button" class="community-menu-btn" aria-label="{{ _('Community info and settings') }}"
                         onclick="toggleCommunityDropdown(this, event)">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="12" cy="12" r="9.5"/>
@@ -866,7 +874,7 @@
 
                           <path d="M8.97597 2C7.72284 2 6.64759 2.06584 5.74912 2.26552C4.8393 2.46772 4.05062 2.82021 3.4354 3.43543C2.82018 4.05065 2.46769 4.83933 2.26549 5.74915C2.24889 5.82386 2.23327 5.89881 2.2186 5.97398C2.00422 7.07267 2.9389 8 4.0583 8H19.976C21.0806 8 21.9985 7.09629 21.789 6.01178C21.772 5.92385 21.7538 5.83628 21.7345 5.74915C21.5322 4.83933 21.1798 4.05065 20.5645 3.43543C19.9493 2.82021 19.1606 2.46772 18.2508 2.26552C17.3523 2.06584 16.2771 2 15.024 2H8.97597Z" fill="currentColor"/>
                         </svg>
-                          Dashboard
+                          {{ _('Dashboard') }}
               
                       </a>
                   {% endif %}
@@ -883,7 +891,7 @@
                             <path d="M16 5.5l5-1.5v15l-5 1.5V5.5z"/>
                           </svg>
 
-                          Quest
+                          {{ _('Quest') }}
                         </span>
 
                         <span class="panner-init-ws">
@@ -909,14 +917,14 @@
                             
                           onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)" style="position: relative;">
 
-                          All time
+                          {{ _('All time') }}
                         </a>
 
                         <a class="naved-item content-svginit"
                           href="/{{ community.slug }}/quest/sprint"
                           data-path="/{{ community.slug }}/quest/sprint"
                           onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)" style="position: relative;">
-                          Sprint
+                          {{ _('Sprint') }}
                           
                         </a>                      
                         </div>
@@ -936,7 +944,7 @@
 
                             <rect x="11.5" y="6" width="3.5" height="11.3" rx="1.2" />
                           </svg>
-                          Leaderboard
+                          {{ _('Leaderboard') }}
                         </span>
 
                         <span class="panner-init-ws">
@@ -956,14 +964,14 @@
                           onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)" style="position: relative;">
 
 
-                          All time
+                          {{ _('All time') }}
                         </a>
 
                         <a href="" class="naved-item content-svginit"
                           href="/{{ community.slug }}/leaderboard/{{ latest_sprint.uuid }}"
                           data-path="/{{ community.slug }}/leaderboard/{{ latest_sprint.uuid }}"
                           onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)" style="position: relative;">
-                          Sprint
+                          {{ _('Sprint') }}
                           
                         </a>                      
                       </div>
@@ -990,7 +998,7 @@
                         </svg>
 
 
-                        Quest 
+                        {{ _('Quest') }} 
                     </a>
 
 
@@ -1006,7 +1014,7 @@
                           <rect x="11.5" y="6" width="3.5" height="11.3" rx="1.2" />
                         </svg>
 
-                        Leaderboard 
+                        {{ _('Leaderboard') }} 
                     </a>
                   {% endif %}
 
@@ -1022,7 +1030,7 @@
                       </g>
                       </svg>
 
-                      <span  style="padding-left: 22px;">Inbox</span>
+                      <span  style="padding-left: 22px;">{{ _('Inbox') }}</span>
                   </a>
 
                   {% if user.id and has_role(current_user.id, community.id, "reviewer") %}
@@ -1036,7 +1044,7 @@
                       <path d="M144 224C161.7 224 176 238.3 176 256V512C176 529.7 161.7 544 144 544H96C78.3 544 64 529.7 64 512V256C64 238.3 78.3 224 96 224H144zM334.6 80C361.9 80 384 102.1 384 129.4V133.6C384 140.4 382.7 147.2 380.2 153.5L352 224H512C538.5 224 560 245.5 560 272C560 291.7 548.1 308.6 531.1 316C548.1 323.4 560 340.3 560 360C560 383.4 543.2 402.9 521 407.1C525.4 414.4 528 422.9 528 432C528 454.2 513 472.8 492.6 478.3C494.8 483.8 496 489.8 496 496C496 522.5 474.5 544 448 544H360.1C323.8 544 288.5 531.6 260.2 508.9L248 499.2C232.8 487.1 224 468.7 224 449.2V262.6C224 247.7 227.5 233 234.1 219.7L290.3 107.3C298.7 90.6 315.8 80 334.6 80z"/>
                     </svg>
 
-                    Reviews
+                    {{ _('Reviews') }}
                   </a>
                   {% endif %}
 
@@ -1093,7 +1101,7 @@
                             z
                           "/>
                         </svg>
-                        Partnerships
+                        {{ _('Partnerships') }}
                       </a>
                   {% endif %}
 
@@ -1101,7 +1109,7 @@
                         href="/chat/{{ community.slug }}" target="_blank">
                         <svg  width="16" fill="currentColor" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122.88 108.31"><path d="M51.46,93.86c12.9,12.44,31.14,16.2,49.38,8.43l15.31,6-5.07-12.06c17-13.63,14-32.35,1.44-45.11A44.05,44.05,0,0,1,107.65,65,51.25,51.25,0,0,1,93.58,81,62.69,62.69,0,0,1,73.92,91a70.44,70.44,0,0,1-22.46,2.9ZM31.58,54.07a3.11,3.11,0,0,1,0-6.21H61.51a3.11,3.11,0,0,1,0,6.21Zm0-17.22a3.11,3.11,0,0,1,0-6.21H74.34a3.11,3.11,0,0,1,0,6.21ZM54.28,0h0C68.81.47,81.8,5.62,91.09,13.59c9.49,8.13,15.17,19.2,14.82,31.27v0C105.54,57,99.19,67.71,89.22,75.28,79.44,82.7,66.15,87.07,51.66,86.65A63.91,63.91,0,0,1,40,85.24a60.48,60.48,0,0,1-9.87-3L6.69,91.44l7.83-18.63A44,44,0,0,1,4,59.5,36.67,36.67,0,0,1,0,41.79C.38,29.7,6.73,19,16.7,11.4,26.48,4,39.78-.4,54.26,0Zm-.15,6.18h-.05C41,5.83,29.14,9.72,20.44,16.32,11.92,22.78,6.5,31.84,6.2,42A30.49,30.49,0,0,0,9.55,56.71,38.76,38.76,0,0,0,20.17,69.47L22,70.93,18.08,80.3l12.08-4.75,1.17.5a55.08,55.08,0,0,0,9.91,3.13,58.52,58.52,0,0,0,10.59,1.29c13,.38,25-3.51,33.66-10.12C94,63.89,99.42,54.84,99.73,44.72v0c.29-10.11-4.56-19.45-12.66-26.4C78.79,11.19,67.16,6.61,54.15,6.21Z"/>
                         </svg>
-                         Chat
+                         {{ _('Chat') }}
                       </a>
 
                       <a class="naved-item reward-init"
@@ -1111,7 +1119,7 @@
                         <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="currentColor" width="16" height="16">
                           <path d="M51.429 15.856c4.558-4.299-.715-9.875-10.687-6.421c-.587.204-1.133.419-1.648.642c.977-1.876 2.42-3.924 4.58-5.885c0 0-4.034 1.449-5.898 1.082C35.464 4.819 34.739 2 34.739 2s-2.405 5.238-3.63 9.349c-1.754-3.532-3.697-6.969-3.697-6.969s-1.037 2.404-2.936 3.318c-1.531.74-7.829 1.378-7.829 1.378c2.1 1.074 3.903 2.401 5.433 3.774c-1.609-.426-3.446-.746-5.547-.898c-8.344-.605-11.621 2.372-10.505 5.313L2 17.394l2.192 8.219L5.554 26c3.232 10.949 2.45 23.098 2.44 23.235l-.055.792l.754.222C20.766 53.805 31.735 62 31.735 62s14.222-9.412 22.042-11.753l.684-.205l.014-.72c.004-.17.346-15.334 4.271-25.218c.276-.039.536-.07.759-.084l.827-.05l.083-.832c.003-.033.341-4.796 1.586-6.739l-10.572-.543M4.587 19.7l6.483 1.759v4.063l-5.381-1.528L4.587 19.7m10.074 30.512a70.37 70.37 0 0 0-4.681-1.63c.128-2.822.313-12.549-2.233-21.96l4.71 1.338c.912 4.023 2.426 12.311 2.204 22.252m7.893-35.169c8.094.586 9.517 4.764 9.517 4.764s-4.931 1.803-7.978 1.803c-9.942 0-11.378-7.28-1.539-6.567m9.988 5.379l8.126.921l-10.13 2.451l-5.786-1.293l7.79-2.079m-9.729 3.661l6.76 1.51v5.184l-6.979-1.947l.219-4.747m8.041 34.937c-1.476-1.096-3.936-2.787-7.202-4.6c.259-4.777.29-17.541.291-23.198l6.911 1.963V59.02m9.046-4.356a138.415 138.415 0 0 0-7.1 4.496V32.29a510.721 510.721 0 0 1 8.162-2.917c-.587 5.658-.954 20.424-1.062 25.291m3.28-27.832s-9.738 3.125-11.659 3.834V25.58l11.811-2.858l-.152 4.11m-1.2-7.461c-4.559 1.168-9.408.344-9.408.344s-.909-4.465 6.451-7.014c8.946-3.099 12.483 4.229 2.957 6.67m6.711-1.699l5.796.326l-3.481.843l-4.157-.41c.673-.234 1.284-.49 1.842-.759m3.856 30.9c-1.447.473-2.973 1.092-4.511 1.793c.011-4.684.297-15.066 2.467-24.145c2.231-.688 4.299-1.275 5.987-1.672c-3.227 8.986-3.838 20.96-3.943 24.024m6.038-26.431s-3.201.938-5.245 1.502l.514-3.468l5.565-1.346c-.456 1.255-.834 3.312-.834 3.312"/>
                         </svg>
-                        Rewards
+                        {{ _('Rewards') }}
                       </a>
                 </div>
 
@@ -1127,7 +1135,7 @@
                 <div class="profile-header">
                   <div class="avatar" style="background-color: {{ bg_color }}; color: {{ text_color }};">
                       {% if user.profile_pic %}
-                        <img class="profile-pic" src="{{ user.profile_pic }}" alt="Profile picture" />
+                        <img class="profile-pic" src="{{ user.profile_pic }}" alt="{{ _('Profile picture') }}" />
                       {% else %}
                         <div class="initials-circle">
                           {{ user.username[:1].upper() }}
@@ -1182,50 +1190,132 @@
 
 
 
+<style>
+@property --edge-hi {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.42);
+}
+@property --edge-lo {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.05);
+}
 
-  <div id="reportBugModal" class="report-bug-modal">
+:root { --edge-w: 1px; }
 
-    <div class="report-bug-box">
-      <button class="close-modal" id="closeReportModal">×</button>
-      <h2>Found a problem?</h2>
-      
-      <textarea id="bugDescription" maxlength="2000" placeholder="Describe the issue you ran into..."></textarea>
-      <div class="char-counter"><span id="charCount">0</span> / 2000 characters</div>
+@media (min-resolution: 2dppx) {
+  :root { --edge-w: 0.75px; }
+}
 
-      <p class="info-text" style="display: inline-block !important;">
-        Your feedback helps us improve. For more help, <span>reach out to support</span>.
-      </p>
+.close-modal {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
 
-      <label class="toggle" style="width: fit-content;">
-        <input type="checkbox" id="includeScreenshot">
-        <span class="slider"></span>
-        <span class="attachhed">
-          Attach screenshot
-        </span>
-      </label>
+.close-modal:hover {
+  color: var(--text-main);
+}
 
-      <div class="upload-section" id="uploadSection" style="display: none;">
-        <label class="upload-box" id="uploadBox">
-          <span style="display: flex; gap: 8px; align-items: center; justify-content: center;"><svg class="toper-report" xmlns="http://www.w3.org/2000/svg" fill="none" width="17" height="17" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+.report-bug-box {
+  position: relative;
+  border: var(--edge-w) solid transparent !important;
+  border-radius: 30px !important;
+}
+
+.report-bug-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--edge-w);
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+    var(--edge-hi) 0%, var(--edge-lo) 28%,
+    var(--edge-lo) 72%, var(--edge-hi) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.report-bug-box textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 13px 16px;
+  box-sizing: border-box;
+  resize: none;
+  outline: none;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  caret-color: var(--sub-accent);
+  border: var(--edge-w) solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(var(--bg-app), var(--bg-app)) padding-box,
+    linear-gradient(135deg,
+      var(--edge-hi) 0%, var(--edge-lo) 28%,
+      var(--edge-lo) 72%, var(--edge-hi) 100%) border-box;
+  transition: --edge-hi .2s, --edge-lo .2s;
+}
+
+.report-bug-box textarea:focus {
+  --edge-hi: rgba(72, 136, 240, 0.9);
+  --edge-lo: rgba(72, 136, 240, 0.2);
+}
+</style>
+
+<div id="reportBugModal" class="report-bug-modal">
+
+  <div class="report-bug-box">
+    <button class="close-modal" id="closeReportModal">×</button>
+    <h2>{{ _('Found a problem?') }}</h2>
+
+    <div class="report-bug-field">
+      <div contenteditable="plaintext-only" id="bugDescription" role="textbox" aria-multiline="true" aria-label="{{ _('Describe the issue') }}" data-placeholder="{{ _('Describe the issue you ran into...') }}"></div>
+    </div>
+    <div class="char-counter"><span id="charCount">0</span> {{ _('/ 2000 characters') }}</div>
+
+    <p class="info-text" style="display: inline-block !important;">
+      {{ _('Your feedback helps us improve. For more help,') }} <span>{{ _('reach out to support') }}</span>.
+    </p>
+
+    <label class="toggle" style="width: fit-content;">
+      <input type="checkbox" id="includeScreenshot">
+      <span class="slider"></span>
+      <span class="attachhed">{{ _('Attach screenshot') }}</span>
+    </label>
+
+    <div class="upload-section" id="uploadSection" style="display: none;">
+      <label class="upload-box" id="uploadBox">
+        <span style="display: flex; gap: 8px; align-items: center; justify-content: center;">
+          <svg class="toper-report" xmlns="http://www.w3.org/2000/svg" fill="none" width="17" height="17" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
           </svg>
-          Upload a screenshot</span>
-        </label>
-        <input type="file" id="screenshotUpload" accept="image/*" style="display: none;">
-        
-        <div class="screenshot-preview" id="screenshotPreview" style="display: none;">
-          <div class="screenshot-header">
-            <button class="remove-screenshot" id="removeScreenshot">×</button>
-          </div>
-          <img id="previewImage" alt="Screenshot preview">
-        </div>
-      </div>
+          {{ _('Upload a screenshot') }}
+        </span>
+      </label>
+      <input type="file" id="screenshotUpload" accept="image/*" style="display: none;">
 
-      <button id="sendBugReport" class="send-btn-forgg">Submit Report</button>
+      <div class="screenshot-preview" id="screenshotPreview" style="display: none;">
+        <div class="screenshot-header">
+          <button class="remove-screenshot" id="removeScreenshot">×</button>
+        </div>
+        <img id="previewImage" alt="{{ _('Screenshot preview') }}">
+      </div>
     </div>
 
+    <button id="sendBugReport" class="send-btn-forgg">{{ _('Submit Report') }}</button>
   </div>
 
+</div>
 
   <div id="bugToastContainer" style="
       position: fixed;
@@ -1246,7 +1336,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
       </svg>
-      Account Settings
+      {{ _('Account Settings') }}
     </a>
 
     <div class="dropdown-divider"></div>
@@ -1258,7 +1348,7 @@
       <path d="M9.09 9a3 3 0 1 1 5.82 1c0 2-3 3-3 3"/>
       <line x1="12" y1="17" x2="12" y2="17"/>
       </svg>
-      Help
+      {{ _('Help') }}
 
       <svg xmlns="http://www.w3.org/2000/svg" class="destop-svg" viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true" style="margin-left: auto !important;">
       <path d="M9 5a1 1 0 0 0-0.7 1.7L13.6 12l-5.3 5.3A1 1 0 0 0 9 19a1 1 0 0 0 .7-.3l6-6a1 1 0 0 0 0-1.4l-6-6A1 1 0 0 0 9 5z"/>
@@ -1276,7 +1366,7 @@
       <polyline points="16 17 21 12 16 7"/>
       <line x1="21" y1="12" x2="9" y2="12"/>
       </svg>
-      Logout
+      {{ _('Logout') }}
     </a>
   </div>
   <div class="community-dropdown" style="display: none;">
@@ -1286,20 +1376,20 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
         </svg>
-        Community Settings
+        {{ _('Community Settings') }}
     </a>
 
     <a style="font-size: 14px;" class="open-message {% if user.id and not has_role(current_user.id, community.id, 'admin') and not is_banned %}show-only-when{% endif %}">  
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
         <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
-      </svg> Open Chat
+      </svg> {{ _('Open Chat') }}
     </a>
 
     <a 
       onclick="event.preventDefault(); loadCommunityInfo()"> 
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 512"><path fill-rule="nonzero" d="M256 0c70.69 0 134.69 28.66 181.02 74.98C483.34 121.3 512 185.31 512 256c0 70.69-28.66 134.7-74.98 181.02C390.69 483.34 326.69 512 256 512c-70.69 0-134.69-28.66-181.02-74.98C28.66 390.69 0 326.69 0 256c0-70.69 28.66-134.69 74.98-181.02C121.31 28.66 185.31 0 256 0zm-9.96 161.03c0-4.28.76-8.26 2.27-11.91 1.5-3.63 3.77-6.94 6.79-9.91 3-2.95 6.29-5.2 9.84-6.7 3.57-1.5 7.41-2.28 11.52-2.28 4.12 0 7.96.78 11.49 2.27 3.54 1.51 6.78 3.76 9.75 6.73 2.95 2.97 5.16 6.26 6.64 9.91 1.49 3.63 2.22 7.61 2.22 11.89 0 4.17-.73 8.08-2.21 11.69-1.48 3.6-3.68 6.94-6.65 9.97-2.94 3.03-6.18 5.32-9.72 6.84-3.54 1.51-7.38 2.29-11.52 2.29-4.22 0-8.14-.76-11.75-2.26-3.58-1.51-6.86-3.79-9.83-6.79-2.94-3.02-5.16-6.34-6.63-9.97-1.48-3.62-2.21-7.54-2.21-11.77zm13.4 178.16c-1.11 3.97-3.35 11.76 3.3 11.76 1.44 0 3.27-.81 5.46-2.4 2.37-1.71 5.09-4.31 8.13-7.75 3.09-3.5 6.32-7.65 9.67-12.42 3.33-4.76 6.84-10.22 10.49-16.31.37-.65 1.23-.87 1.89-.48l12.36 9.18c.6.43.73 1.25.35 1.86-5.69 9.88-11.44 18.51-17.26 25.88-5.85 7.41-11.79 13.57-17.8 18.43l-.1.06c-6.02 4.88-12.19 8.55-18.51 11.01-17.58 6.81-45.36 5.7-53.32-14.83-5.02-12.96-.9-27.69 3.06-40.37l19.96-60.44c1.28-4.58 2.89-9.62 3.47-14.33.97-7.87-2.49-12.96-11.06-12.96h-17.45c-.76 0-1.38-.62-1.38-1.38l.08-.48 4.58-16.68c.16-.62.73-1.04 1.35-1.02l89.12-2.79c.76-.03 1.41.57 1.44 1.33l-.07.43-37.76 124.7zm158.3-244.93c-41.39-41.39-98.58-67-161.74-67-63.16 0-120.35 25.61-161.74 67-41.39 41.39-67 98.58-67 161.74 0 63.16 25.61 120.35 67 161.74 41.39 41.39 98.58 67 161.74 67 63.16 0 120.35-25.61 161.74-67 41.39-41.39 67-98.58 67-161.74 0-63.16-25.61-120.35-67-161.74z"/>
       </svg>
-        Info
+        {{ _('Info') }}
     </a>
 
     <a onclick="event.preventDefault(); loadInviteFriend()">
@@ -1309,7 +1399,7 @@
         <line x1="19" y1="8" x2="19" y2="14"/>
         <line x1="22" y1="11" x2="16" y2="11"/>
       </svg>
-      Invite Friend
+      {{ _('Invite Friend') }}
     </a>
 
     <div class="dropdown-divider"></div>
@@ -1323,13 +1413,13 @@
       <polyline points="16 17 21 12 16 7"/>
       <line x1="21" y1="12" x2="9" y2="12"/>
       </svg>
-        Leave Community
+        {{ _('Leave Community') }}
     </a>
   </div>
 
   <div class="keyboard-dropdown" id="keyboard-dropdown">
 
-    <div class="keyboard-item">
+    <div class="keyboard-item" id="openShortcutsModal">
       <svg viewBox="0 0 24 24" id="support_grid_icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor"  width="16" height="16" stroke-width="1.5">
         <g id="iconCarrier">
           <rect width="24" height="24" fill="none" />
@@ -1346,7 +1436,7 @@
           <path fill-rule="evenodd" clip-rule="evenodd" d="M7.94513 4.25H16.0549C17.4225 4.24998 18.5248 4.24996 19.3918 4.36652C20.2919 4.48754 21.0497 4.74643 21.6517 5.34835C22.2536 5.95027 22.5125 6.70814 22.6335 7.60825C22.75 8.47522 22.75 9.57754 22.75 10.9451V13.0549C22.75 14.4225 22.75 15.5248 22.6335 16.3918C22.5125 17.2919 22.2536 18.0497 21.6517 18.6517C21.0497 19.2536 20.2919 19.5125 19.3918 19.6335C18.5248 19.75 17.4225 19.75 16.0549 19.75H7.94513C6.57754 19.75 5.47522 19.75 4.60825 19.6335C3.70814 19.5125 2.95027 19.2536 2.34835 18.6517C1.74643 18.0497 1.48754 17.2919 1.36652 16.3918C1.24996 15.5248 1.24998 14.4225 1.25 13.0549V10.9451C1.24998 9.57754 1.24996 8.47522 1.36652 7.60825C1.48754 6.70814 1.74643 5.95027 2.34835 5.34835C2.95027 4.74643 3.70814 4.48754 4.60825 4.36652C5.47522 4.24996 6.57754 4.24998 7.94513 4.25ZM4.80812 5.85315C4.07435 5.9518 3.68577 6.13225 3.40901 6.40901C3.13225 6.68577 2.9518 7.07435 2.85315 7.80812C2.75159 8.56347 2.75 9.56458 2.75 11V13C2.75 14.4354 2.75159 15.4365 2.85315 16.1919C2.9518 16.9257 3.13225 17.3142 3.40901 17.591C3.68577 17.8678 4.07435 18.0482 4.80812 18.1469C5.56347 18.2484 6.56458 18.25 8 18.25H16C17.4354 18.25 18.4365 18.2484 19.1919 18.1469C19.9257 18.0482 20.3142 17.8678 20.591 17.591C20.8678 17.3142 21.0482 16.9257 21.1469 16.1919C21.2484 15.4365 21.25 14.4354 21.25 13V11C21.25 9.56459 21.2484 8.56347 21.1469 7.80812C21.0482 7.07435 20.8678 6.68577 20.591 6.40901C20.3142 6.13225 19.9257 5.9518 19.1919 5.85315C18.4365 5.75159 17.4354 5.75 16 5.75H8C6.56458 5.75 5.56347 5.75159 4.80812 5.85315ZM6.25 16C6.25 15.5858 6.58579 15.25 7 15.25H17C17.4142 15.25 17.75 15.5858 17.75 16C17.75 16.4142 17.4142 16.75 17 16.75H7C6.58579 16.75 6.25 16.4142 6.25 16Z"/>
         </g>
       </svg>
-      Keyboard Shortcuts
+      {{ _('Keyboard Shortcuts') }}
     </div>
 
 
@@ -1368,10 +1458,10 @@
           </g>
         </g>
       </svg>
-      Report a bug
+      {{ _('Report a bug') }}
     </a>
     
-    <a  class="support-item">
+    <a href="mailto:gilmore@gleyo.app?subject=Gleyo%20Support" class="support-item" onclick="CloseWhenClicked()">
       <svg viewBox="0 0 24 24" id="support_head_icon" width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke-width="1.5">
         <g id="iconCarrier">
           <rect width="24" height="24" fill="none" />
@@ -1387,31 +1477,44 @@
             transform="translate(1.75 2.25)" fill="currentColor"/>
         </g>
       </svg>
-      Support
+      {{ _('Support') }}
     </a>
   </div>
 
 
 
 
+  <div id="shortcutsModal" class="soon-modal">
+    <div class="soon-box" role="dialog" aria-modal="true" aria-labelledby="soonTitle">
+    <button type="button" class="soon-close" id="closeShortcutsModal" aria-label="{{ _('Close') }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6L6 18M6 6l12 12"/>
+      </svg>
+    </button>
+
+      <h2 id="soonTitle">{{ _('Keyboard Shortcuts') }}</h2>
+      <p>{{ _('We\'re working on keyboard shortcuts to help you move around Gleyo faster. They\'ll be available soon.') }}</p>
+
+      <button type="button" class="soon-btn" id="okShortcutsModal">{{ _('Got it') }}</button>
+    </div>
+  </div>
 
 
 
 
-
-<div class="flatpickr-monthDropdown-months closed" aria-label="Month" tabindex="-1" style="overflow-y: auto !important;">
-  <div class="flatpickr-monthDropdown-month" data-value="0">January</div>
-  <div class="flatpickr-monthDropdown-month" data-value="1">February</div>
-  <div class="flatpickr-monthDropdown-month" data-value="2">March</div>
-  <div class="flatpickr-monthDropdown-month" data-value="3">April</div>
-  <div class="flatpickr-monthDropdown-month" data-value="4">May</div>
-  <div class="flatpickr-monthDropdown-month" data-value="5">June</div>
-  <div class="flatpickr-monthDropdown-month" data-value="6">July</div>
-  <div class="flatpickr-monthDropdown-month" data-value="7">August</div>
-  <div class="flatpickr-monthDropdown-month" data-value="8">September</div>
-  <div class="flatpickr-monthDropdown-month" data-value="9">October</div>
-  <div class="flatpickr-monthDropdown-month" data-value="10">November</div>
-  <div class="flatpickr-monthDropdown-month" data-value="11">December</div>
+<div class="flatpickr-monthDropdown-months closed" aria-label="{{ _('Month') }}" tabindex="-1" style="overflow-y: auto !important;">
+  <div class="flatpickr-monthDropdown-month" data-value="0">{{ _('January') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="1">{{ _('February') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="2">{{ _('March') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="3">{{ _('April') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="4">{{ _('May') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="5">{{ _('June') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="6">{{ _('July') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="7">{{ _('August') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="8">{{ _('September') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="9">{{ _('October') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="10">{{ _('November') }}</div>
+  <div class="flatpickr-monthDropdown-month" data-value="11">{{ _('December') }}</div>
 </div>
 
 
@@ -1730,7 +1833,7 @@ function showNoResults() {
 
   const div = document.createElement('div');
   div.className = 'no-results';
-  div.textContent = 'No results found';
+  div.textContent = __t("No results found");
 
   // 🔥 FORCE VISIBILITY
   div.style.display = 'flex';
@@ -2341,7 +2444,7 @@ async function acceptInvite(communitySlug, limitedCode) {
 
     } catch (err) {
         console.error(err);
-        showToast("Something went wrong.", "error");
+        showToast(__t("Something went wrong."), "error");
     }
 }
 
@@ -2380,7 +2483,7 @@ async function acceptInviteNormal(communitySlug, invitationCode = null, isLimite
         }
     } catch (err) {
         console.error(err);
-        showToast("Something went wrong.", "error");
+        showToast(__t("Something went wrong."), "error");
     }
 }
 
@@ -2460,6 +2563,7 @@ function insertCommunityToSidebar(comm) {
     `;
 
     scroll.prepend(a);
+
 }
 
 
@@ -2467,7 +2571,20 @@ function insertCommunityToSidebar(comm) {
 
 
 
-
+<script>
+window.T = {
+  dashboard: {{ _('Dashboard')|tojson }},
+  quest: {{ _('Quest')|tojson }},
+  leaderboard: {{ _('Leaderboard')|tojson }},
+  allTime: {{ _('All time')|tojson }},
+  sprint: {{ _('Sprint')|tojson }},
+  inbox: {{ _('Inbox')|tojson }},
+  reviews: {{ _('Reviews')|tojson }},
+  partnerships: {{ _('Partnerships')|tojson }},
+  chat: {{ _('Chat')|tojson }},
+  rewards: {{ _('Rewards')|tojson }}
+};
+</script>
 
 
 
@@ -2546,8 +2663,6 @@ document.addEventListener("DOMContentLoaded", () => {
  
 
 <script>
-
- 
 const bugModal = document.getElementById("reportBugModal");
 const openBugModalBtn = document.getElementById("openReportModal");
 const closeBugModalBtn = document.getElementById("closeReportModal");
@@ -2561,94 +2676,107 @@ const bugUploadBox = document.getElementById("uploadBox");
 const bugScreenshotPreview = document.getElementById("screenshotPreview");
 const bugPreviewImage = document.getElementById("previewImage");
 const bugRemoveScreenshot = document.getElementById("removeScreenshot");
+const modal = document.getElementById("shortcutsModal");
+const openBtn = document.getElementById("openShortcutsModal");
 
+const close = () => modal.classList.remove("show");
 
+openBtn.addEventListener("click", async () => {
+  hideKeyboardDropdown();
+  await CloseWhenClicked();
+  modal.classList.add("show");
+});
+
+document.getElementById("closeShortcutsModal").addEventListener("click", close);
+document.getElementById("okShortcutsModal").addEventListener("click", close);
+
+modal.addEventListener("click", (e) => {
+  if (e.target === modal) close();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") close();
+});
+
+const BUG_MAX = 2000;
 
 function closeBugModalAndReset() {
-
   bugModal.classList.remove("show");
-
-  bugTextarea.value = "";
+  bugTextarea.textContent = "";
   bugCharCount.textContent = "0";
-
   bugIncludeScreenshot.checked = false;
-
   bugUploadSection.style.display = "none";
-
   bugUploadInput.value = "";
-
   bugScreenshotPreview.style.display = "none";
   bugPreviewImage.src = "";
-
   bugUploadBox.style.display = "block";
-
 }
-
 
 openBugModalBtn.addEventListener("click", async () => {
   hideKeyboardDropdown();
-
-  await CloseWhenClicked(); 
-
+  await CloseWhenClicked();
   bugModal.classList.add("show");
 });
-
 
 closeBugModalBtn.addEventListener("click", () => {
   bugModal.classList.remove("show");
 });
 
-bugUploadBox.addEventListener("click", () => bugUploadInput.click());
+bugModal.addEventListener("click", (e) => {
+  if (e.target === bugModal) closeBugModalAndReset();
+});
 
+bugTextarea.addEventListener("input", () => {
+  let text = bugTextarea.innerText;
+
+  if (text === "\n") {
+    bugTextarea.textContent = "";
+    text = "";
+  }
+  if (text.length > BUG_MAX) {
+    text = text.slice(0, BUG_MAX);
+    bugTextarea.textContent = text;
+
+    const selection = window.getSelection();
+    selection.selectAllChildren(bugTextarea);
+    selection.collapseToEnd();
+  }
+
+  bugCharCount.textContent = text.length;
+});
+
+bugIncludeScreenshot.addEventListener("change", () => {
+  bugUploadSection.style.display = bugIncludeScreenshot.checked ? "block" : "none";
+});
+
+bugUploadBox.addEventListener("click", (e) => {
+  e.preventDefault();
+  bugUploadInput.click();
+});
 
 bugUploadInput.addEventListener("change", function () {
-
   const file = this.files[0];
   if (!file) return;
 
   const reader = new FileReader();
-
-  reader.onload = function(e) {
+  reader.onload = (e) => {
     bugPreviewImage.src = e.target.result;
     bugScreenshotPreview.style.display = "flex";
     bugUploadBox.style.display = "none";
   };
-
   reader.readAsDataURL(file);
-
 });
 
-
-bugRemoveScreenshot.addEventListener("click", function () {
+bugRemoveScreenshot.addEventListener("click", () => {
   bugUploadInput.value = "";
   bugScreenshotPreview.style.display = "none";
   bugUploadBox.style.display = "block";
 });
 
-
-bugModal.addEventListener("click", (e) => {
-  if (e.target === bugModal) {
-    closeBugModalAndReset();
-  }
-});
-
-
- 
-bugTextarea.addEventListener("input", () => {
-  bugCharCount.textContent = bugTextarea.value.length;
-});
-
- 
-bugIncludeScreenshot.addEventListener("change", () => {
-  bugUploadSection.style.display = bugIncludeScreenshot.checked ? "block" : "none";
-});
- 
-
- 
 sendBugBtn.addEventListener("click", async () => {
-  const desc = bugTextarea.value.trim();
+  const desc = bugTextarea.innerText.trim();
   if (!desc) {
-    showToast("Please describe the issue before sending.");
+    showToast(__t("Please describe the issue before sending."));
     return;
   }
 
@@ -2665,39 +2793,25 @@ sendBugBtn.addEventListener("click", async () => {
   try {
     const response = await fetch("/submit_bug", {
       method: "POST",
-      headers: {
-        "X-CSRFToken": csrfToken
-      },
+      headers: { "X-CSRFToken": csrfToken },
       body: formData
     });
 
-
-    bugModal.classList.remove("show");
-    
     if (!response.ok) {
-      const text = await response.text();
-      showToast("Something went wrong. Please try again.");
-      sendBugBtn.disabled = false;
-      sendBugBtn.style.pointerEvents = "auto";
+      showToast(__t("Something went wrong. Please try again."), "error");
       return;
     }
 
-
     closeBugModalAndReset();
-    showToast("Bug report sent successfully!", "success");
-
-
-
+    showToast(__t("Bug report sent successfully!"), "success");
   } catch (err) {
     console.error(err);
-    showToast("Unable to send bug report. Please check your internet connection.", "error");
+    showToast(__t("Unable to send bug report. Please check your internet connection."), "error");
   } finally {
     sendBugBtn.disabled = false;
     sendBugBtn.style.pointerEvents = "auto";
   }
 });
-
-
 </script>
 
 <script>
@@ -4133,7 +4247,7 @@ function initSubquestTasks() {
       if(wrap.querySelector(".upload-preview-file")) return;
       const label = document.createElement("div");
       label.className = "upload-preview-file";
-      label.textContent = file.name || "File";
+      label.textContent = file.name || __t("File");
       wrap.insertBefore(label, wrap.firstChild);
     }
 
@@ -4766,7 +4880,7 @@ function initSubquestTasks() {
 
           pohBtn.classList.add("poh-success");
           pohBtn.innerHTML = `
-            <span class="poh-label">Passed</span>
+            <span class="poh-label">${__th("Passed")}</span>
             ${POH_CHECK_SVG}
           `;
 
@@ -4775,7 +4889,7 @@ function initSubquestTasks() {
         } else {
 
           pohBtn.classList.add("poh-error");
-          pohBtn.textContent = "Failed ✗";
+          pohBtn.textContent = __t("Failed ✗");
 
           proveSelf.style.display = "block";
           proveSelf.innerHTML = (data.errors || ["Verification failed"]).join("<br>");
@@ -4787,10 +4901,10 @@ function initSubquestTasks() {
       } catch (err) {
 
         pohBtn.classList.add("poh-error");
-        pohBtn.textContent = "Error ✗";
+        pohBtn.textContent = __t("Error ✗");
 
         proveSelf.style.display = "block";
-        proveSelf.textContent = "⚠️ Error checking Proof of Humanity.";
+        proveSelf.textContent = __t("⚠️ Error checking Proof of Humanity.");
         proveSelf.style.color = "var(--poh-error-text)";
 
         root.dataset.verified = "false";
@@ -5006,7 +5120,7 @@ document.addEventListener("click", async (e) => {
     await switchCommunity({ slug, redirectPath, logo, name });
   } catch (err) {
     console.error("switchCommunity failed:", err);
-    return; // keep the current banner state if the switch failed
+    return; 
   }
 
   clearJoinBanner();
@@ -5239,20 +5353,22 @@ function toggleVerifiedBadge(ctx) {
 
 function buildSidebar(ctx) {
 
+  const T = window.T;
+
   const nav = document.querySelector(".nav");
   nav.innerHTML = "";
   toggleVerifiedBadge(ctx);
 
   const slug = ctx.community.slug;
 
-  const role = ctx.role;             
+  const role = ctx.role;
   const isAdmin = ctx.is_admin;
   const banned = ctx.banned;
 
   const isEditor = role === "editor";
-  const isReviewer= role === "reviewer";
-  const canManage = isAdmin || isEditor; 
-  const canAccess = isAdmin || isEditor || isReviewer;  
+  const isReviewer = role === "reviewer";
+  const canManage = isAdmin || isEditor;
+  const canAccess = isAdmin || isEditor || isReviewer;
   const hasSprint = ctx.sprint?.exists;
   const sprintUUID = ctx.sprint?.uuid;
 
@@ -5262,18 +5378,18 @@ function buildSidebar(ctx) {
 
     a.className = "naved-item" + (opts.cls ? " " + opts.cls : "");
     if (opts.id) a.id = opts.id;
-    if (opts.cls) a.style.position = "relative"; 
+    if (opts.cls) a.style.position = "relative";
 
     a.dataset.path = path;
     a.href = path;
-
 
     if (opts.newTab) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
     }
 
-    if (label === "Inbox") {
+    // changed: match on class, not on the English word
+    if (opts.cls === "inbox-init") {
       a.innerHTML = `
         ${icon}
         <span style="padding-left: 22px;">${label}</span>
@@ -5295,73 +5411,70 @@ function buildSidebar(ctx) {
   /* ---------------- DASHBOARD ---------------- */
 
   if (isAdmin) {
-    addItem("Dashboard", `/${slug}/dashboard`, navbarSVG.dashboard);
+    addItem(T.dashboard, `/${slug}/dashboard`, navbarSVG.dashboard);
   }
-
-
 
   if (hasSprint) {
 
     if (canManage) {
-      addDropdown(nav, "Quest", navbarSVG.quest, [
-        { label: "All time", path: `/${slug}/quest/admin` },
-        { label: "Sprint", path: `/${slug}/quest/sprint` }
+      addDropdown(nav, T.quest, navbarSVG.quest, [
+        { label: T.allTime, path: `/${slug}/quest/admin` },
+        { label: T.sprint, path: `/${slug}/quest/sprint` }
       ]);
     } else {
-      addDropdown(nav, "Quest", navbarSVG.quest, [
-        { label: "All time", path: `/${slug}/quest` },
-        { label: "Sprint", path: `/${slug}/quest/sprint` }
+      addDropdown(nav, T.quest, navbarSVG.quest, [
+        { label: T.allTime, path: `/${slug}/quest` },
+        { label: T.sprint, path: `/${slug}/quest/sprint` }
       ]);
     }
 
   } else {
 
     if (canManage) {
-      addItem("Quest", `/${slug}/quest/admin`, navbarSVG.quest);
+      addItem(T.quest, `/${slug}/quest/admin`, navbarSVG.quest);
     } else {
-      addItem("Quest", `/${slug}/quest`, navbarSVG.quest);
+      addItem(T.quest, `/${slug}/quest`, navbarSVG.quest);
     }
 
   }
 
-
   if (hasSprint) {
 
-    addDropdown(nav, "Leaderboard", navbarSVG.leaderboard, [
-      { label: "All time", path: `/${slug}/leaderboard` },
-      { label: "Sprint", path: `/${slug}/leaderboard/${sprintUUID}` }
+    addDropdown(nav, T.leaderboard, navbarSVG.leaderboard, [
+      { label: T.allTime, path: `/${slug}/leaderboard` },
+      { label: T.sprint, path: `/${slug}/leaderboard/${sprintUUID}` }
     ]);
 
   } else {
 
-    addItem("Leaderboard", `/${slug}/leaderboard`, navbarSVG.leaderboard);
+    addItem(T.leaderboard, `/${slug}/leaderboard`, navbarSVG.leaderboard);
 
   }
 
   /* ---------------- INBOX ---------------- */
 
-  addItem("Inbox", `/${slug}/inbox`, navbarSVG.inbox, { cls: "inbox-init" });
+  addItem(T.inbox, `/${slug}/inbox`, navbarSVG.inbox, { cls: "inbox-init" });
 
   /* ---------------- REVIEWS ---------------- */
 
   if (canAccess) {
-    addItem("Reviews", `/${slug}/reviews`, navbarSVG.reviews, { cls: "reviews-init" });
+    addItem(T.reviews, `/${slug}/reviews`, navbarSVG.reviews, { cls: "reviews-init" });
   }
 
   /* ---------------- PARTNERSHIPS ---------------- */
 
   if (isAdmin) {
-    addItem("Partnerships", `/${slug}/partnerships`, navbarSVG.partnerships);
+    addItem(T.partnerships, `/${slug}/partnerships`, navbarSVG.partnerships);
   }
 
-  addItem("Chat", `/chat/${slug}`, navbarSVG.chat, {
+  addItem(T.chat, `/chat/${slug}`, navbarSVG.chat, {
     newTab: true,
     cls: "chat-init",
     id: "caht-go-to"
   });
 
-  
-  addItem("Rewards", `/${slug}/rewards`, navbarSVG.rewards);
+  addItem(T.rewards, `/${slug}/rewards`, navbarSVG.rewards);
+
   /* ---------------- XP + NAME ---------------- */
 
   updateXPCard(ctx);
@@ -5369,8 +5482,6 @@ function buildSidebar(ctx) {
   const nameEl = document.querySelector(".Name-class");
   if (nameEl) nameEl.textContent = ctx.community.name;
 }
-
-
 function updateXPCard(ctx) {
 
   const levelEl = document.querySelector(".level");
@@ -5391,40 +5502,45 @@ function updateXPCard(ctx) {
 
 
 
+function resolveActivePath(redirectPath) {
+  const items = [...document.querySelectorAll(".nav .naved-item[data-path]")];
+  if (!items.length) return redirectPath;
+
+  const clean = (p) => (p || "").split("?")[0].replace(/\/+$/, "");
+  const target = clean(redirectPath);
+
+  const match =
+    items.find((a) => clean(a.dataset.path) === target) ||
+    items.find((a) => target && clean(a.dataset.path).startsWith(target)) ||
+    items.find((a) => target && target.startsWith(clean(a.dataset.path))) ||
+    items[0];
+
+  return match.dataset.path;
+}
+
 async function switchCommunity({ slug, redirectPath, logo, name }) {
-
-  // update global slug
   communitySlug = slug;
-  setCommunityMeta(name, logo);  
+  setCommunityMeta(name, logo);
 
-  // update CSS variable logo
   if (logo) {
-    document.documentElement.style.setProperty(
-      "--logo-url",
-      `url('${logo}')`
-    );
+    document.documentElement.style.setProperty("--logo-url", `url('${logo}')`);
   }
 
-  // update active class
-  document.querySelectorAll(".logo-wrapper").forEach(el => {
-    el.classList.remove("active");
-  });
-
+  document.querySelectorAll(".logo-wrapper").forEach((el) => el.classList.remove("active"));
   const activeLogo = document.querySelector(
     `.link-communites[data-slug="${slug}"] .logo-wrapper`
   );
   if (activeLogo) activeLogo.classList.add("active");
 
-  // update community name if you want
   const nameEl = document.querySelector(".Name-class");
   if (nameEl) nameEl.textContent = name;
 
-  // 🔥 load correct page
   await loadMainSettingsSection(redirectPath, true);
 
   await refreshCommunityNav(slug);
-}
 
+  setActiveNav(resolveActivePath(redirectPath));
+}
 
 function getCommunitySlugFromPath(path = window.location.pathname) {
   const parts = path.split("/").filter(Boolean);
@@ -7340,7 +7456,16 @@ function openLeaveCommunityModal() {
 }
 
 
+const DEFAULT_SPRINT_COLOR = "#4285f4";
 
+function applySprintColor(color) {
+  document.documentElement.style.setProperty("--sprint-color", color || DEFAULT_SPRINT_COLOR);
+}
+
+function resetSprintColor() {
+  window.selectedColor = null;
+  applySprintColor(DEFAULT_SPRINT_COLOR);
+}
 
 async function loadMainSettingsSection(path, push = true, previewMode = false, noSkeleton = false) {
   const protectedRoutes = ["/rewards", "/inbox"];
@@ -7451,6 +7576,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
     }
 
     unloadCurrentScript(); 
+    resetSprintColor()
     document.body.classList.remove('sidebar-open');
     document.body.classList.toggle("preview-mode", previewMode);
 
@@ -7478,7 +7604,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   let cssToLoad = null;
 
   if (isUserQuest) {
-    cssToLoad = "/static/p_quest.css?v=5";
+    cssToLoad = "/static/p_quest.css?v=7";
   }
 
   if (cssToLoad) {
@@ -7536,9 +7662,9 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
 
 
-    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=7";
+    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=8";
 
-    await loadScript("/static/p_quest.js?v=7");
+    await loadScript("/static/p_quest.js?v=8");
 
     if (window.PQUESTModule) {
       window.PQUESTModule.init();
@@ -7606,9 +7732,9 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
 
   if (finalPath.includes("/sprint/edit/")) {
-    __CURRENT_SCRIPT__ = "/static/sprint_panel.js?v=1";
+    __CURRENT_SCRIPT__ = "/static/sprint_panel.js?v=2";
 
-    await loadScript("/static/sprint_panel.js?v=1");
+    await loadScript("/static/sprint_panel.js?v=2");
     if (window.SprintPanelsEdit) {
       window.SprintPanelsEdit.init();
     }
@@ -7952,7 +8078,7 @@ socket.on("request_status_change", (data) => {
         <path d="M12 20h9" />
         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
       </svg>
-      Rename
+      {{ _('Rename') }}
     </div>
 
     <div class="menu-item">
@@ -8005,7 +8131,7 @@ socket.on("request_status_change", (data) => {
       </svg>
 
 
-      Duplicate
+      {{ _('Duplicate') }}
     </div>
 
     <!-- Open in New Tab -->
@@ -8034,7 +8160,7 @@ socket.on("request_status_change", (data) => {
 
 
 
-      Open in New Tab
+      {{ _('Open in New Tab') }}
     </div>
 
     <!-- View as Contributor -->
@@ -8046,7 +8172,7 @@ socket.on("request_status_change", (data) => {
         </g>
       </svg>
 
-      View as Contributor
+      {{ _('View as Contributor') }}
     </div>
 
     <!-- Archive -->
@@ -8074,7 +8200,7 @@ socket.on("request_status_change", (data) => {
 
 
 
-      Archive
+      {{ _('Archive') }}
     </div>
 
     <div class="menu-item un-archive" style="display: none;">
@@ -8106,7 +8232,7 @@ socket.on("request_status_change", (data) => {
       </svg>
 
 
-      UnArchive
+      {{ _('UnArchive') }}
     </div>
     <!-- Delete -->
     <div class="menu-item move">
@@ -8118,7 +8244,7 @@ socket.on("request_status_change", (data) => {
       >
         <path d="M31.762 15.52l-0.265-0.252c-0.005-0.005-0.011-0.007-0.017-0.011l-4.055-3.701c-0.292-0.28-0.764-0.28-1.057 0l-0.172 0.252c-0.292 0.28-0.197 0.732 0.095 1.011l2.39 2.167h-11.605v-11.667l2.167 2.389c0.279 0.292 0.732 0.387 1.011 0.094l0.252-0.171c0.279-0.293 0.279-0.765 0-1.058l-3.537-3.874c-0.086-0.173-0.219-0.317-0.385-0.415l-0.044-0.046c-0.139-0.146-0.323-0.219-0.507-0.218-0.184-0.001-0.368 0.072-0.509 0.218l-0.253 0.264c-0.005 0.005-0.005 0.011-0.011 0.017l-3.61 3.992c-0.279 0.292-0.279 0.764 0 1.057l0.252 0.171c0.279 0.292 0.732 0.197 1.011-0.095l2.161-2.41v11.749h-11.759l2.389-2.167c0.292-0.28 0.387-0.732 0.095-1.011l-0.171-0.252c-0.293-0.28-0.766-0.28-1.058 0l-3.874 3.537c-0.173 0.085-0.317 0.219-0.415 0.384l-0.046 0.044c-0.146 0.139-0.219 0.324-0.218 0.508-0.001 0.184 0.071 0.368 0.218 0.509l0.265 0.253c0.005 0.005 0.011 0.006 0.016 0.011l3.992 3.61c0.292 0.279 0.764 0.279 1.058 0l0.171-0.252c0.292-0.279 0.197-0.733-0.095-1.012l-2.41-2.161h11.844v11.78l-2.161-2.41c-0.28-0.292-0.732-0.387-1.011-0.095l-0.252 0.171c-0.279 0.293-0.279 0.765 0 1.057l3.61 3.992c0.005 0.006 0.006 0.012 0.011 0.017l0.253 0.265c0.141 0.146 0.325 0.219 0.509 0.218 0.183 0.001 0.368-0.072 0.507-0.218l0.253-0.265c0.005-0.005 0.007-0.011 0.012-0.017l3.701-4.055c0.279-0.292 0.279-0.764 0-1.057l-0.252-0.172c-0.279-0.292-0.732-0.197-1.011 0.095l-2.167 2.39v-11.698h11.687l-2.41 2.161c-0.292 0.279-0.387 0.733-0.095 1.012l0.171 0.252c0.293 0.279 0.765 0.279 1.057 0l3.992-3.61c0.006-0.006 0.012-0.006 0.017-0.01l0.265-0.253c0.146-0.14 0.219-0.324 0.218-0.509 0.001-0.183-0.072-0.368-0.218-0.507z"/>
       </svg>
-      Move
+      {{ _('Move') }}
     </div>
     <div class="menu-item delete">
       <svg width="15" height="15" class="triggerDeletePopup" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -8135,7 +8261,7 @@ socket.on("request_status_change", (data) => {
         <line x1="10" y1="9" x2="10" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
         <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
       </svg>
-      Delete
+      {{ _('Delete') }}
     </div>
 </div>
 
@@ -8153,7 +8279,7 @@ socket.on("request_status_change", (data) => {
       <path d="M18.2 2.8a2 2 0 0 1 2.8 2.8L12 14.8l-3.5.9.9-3.5L18.2 2.8z"
             fill="none"/>
     </svg>
-    Edit
+    {{ _('Edit') }}
   </div>
 
   <div class="dropdown-item-quest rename-module">
@@ -8164,7 +8290,7 @@ socket.on("request_status_change", (data) => {
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
     </svg>
-    Rename
+    {{ _('Rename') }}
   </div>
 
   <div class="dropdown-item-quest duplicate-module">
@@ -8216,7 +8342,7 @@ socket.on("request_status_change", (data) => {
       />
     </svg>
 
-    Duplicate
+    {{ _('Duplicate') }}
   </div>
 
   <div class="dropdown-item-quest share-module">
@@ -8230,7 +8356,7 @@ socket.on("request_status_change", (data) => {
       <path d="M4 16v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>
     </svg>
 
-    Share
+    {{ _('Share') }}
   </div>
 
   <div class="dropdown-item-quest delete-module">
@@ -8249,7 +8375,7 @@ socket.on("request_status_change", (data) => {
         <line x1="14" y1="9" x2="14" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
       </svg>
 
-    Delete
+    {{ _('Delete') }}
   </div>
 </div>
 
@@ -8257,10 +8383,10 @@ socket.on("request_status_change", (data) => {
 
 
 <div id="global-filter-dropdown">
-  <div class="filter-item" data-value="all">All</div>
-  <div class="filter-item" data-value="active">Active</div>
-  <div class="filter-item" data-value="draft">Draft</div>
-  <div class="filter-item" data-value="archive">Archived</div>  
+  <div class="filter-item" data-value="all">{{ _('All') }}</div>
+  <div class="filter-item" data-value="active">{{ _('Active') }}</div>
+  <div class="filter-item" data-value="draft">{{ _('Draft') }}</div>
+  <div class="filter-item" data-value="archive">{{ _('Archived') }}</div>  
 </div>
 
 

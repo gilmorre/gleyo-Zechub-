@@ -1,4 +1,4 @@
-<title>My Payments</title>
+<title>{{ _('My Payments') }}</title>
 <style>
   /* ===== tokens from your main stylesheet (only what this page needs) ===== */
   @property --edge-hi { syntax: '<color>'; inherits: true; initial-value: rgba(255,255,255,0.42); }
@@ -64,14 +64,16 @@
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
-    border-radius: 10px;
+    border-radius: 15px;
     z-index: 9999;
     margin-top: 7px;
+    padding: 5px 3px;
     overflow: hidden;
     display: none;
     min-width: 140px;
     width: max-content;
   }
+
   .filter-menu div {
     padding: 8px 12px;
     font-size: 13px;
@@ -190,7 +192,7 @@
 
 <div class="payments-section" style="position: relative; overflow-y: auto !important;">
   <h2 style="margin: 0; padding: 0; font-size: 19px; color: var(--text-main); margin-bottom: 25px !important;">
-    Your Payments for This Community
+    {{ _('Your Payments for This Community') }}
   </h2>
   <div class="filter-dropdown">
     <div class="filter-icon" id="filterToggle" onclick="toggleFilterMenu()" style="display: flex; margin-bottom: 20px;">
@@ -201,10 +203,10 @@
       </svg>
     </div>
     <div class="filter-menu" id="filterMenu">
-      <div onclick="filterPayments('all')">Show All</div>
-      <div onclick="filterPayments('pending')">Pending</div>
-      <div onclick="filterPayments('paid')">Paid</div>
-      <div onclick="filterPayments('expired')">Expired</div>
+      <div onclick="filterPayments('all')">{{ _('Show All') }}</div>
+      <div onclick="filterPayments('pending')">{{ _('Pending') }}</div>
+      <div onclick="filterPayments('paid')">{{ _('Paid') }}</div>
+      <div onclick="filterPayments('expired')">{{ _('Expired') }}</div>
     </div>
   </div>
 
@@ -248,7 +250,7 @@
         {% endfor %}
       </div>
     {% else %}
-      <p class="no-payments" id="noPaymentsMessage">No payments made to this community yet.</p>
+      <p class="no-payments" id="noPaymentsMessage">{{ _('No payments made to this community yet.') }}</p>
     {% endif %}
   </section>
 </div>
@@ -260,6 +262,6 @@
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
         d="M10 18a8 8 0 100-16 8 8 0 000 16zm11 4l-5.2-5.2" />
     </svg>
-    No ID found.
+    {{ _('No ID found.') }}
   </div>
 </div>

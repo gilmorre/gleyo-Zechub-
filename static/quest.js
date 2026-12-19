@@ -1,4 +1,11 @@
 (function () {
+const __dict = (() => {
+  try { return JSON.parse(document.getElementById("quest-i18n")?.textContent || "{}"); }
+  catch { return {}; }
+})();
+const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+const __th = s => __esc(__t(s));
 
 REWARD_ICONS = {
  ALL: `
@@ -91,6 +98,8 @@ token: `  <svg fill="none" viewBox="0 0 24 24" style="margin-right: 5px; overflo
           </svg>`
 };
 
+
+
 let twitterState = "ok"; 
 
 const DraftSvg = `
@@ -139,6 +148,8 @@ nameLoaderStyle.innerHTML = `
 }
 `;
 document.head.appendChild(nameLoaderStyle);
+
+const displayQuestName = n => (n === "Untitled quest" ? __t("Untitled quest") : n);
 
 function showNameLoading(el) {
   if (!el) return;
@@ -227,7 +238,7 @@ function renderTaskTypeIcons(taskTypes) {
 
 function renderStatusBadge(isDraft) {
   const icon = isDraft ? DraftSvg : LiveSvg;
-  const label = isDraft ? "Draft" : "Live";
+  const label = isDraft ? __t("Draft") : __t("Live");
   const cls = isDraft ? "quest-status-draft" : "quest-status-live";
 
   return `
@@ -568,8 +579,7 @@ function initSubquestFiltering() {
 
       trigger.dataset.filter = value;
 
-      const label =
-        value.charAt(0).toUpperCase() + value.slice(1);
+      const label = __t(value.charAt(0).toUpperCase() + value.slice(1));
 
       setTriggerText(label);
 
@@ -853,15 +863,15 @@ function renderWelcomeBlock(containerId = "questContainer") {
       </svg>
 
       <p class="space">
-        <strong>Quest Hub</strong>
-        Welcome to your Quest hub! This is where you create fun quests, tasks, and reward your community for taking actions.
+        <strong>${__th("Quest Hub")}</strong>
+        ${__th("Welcome to your Quest hub! This is where you create fun quests, tasks, and reward your community for taking actions.")}
       </p>
 
       <a href="/${communitySlug}/module"
         class="marakey"
         data-path="/${communitySlug}/module"
         onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path, event)">
-       Create Module
+       ${__th("Create Module")}
       </a>
 
     </div>
@@ -891,7 +901,7 @@ const InnerOnWords = `
 const isMobileInit = window.innerWidth <= 767;
 
 
-const FinalPreview = isMobileInit ? InnerOnWords : "Preview";
+const getFinalPreview = () => (isMobileInit ? InnerOnWords : __t("Preview"));
 
 
 function updateArchiveMenuState(questItem) {
@@ -995,7 +1005,7 @@ function buildModuleElement(quest, communitySlug) {
               </svg>
 
               <div class="quest-link" style="user-select:none !important;">
-                ${subquest.name}
+                ${displayQuestName(subquest.name)}
               </div>
               ${renderStatusBadge(!!subquest.is_draft)}
 
@@ -1027,7 +1037,7 @@ function createQuestModule(quests, communitySlug, isMobile = false, subquestStat
     <div class="inner-most-width"></div>
 
     <div class="filter-trigger" data-filter="all">
-      All
+      ${__th("All")}
       ${InnerSvgDisplay}
     </div>
 
@@ -1040,14 +1050,14 @@ function createQuestModule(quests, communitySlug, isMobile = false, subquestStat
         data-path="/${communitySlug}/quest"
         onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path, true, true)"
         class="highlight">
-        ${FinalPreview}
+        ${getFinalPreview()}
       </a>
 
       <div class="dropdown-wrapper">
         <div class="topbars">
           <div class="browse-wrapper">
             <button class="top-btn dropdown-toggle">
-              <span id="btn-text" class="btn-text">Templates</span>
+              <span id="btn-text" class="btn-text">${__th("Templates")}</span>
               <div class="vertical-line"></div>
               <span id="dropdown-arrow" class="arrow">▼</span>
             </button>
@@ -1075,7 +1085,7 @@ function createQuestModule(quests, communitySlug, isMobile = false, subquestStat
     font-size: 14px;
     height: 100%
   `;
-  noResults.textContent = "No quest found";
+  noResults.textContent = __t("No quest found");
 
   const AllInitQconatin = document.createElement("div");
   AllInitQconatin.className = "allinit-conatin";
@@ -1088,7 +1098,7 @@ function createQuestModule(quests, communitySlug, isMobile = false, subquestStat
         ${NothingHereSvg}
       </div>
       <div class="empty-text">
-        Nothing here yet
+        ${__th("Nothing here yet")}
       </div>    
     </div>
   `;
@@ -1132,7 +1142,7 @@ function initMobileQuestMoveSystem(){
 
     if(originQuestUUID === targetQuestUUID){
       cleanupMobileMove();
-      showToast("Cancelled", "error");
+      showToast(__t("Cancelled"), "error");
       return;
     }
 
@@ -1166,18 +1176,18 @@ function initMobileQuestMoveSystem(){
         showSuccess(`
           <div style="display:flex;align-items:center;gap:10px;">
             ${SuccessAvgInitColored}
-            <span>Moved successfully</span>
+            <span>${__t("Moved successfully")}</span>
           </div>
         `);
         cleanupMobileMove();
 
       } else {
-        showError("Move failed");
+        showError(__t("Move failed"));
         cleanupMobileMove();
       }
 
     }catch(err){
-      showError("Move error");
+      showError(__t("Move error"));
       cleanupMobileMove();
     }
 
@@ -1829,11 +1839,11 @@ function LoadContextitemInit() {
       .trim();
 
     showInputModal({
-      title: "Rename Quest",
-      message: "Enter a new name for this quest",
-      placeholder: "Quest name...",
+      title: __t("Rename Quest"),
+      message: __t("Enter a new name for this quest"),
+      placeholder: __t("Quest name..."),
       defaultValue: oldName,
-      confirmText: "Rename",
+      confirmText: __t("Rename"),
       onConfirm: async (newName) => {
         newName = newName.replace(/\s+/g, " ").trim();
         if (!newName || newName === oldName || !nameEl) return;
@@ -1856,12 +1866,12 @@ function LoadContextitemInit() {
             nameEl.textContent = data.name || newName;
           } else {
             nameEl.textContent = oldName;
-            showError(data.message || "Rename failed");
+            showError(data.message || __t("Rename failed"));
           }
         } catch (err) {
           console.error("Rename subquest error:", err);
           nameEl.textContent = oldName;
-          showError("Rename failed");
+          showError(__t("Rename failed"));
         }
       }
     });
@@ -1887,7 +1897,7 @@ function LoadContextitemInit() {
       questItem.classList.add('mobile-move-active');
       document.documentElement.classList.add('quest-mobile-lock');
 
-      showToast("Tap a module to move here", "success");
+      showToast(__t("Tap a module to move here"), "success");
       return;
     }
 
@@ -1901,10 +1911,10 @@ function LoadContextitemInit() {
     const uuid = window.currentSubquest.dataset.subquestUuid;
 
     showInputModal({
-      title: "Delete Subquest",
-      message: "Are you sure you want to delete this quest? This action cannot be undone.",
-      cancelText: "Cancel",
-      confirmText: "Delete",
+      title: __t("Delete Subquest"),
+      message: __t("Are you sure you want to delete this quest? This action cannot be undone."),
+      cancelText: __t("Cancel"),
+      confirmText: __t("Delete"),
       placeholder: "",
       defaultValue: "",
       onConfirm: () => {
@@ -1927,12 +1937,12 @@ function LoadContextitemInit() {
 
               DelquestUX({
                 module,
-                toast: "Quest deleted",
+                toast: __t("Quest deleted"),
                 toastType: "success"
               });
 
             } else {
-              DelquestUX({ toast: data.message || "Delete failed", toastType: "error" });
+              DelquestUX({ toast: data.message || __t("Delete failed"), toastType: "error" });
             }
           });
 
@@ -1972,7 +1982,7 @@ function LoadContextitemInit() {
 
             questUX({
               module,
-              toast: "Quest archived",
+              toast: __t("Quest archived"),
               toastType: "success"
             });
 
@@ -1983,14 +1993,14 @@ function LoadContextitemInit() {
               module,
               node: window.currentSubquest,
               scrollContainer: module.closest('.scroll-container'),
-              toast: "Quest restored",
+              toast: __t("Quest restored"),
               toastType: "success",
               highlight: true
             });
           }
 
         } else {
-          questUX({ toast: data.message || "Archive failed", toastType: "error" });
+          questUX({ toast: data.message || __t("Archive failed"), toastType: "error" });
         }
       });
 
@@ -2055,7 +2065,7 @@ function LoadContextitemInit() {
                         1.5 1.5 0 0 0 11 3.5z"/>
               </svg>
 
-              <div class="quest-link">${data.name}</div>
+              <div class="quest-link">${displayQuestName(data.name)}</div>
               ${renderStatusBadge(true)}
 
             </div>
@@ -2075,8 +2085,8 @@ function LoadContextitemInit() {
             attachContextMenuEvents(newItem);
 
             const toastMsg = data.skipped_token_reward
-              ? "Quest duplicated — token reward was not copied"
-              : "Quest duplicated successfully";
+              ? __t("Quest duplicated — token reward was not copied")
+              : __t("Quest duplicated successfully");
 
             questUX({
               module,
@@ -2088,7 +2098,7 @@ function LoadContextitemInit() {
             });
           }
         } else {
-          questUX({ toast: data.message || "Duplicate failed", toastType: "error" });
+          questUX({ toast: data.message || __t("Duplicate failed"), toastType: "error" });
         }
       });
 
@@ -2201,7 +2211,7 @@ function initAddSubquestHandlers(scope = null) {
             </svg>
 
             <div class="quest-link" style="user-select:none !important;">
-              ${data.name || 'Untitled quest'}
+              ${displayQuestName(data.name || 'Untitled quest')}
             </div>
             ${renderStatusBadge(true)}
 
@@ -2260,7 +2270,7 @@ function createShareModal() {
     <div class="share-box">
 
       <div class="share-header" id="share-header" style="display:none;">
-        <span>Share this module</span>
+        <span>${__th("Share this module")}</span>
         <button class="share-close">✕</button>
       </div>
 
@@ -2274,35 +2284,35 @@ function createShareModal() {
           <div class="share-circle">
             ${linkSvg}
           </div>
-          <div class="share-label">Copy Link</div>
+          <div class="share-label">${__th("Copy Link")}</div>
         </div>
 
         <div class="share-item" data-type="reddit">
           <div class="share-circle">
             ${redditSvg}
           </div>
-          <div class="share-label">Reddit</div>
+          <div class="share-label">${__th("Reddit")}</div>
         </div>
 
         <div class="share-item" data-type="whatsapp">
           <div class="share-circle">
             ${whatappSVG}
           </div>
-          <div class="share-label">WhatsApp</div>
+          <div class="share-label">${__th("WhatsApp")}</div>
         </div>
 
         <div class="share-item" data-type="x">
           <div class="share-circle">
             ${twitterSvg}
           </div>
-          <div class="share-label">X (Twitter)</div>
+          <div class="share-label">${__th("X (Twitter)")}</div>
         </div>
 
         <div class="share-item" data-type="linkedin">
           <div class="share-circle">
             ${linkedinSvg}
           </div>
-          <div class="share-label">Linkedin</div>
+          <div class="share-label">${__th("Linkedin")}</div>
         </div>
 
       </div>
@@ -2346,7 +2356,7 @@ function createShareModal() {
           input.remove();
         }
 
-        showSuccess("Link copied");
+        showSuccess(__t("Link copied"));
         await closeShareModal();
         return;
       }
@@ -2391,7 +2401,7 @@ async function loadSharePreview(moduleUUID) {
     const data = await res.json();
 
     if (!res.ok) {
-      container.innerHTML = `<div style="color:red;">Failed to load preview</div>`;
+      container.innerHTML = `<div style="color:red;">${__th("Failed to load preview")}</div>`;
       return;
     }
 
@@ -2401,7 +2411,7 @@ async function loadSharePreview(moduleUUID) {
     actions.style.display = "flex";
 
   } catch (e) {
-    container.innerHTML = `<div style="color:red;">Network error</div>`;
+    container.innerHTML = `<div style="color:red;">${__th("Network error")}</div>`;
   }
 }
 
@@ -2543,11 +2553,11 @@ function initModuleCRUDHandlers() {
       const oldName = (titleEl.textContent || "").replace(/\s+/g, " ").trim();
 
       showInputModal({
-        title: "Rename Module",
-        message: "Enter a new name for this module",
-        placeholder: "Module name...",
+        title: __t("Rename Module"),
+        message: __t("Enter a new name for this module"),
+        placeholder: __t("Module name..."),
         defaultValue: oldName,
-        confirmText: "Rename",
+        confirmText: __t("Rename"),
         onConfirm: async (newName) => {
           newName = newName.replace(/\s+/g, " ").trim();
           if (!newName || newName === oldName) return;
@@ -2570,12 +2580,12 @@ function initModuleCRUDHandlers() {
               titleEl.textContent = data.title || data.name || newName;
             } else {
               titleEl.textContent = oldName;
-              showError(data.message || "Rename failed");
+              showError(data.message || __t("Rename failed"));
             }
           } catch (err) {
             console.error("Rename module error:", err);
             titleEl.textContent = oldName;
-            showError("Rename failed");
+            showError(__t("Rename failed"));
           }
         }
       });
@@ -2596,9 +2606,9 @@ function initModuleCRUDHandlers() {
 
       showInputModal({
         title: "Delete Module",
-        message: `Are you sure you want to delete "${moduleName}" module? This action cannot be undone.`,
-        cancelText: "Cancel",
-        confirmText: "Delete",
+        message: __t("Are you sure you want to delete this module? This action cannot be undone."),
+        cancelText: __t("Cancel"),
+        confirmText: __t("Delete"),
         placeholder: "",
         defaultValue: "",
         onConfirm: () => {
@@ -2629,7 +2639,7 @@ function initModuleCRUDHandlers() {
     if (shareBtn) {
       const moduleId = window.activeQuestUUID;
       if (!moduleId) {
-        showError("Module not found");
+        showError(__t("Module not found"));
         return;
       }
 
@@ -2637,7 +2647,7 @@ function initModuleCRUDHandlers() {
       const subquestUUID = firstSubquest?.dataset.subquestUuid;
 
       if (!subquestUUID) {
-        showError("This module can't be shared yet. Add a quest first.");
+        showError(__t("This module can't be shared yet. Add a quest first."));
         hideMenuModule();
         return;
       }
@@ -2666,7 +2676,7 @@ function initModuleCRUDHandlers() {
         }
       })
       .then(res => {
-        if (!res.ok) throw new Error('Duplicate failed');
+        if (!res.ok) throw new Error(__t("Duplicate failed"));
         return res.json();
       })
       .then(data => {
@@ -2674,16 +2684,16 @@ function initModuleCRUDHandlers() {
           appendDuplicatedModule(data.module);
           showSuccess(
             data.skipped_token_reward
-              ? "Module duplicated — token rewards were not copied"
-              : "Module duplicated successfully"
+              ? __t("Module duplicated — token rewards were not copied")
+              : __t("Module duplicated successfully")
           );
         } else {
-          showError(data.message || "Duplicate failed");
+          showError(data.message || __t("Duplicate failed"));
         }
       })
       .catch(err => {
         console.error('Duplicate error:', err);
-        showError("Duplicate failed");
+        showError(__t("Duplicate failed"));
       });
 
       return;
@@ -2814,7 +2824,7 @@ function initSubquestToggles(communityId, scope = null) {
                   fill="currentColor"
                 />
               </svg>
-              No quest in this module
+              ${__t("No quest in this module")}
           </div>
         `);
         return;
@@ -3156,16 +3166,16 @@ const RAW = [
   function buildTaskConfig(type, name, description) {
     switch (type) {
       case "visit-link":
-        return { link: "https://example.com", preview: { title: name, description: description, image: "" } };
+        return { link: "https://example.com", preview: { title: __t(name), description: __t(description), image: "" } };
 
       case "text":
-        return { title: name, description: description, placeholder: "Type here...", auto_validate: false };
+        return { title: __t(name), description: __t(description), placeholder: __t("Type here..."), auto_validate: false };
 
       case "url":
-        return { title: name, description: description, placeholder: "https://example.com", auto_validate: false, track_invites: false };
+        return { title: __t(name), description: __t(description), placeholder: "https://example.com", auto_validate: false, track_invites: false };
 
       case "numbers":
-        return { title: name, description: description, placeholder: "12345", auto_validate: false };
+        return { title: __t(name), description: __t(description), placeholder: "12345", auto_validate: false };
 
       case "file-upload":
         return {
@@ -3174,22 +3184,22 @@ const RAW = [
         };
 
       case "puzzle":
-        return { title: name, description: description, answer: "", placeholder: "Enter secret code...", auto_validate: true };
+        return { title: __t(name), description: __t(description), answer: "", placeholder: __t("Enter secret code..."), auto_validate: true };
 
       case "poll":
         return {
-          title: name,
-          description: description,
-          options: /proposal/i.test(name) ? ["Yes", "No", "Abstain"] : ["Option A", "Option B", "Option C"],
+          title: __t(name),
+          description: __t(description),
+          options: /proposal/i.test(name) ? [__t("Yes"), __t("No"), __t("Abstain")] : [__t("Option A"), __t("Option B"), __t("Option C")],
           multiple: false,
           other: false
         };
 
       case "quiz":
         return {
-          title: name,
-          description: description,
-          options: ["Option A", "Option B", "Option C"],
+          title: __t(name),
+          description: __t(description),
+          options: [__t("Option A"), __t("Option B"), __t("Option C")],
           correct: [0],
           allowMultipleSelection: false,
           multiple: false,
@@ -3205,7 +3215,7 @@ const RAW = [
         };
 
       case "youtube":
-        return { link: "https://youtube.com/", name: "Community channel", icon: "" };
+        return { link: "https://youtube.com/", name: __t("Community channel"), icon: "" };
 
       case "github":
         return {
@@ -3219,8 +3229,8 @@ const RAW = [
 
       case "partnership":
         return {
-          community_name: "Partner community",
-          about: "Join the partner community.",
+          community_name: __t("Partner community"),
+          about: __t("Join the partner community."),
           link: "https://gleyo.app/",
           icon: "",
           community_id: ""
@@ -3228,8 +3238,8 @@ const RAW = [
 
       case "partnership_quest":
         return {
-          community_name: "Partner community",
-          subquest_name: "Partner quest",
+          community_name: __t("Partner community"),
+          subquest_name: __t("Partner quest"),
           link: "https://gleyo.app/",
           icon: "",
           community_id: ""
@@ -3249,14 +3259,14 @@ const RAW = [
         };
 
       case "Optionscale(star)":
-        return { title: name, description: description, starCount: 5 };
+        return { title: __t(name), description: __t(description), starCount: 5 };
 
       case "Optionscale(numbers)":
         return {
-          title: name,
-          description: description,
+          title: __t(name),
+          description: __t(description),
           scale: { from: 1, to: 10 },
-          labels: { left: "Not Likely", right: "Very Likely" }
+          labels: { left: __t("Not Likely"), right: __t("Very Likely") }
         };
 
       case "twitter": {
@@ -3264,8 +3274,8 @@ const RAW = [
           return {
             mode: "engage",
             tweet_link: "",
-            tweet_preview: "Your announcement will appear here.",
-            tweet_author: "Your community",
+            tweet_preview: __t("Your announcement will appear here."),
+            tweet_author: __t("Your community"),
             tweet_handle: "yourcommunity",
             tweet_avatar: "",
             tweet_date: new Date().toISOString(),
@@ -3280,7 +3290,7 @@ const RAW = [
         return {
           mode: "follow",
           profile_link: "https://x.com/",
-          profile_name: "Your community",
+          profile_name: __t("Your community"),
           profile_handle: "yourcommunity",
           profile_avatar: "",
           verified: false,
@@ -3289,24 +3299,26 @@ const RAW = [
       }
 
       case "discord":
-        return { link: "https://discord.gg/", name: "Community Discord", icon: "" };
+        return { link: "https://discord.gg/", name: __t("Community Discord"), icon: "" };
 
       case "telegram":
-        return { link: "https://t.me/", name: "Community Telegram", icon: "" };
+        return { link: "https://t.me/", name: __t("Community Telegram"), icon: "" };
 
       default:
-        return { title: name, description: description };
+        return { title: __t(name), description: __t(description) };
     }
   }
 
-  const TEMPLATES = RAW.map(([name, category, task_types, xp, description, recurrence, streak_enabled], i) => {
+  let TEMPLATES = [];
+function buildTemplates() {
+  TEMPLATES = RAW.map(([name, category, task_types, xp, description, recurrence, streak_enabled], i) => {
     const types = [...new Set(task_types.map(t => TYPE_MAP[t] || t))];
 
     return {
       id: "tpl-" + String(i + 1).padStart(3, "0"),
-      name,
-      category,
-      description,
+      name: __t(name),
+      category: __t(category),
+      description: __t(description),
       xp,
       recurrence: recurrence || null,
       streak_enabled: streak_enabled === true,
@@ -3322,6 +3334,7 @@ const RAW = [
       }]
     };
   });
+}
 
   let modal;
   let creating = false;
@@ -3355,16 +3368,16 @@ const RAW = [
         <div class="tpl-left">
           <div class="tpl-left-head">
             <div class="tpl-left-top">
-              <h3>Create a new quest</h3>
+              <h3>${__th("Create a new quest")}</h3>
               <button class="tpl-close tpl-close-left" aria-label="Close">✕</button>
             </div>
             <button class="tpl-scratch" id="tpl-scratch">
-              <b>Start from scratch</b>
-              <span>Begin with a blank slate</span>
+              <b>${__th("Start from scratch")}</b>
+              <span>${__th("Begin with a blank slate")}</span>
             </button>
-            <div class="tpl-or">or</div>
+            <div class="tpl-or">${__th("or")}</div>
             <div class="tpl-search-wrap">
-              <input id="tpl-search" class="tpl-search" type="text" placeholder="Search ${TEMPLATES.length} templates...">
+              <input id="tpl-search" class="tpl-search" type="text" placeholder="${esc(__t('Search templates...'))}">
             </div>
           </div>
           <div class="tpl-list" id="tpl-list"></div>
@@ -3378,7 +3391,7 @@ const RAW = [
                   <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
-              <span class="tpl-right-title" id="tpl-right-title">Select a template</span>
+              <span class="tpl-right-title" id="tpl-right-title">${__th("Select a template")}</span>
             </div>
             <button class="tpl-close" aria-label="Close">✕</button>
           </div>
@@ -3387,14 +3400,14 @@ const RAW = [
             <div class="tpl-dd" id="tpl-dd">
               <input type="hidden" id="tpl-module">
               <button type="button" class="tpl-dd-trigger" id="tpl-dd-trigger">
-                <span class="tpl-dd-label" id="tpl-dd-label">Select module</span>
+                <span class="tpl-dd-label" id="tpl-dd-label">${__th("Select module")}</span>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
                   <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
               <div class="tpl-dd-menu" id="tpl-dd-menu"></div>
             </div>
-            <button class="tpl-use" id="tpl-use">Use template</button>
+            <button class="tpl-use" id="tpl-use">${__th("Use template")}</button>
           </div>
         </div>
 
@@ -3445,7 +3458,7 @@ const RAW = [
 
   function setModule(id) {
     const items = modal.querySelectorAll(".tpl-dd-item");
-    let name = "Select module";
+    let name = __t("Select module");
 
     items.forEach(el => {
       const on = el.dataset.id === id;
@@ -3464,7 +3477,7 @@ const RAW = [
 
     menu.innerHTML = mods.map(m => {
       const id = m.id.replace("module-", "");
-      const name = m.querySelector(".module-title")?.textContent.trim() || "Module";
+      const name = m.querySelector(".module-title")?.textContent.trim() || __t("Module");
       return `
         <div class="tpl-dd-item" data-id="${id}">
           <span class="tpl-dd-name">${esc(name)}</span>
@@ -3489,7 +3502,7 @@ const RAW = [
     const box = modal.querySelector("#tpl-list");
 
     if (!list.length) {
-      box.innerHTML = `<div class="tpl-empty">No template found</div>`;
+      box.innerHTML = `<div class="tpl-empty">${__th("No template found")}</div>`;
       return;
     }
 
@@ -3519,9 +3532,9 @@ const RAW = [
     const href = upgrade
       ? `/community/${communitySlug}/settings/billing`
       : `/community/${communitySlug}/settings/integrations/twitter`;
-    const title = upgrade ? "Twitter tasks need a paid plan" : "Connect your X account";
-    const link  = upgrade ? "Upgrade your plan" : "Connect your X account";
-    const rest  = upgrade ? "to use Twitter tasks." : "in settings to use Twitter tasks.";
+    const title = upgrade ? __t("Twitter tasks need a paid plan") : __t("Connect your X account");
+    const link  = upgrade ? __t("Upgrade your plan") : __t("Connect your X account");
+    const rest  = upgrade ? __t("to use Twitter tasks.") : __t("in settings to use Twitter tasks.");
 
     return `
       <div class="tpl-locked">
@@ -3618,7 +3631,7 @@ async function selectTemplate(id) {
   } catch (err) {
     console.error(err);
     if (modal && state.activeId === id) {
-      pane.innerHTML = `<div class="tpl-empty">Could not load preview</div>`;
+      pane.innerHTML = `<div class="tpl-empty">${__th("Could not load preview")}</div>`;
     }
   }
 }
@@ -3631,7 +3644,7 @@ async function useTemplate(templateId, btn) {
   if (isTwitterLocked(tpl)) return;                        // then check lock
 
   const moduleId = modal ? modal.querySelector("#tpl-module").value : "";
-  if (!moduleId) return showError("Create a module first");
+  if (!moduleId) return showError(__t("Create a module first"));
 
   creating = true;
   const original = btn.innerHTML;
@@ -3662,10 +3675,10 @@ async function useTemplate(templateId, btn) {
       loadMainSettingsSection(data.redirect);
       return;
     }
-    showToast(data.error || "Failed to use template");
+    showToast(data.error || __t("Failed to use template"));
   } catch (err) {
     console.error(err);
-    showToast("Failed to use template");
+    showToast(__t("Failed to use template"));
   }
 
   creating = false;
@@ -3676,7 +3689,7 @@ async function useTemplate(templateId, btn) {
 
   async function startFromScratch() {
     const moduleId = modal.querySelector("#tpl-module").value;
-    if (!moduleId) return showError("Create a module first");
+    if (!moduleId) return showError(__t("Create a module first"));
 
     try {
       const res = await fetch(`/create_subquest/${moduleId}`, {
@@ -3689,16 +3702,17 @@ async function useTemplate(templateId, btn) {
         close();
         loadMainSettingsSection(`/${communitySlug}/quest/admin/${moduleId}/${data.subquest_uuid}`);
       } else {
-        showError(data.message || "Could not create quest");
+        showError(data.message || __t("Could not create quest"));
       }
     } catch (err) {
       console.error(err);
-      showError("Network error");
+      showError(__t("Network error"));
     }
   }
 
   function open() {
     if (modal || document.getElementById("tpl-modal")) return;
+    buildTemplates();
 
     build();
     fillModules();

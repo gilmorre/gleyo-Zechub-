@@ -146,7 +146,7 @@ html.modal-open,body.modal-open{overflow:hidden;height:100%;touch-action:none;}
 .zec-badge-tag{background:rgba(244,183,40,.12);color:#f4b728;border:1px solid rgba(244,183,40,.22);}
 @keyframes rspin{to{transform:rotate(360deg);}}
 </style>
-<title>Wallet</title>
+<title>{{ _('Wallet') }}</title>
 
 <div class="shell-active-zec">
   <div class="card-wall zec-card">
@@ -159,32 +159,32 @@ html.modal-open,body.modal-open{overflow:hidden;height:100%;touch-action:none;}
             <line x1="12" y1="7" x2="12" y2="9" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
             <line x1="12" y1="15" x2="12" y2="17" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
           </svg>
-          Zcash
+          {{ _('Zcash') }}
         </div>
       </div>
-      <h1>Zcash Wallet</h1>
+      <h1>{{ _('Zcash Wallet') }}</h1>
       <p style="font-size:13px;line-height:1.5;color:var(--muted)">
-        Shielded privacy payments with memo verification. Native ZEC authentication.
+        {{ _('Shielded privacy payments with memo verification. Native ZEC authentication.') }}
       </p>
     </div>
 
     <div id="zec-state-nc" class="state {% if not zec_wallet or not zec_wallet.is_active %}active{% endif %}">
       <button class="connect-btn zec-connect-btn" onclick="loadZecModal(this)">
-        Verify with Zcash
+        {{ _('Verify with Zcash') }}
       </button>
-      <div class="note">Zkool · Zingo! · Zodl</div>
+      <div class="note">{{ _('Zkool · Zingo! · Zodl') }}</div>
     </div>
 
     <div id="zec-state-c" class="state {% if zec_wallet and zec_wallet.is_active %}active{% endif %}">
       <div class="info-box">
         <div class="row">
-          <span class="lbl">Wallet</span>
+          <span class="lbl">{{ _('Wallet') }}</span>
           <span id="zec-wallet-lbl" style="font-size:13px;font-weight:550;">
             {{ zec_wallet.wallet_name|capitalize if zec_wallet and zec_wallet.wallet_name else "—" }}
           </span>
         </div>
         <div class="row">
-          <span class="lbl">Address</span>
+          <span class="lbl">{{ _('Address') }}</span>
           <span id="zec-addr" class="addr">
             {% if zec_wallet and zec_wallet.address %}
               {{ zec_wallet.address[:8] }}…{{ zec_wallet.address[-6:] }}
@@ -192,18 +192,18 @@ html.modal-open,body.modal-open{overflow:hidden;height:100%;touch-action:none;}
           </span>
         </div>
         <div class="row">
-          <span class="lbl">Network</span>
-          <span style="font-size:12px;color:var(--muted)">Zcash Mainnet · Shielded</span>
+          <span class="lbl">{{ _('Network') }}</span>
+          <span style="font-size:12px;color:var(--muted)">{{ _('Zcash Mainnet · Shielded') }}</span>
         </div>
         <div class="row">
-          <span class="lbl">Verification</span>
+          <span class="lbl">{{ _('Verification') }}</span>
           <span id="zec-sig-status" style="font-size:11px;font-weight:550;display:flex;align-items:center;gap:3px;color:{% if zec_wallet %}var(--green){% else %}var(--muted){% endif %}">
             {% if zec_wallet %}
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="16" viewBox="-5 -10 110 135" fill="currentColor" stroke="currentColor" style="position:relative; top:2px">
                 <path d="m85.652 6.5938c-15.199 4.6992-33.309 28.609-50.668 53.164-7.3672-12.414-15.172-16.559-23.242-12.312-0.99609 0.52344-1.6523 1.5273-1.7344 2.6562-0.082031 1.1406 0.42969 2.2422 1.3555 2.918 5.8516 4.2734 11.922 11.848 19.141 23.84v-0.003906c1.2891 2.1758 3.6328 3.5039 6.1562 3.4883h0.11719c2.6016-0.023438 4.9844-1.4453 6.2461-3.7188 7.0234-12.734 14.738-25.07 23.109-36.957 6.8594-9.75 14.508-18.926 22.867-27.43 1.125-1.1016 1.332-2.8359 0.5-4.1719-0.77734-1.332-2.3789-1.9453-3.8477-1.4727z"/>
               </svg>
-              Verified
-            {% else %}Not verified{% endif %}
+              {{ _('Verified') }}
+            {% else %}{{ _('Not verified') }}{% endif %}
           </span>
         </div>
       </div>
@@ -214,7 +214,7 @@ html.modal-open,body.modal-open{overflow:hidden;height:100%;touch-action:none;}
         {% endif %}
       </div>
 
-      <button class="disc-btn" onclick="disconnectZec()">Disconnect Zcash</button>
+      <button class="disc-btn" onclick="disconnectZec()">{{ _('Disconnect Zcash') }}</button>
     </div>
   </div>
 </div>

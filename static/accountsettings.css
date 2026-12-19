@@ -1754,6 +1754,8 @@ body.swipe-locked {
   font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.16em;
+  padding-left: 0.16em; 
+  text-align: center;
   text-transform: uppercase;
   color: var(--pc-label);
 }

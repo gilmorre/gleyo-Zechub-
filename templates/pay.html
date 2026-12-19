@@ -5,7 +5,7 @@
   <link rel="stylesheet" href="/static/pay.css" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
-  <title>Payment</title>
+  <title>{{ _('Payment') }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700&family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1152,35 +1152,35 @@
       <div class="left-panel-form">
 
         <div class="brand">
-          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png" alt="Gleyo" class="brand-mark">
-          <span class="brand-name">Gleyo</span>
+          <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png" alt="{{ _('Gleyo') }}" class="brand-mark">
+          <span class="brand-name">{{ _('Gleyo') }}</span>
         </div>
 
-        <h1>Send Payment</h1>
-        <p class="form-subtitle">Shielded · Private · Instant</p>
+        <h1>{{ _('Send Payment') }}</h1>
+        <p class="form-subtitle">{{ _('Shielded · Private · Instant') }}</p>
 
         <!-- TOKEN + NETWORK SELECTS -->
         <div class="selects-row">
           <div class="field-group">
-            <label class="field-label" for="token">Token</label>
+            <label class="field-label" for="token">{{ _('Token') }}</label>
             <div class="select-wrapper">
               <div class="custom-select" id="token-select" tabindex="0">
-                <span class="selected-label" id="token-selected-label">Select token</span>
+                <span class="selected-label" id="token-selected-label">{{ _('Select token') }}</span>
                 <span class="chevron"></span>
               </div>
               <div class="options-list" id="token-options">
-                <div class="option-item" data-value="USDT">USDT</div>
-                <div class="option-item" data-value="USDC">USDC</div>
-                <div class="option-item" data-value="ZEC">ZEC</div>
+                <div class="option-item" data-value="USDT">{{ _('USDT') }}</div>
+                <div class="option-item" data-value="USDC">{{ _('USDC') }}</div>
+                <div class="option-item" data-value="ZEC">{{ _('ZEC') }}</div>
               </div>
             </div>
           </div>
 
           <div class="field-group">
-            <label class="field-label" for="network">Network</label>
+            <label class="field-label" for="network">{{ _('Network') }}</label>
             <div class="select-wrapper">
               <div class="custom-select disabled" id="network-select" tabindex="0">
-                <span class="selected-label" id="network-selected-label">Select token first</span>
+                <span class="selected-label" id="network-selected-label">{{ _('Select token first') }}</span>
                 <span class="chevron"></span>
               </div>
               <div class="options-list" id="network-options"></div>
@@ -1189,7 +1189,7 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label" id="amount-label" for="amount">Amount</label>
+          <label class="field-label" id="amount-label" for="amount">{{ _('Amount') }}</label>
           <div class="amount-wrap">
             <input
               class="glass-input"
@@ -1203,13 +1203,13 @@
               spellcheck="false"
               placeholder="0.0000"
             />
-            <span class="zec-badge" id="amount-badge">TOKEN</span>
+            <span class="zec-badge" id="amount-badge">{{ _('TOKEN') }}</span>
           </div>
           <div class="convert-preview" id="convert-preview"></div>
         </div>
 
         <div class="field-group">
-          <label class="field-label" id="note-label" for="note">Memo</label>
+          <label class="field-label" id="note-label" for="note">{{ _('Memo') }}</label>
           <textarea
             class="glass-input"
             id="note"
@@ -1218,11 +1218,11 @@
             autocorrect="off"
             autocapitalize="off"
             spellcheck="false"
-            placeholder="Optional memo..."
+            placeholder="{{ _('Optional memo...') }}"
           ></textarea>
         </div>
 
-        <span class="refund-link" onclick="openRefundPolicy()">View Refund Policy</span>
+        <span class="refund-link" onclick="openRefundPolicy()">{{ _('View Refund Policy') }}</span>
 
         <button class="btn-generate" id="generate-btn">
           <span id="generate-btn-content" style="display:flex;align-items:center;gap:8px;">
@@ -1231,14 +1231,14 @@
               <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="17" y="17" width="1" height="1"/>
               <rect x="14" y="14" width="1" height="1"/>
             </svg>
-            Generate Payment Info
+            {{ _('Generate Payment Info') }}
           </span>
         </button>
 
       </div>
 
       <div class="left-panel-image">
-        <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/multi-token-off-ramp.png" alt="Payment" loading="lazy" decoding="async">
+        <img src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/multi-token-off-ramp.png" alt="{{ _('Payment') }}" loading="lazy" decoding="async">
       </div>
     </div>
 
@@ -1247,7 +1247,7 @@
         <div class="rp-topbar">
           <span class="rp-topbar-spacer" aria-hidden="true"></span>
           <div id="timer"></div>
-          <div class="rp-icon-btn" id="info-btn" aria-label="Info">
+          <div class="rp-icon-btn" id="info-btn" aria-label="{{ _('Info') }}">
             <svg
                 fill="var(--text-main)"
                 xmlns="http://www.w3.org/2000/svg"
@@ -1261,8 +1261,8 @@
         <div class="payment-info-box" id="payment-info">
 
           <div class="rp-amount-label-row">
-            <span class="rp-amount-label">Deposit Amount</span>
-            <button class="rp-copy-amount-btn" id="copy-amount-btn" aria-label="Copy amount">
+            <span class="rp-amount-label">{{ _('Deposit Amount') }}</span>
+            <button class="rp-copy-amount-btn" id="copy-amount-btn" aria-label="{{ _('Copy amount') }}">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -1296,7 +1296,7 @@
               <svg id="check-icon" xmlns="http://www.w3.org/2000/svg" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
-              <span id="copy-text">Copy</span>
+              <span id="copy-text">{{ _('Copy') }}</span>
             </button>
 
             <button class="share-button" id="share-btn">
@@ -1305,13 +1305,13 @@
                 <rect x="3" y="14" width="7" height="7" rx="1.5"/>
                 <path d="M14 14h3v3M20 14v3h-3M14 20h3"/>
               </svg>
-              <span>Share QR</span>
+              <span>{{ _('Share QR') }}</span>
             </button>
           </div>
 
           <p class="rp-instruction" id="rp-instruction"></p>
 
-          <button class="check-paid-btn" id="check-paid-btn">I've sent the funds</button>
+          <button class="check-paid-btn" id="check-paid-btn">{{ _('I\'ve sent the funds') }}</button>
           <div class="check-paid-cooldown" id="check-paid-cooldown"></div>
 
         </div>
@@ -1323,33 +1323,33 @@
 
   <div id="refund-modal" class="modal">
     <div class="modal-content">
-      <span class="close" onclick="closeRefundPolicy()" aria-label="Close">&#x2715;</span>
+      <span class="close" onclick="closeRefundPolicy()" aria-label="{{ _('Close') }}">&#x2715;</span>
       <h2>
         <span class="modal-icon">
           <svg width="14" height="14" fill="yellow" version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 105.802 122.88" enable-background="new 0 0 105.802 122.88" xml:space="preserve"><g><path fill-rule="evenodd" clip-rule="evenodd" d="M105.689,0H0.112v60.381c-1.824,26.659,18.714,50.316,52.789,62.499 c34.074-12.183,54.613-35.84,52.789-62.499V0L105.689,0z M52.869,8.61H9.417v48.832c-0.022,0.313-0.039,0.625-0.053,0.938h43.504 v49.557l0.142,0.052c27.313-9.715,43.927-28.454,42.962-49.646H52.869V8.61L52.869,8.61z"/></g>
           </svg>
         </span>
-        Refund Policy
+        {{ _('Refund Policy') }}
       </h2>
       <ul>
-        <li>Payments on Gleyo can be initiated in USDT, USDC, or ZEC, but always settle on-chain in ZEC (Zcash).</li>
-        <li>If you pay with USDT or USDC, the ZEC amount shown on the invoice is a conversion locked in at the time the invoice is generated. That is the exact amount that must be sent — not the original USDT/USDC figure.</li>
-        <li>Due to the irreversible nature of blockchain transactions, completed and confirmed payments cannot be cancelled or reversed.</li>
-        <li>If you accidentally send an incorrect amount, contact support immediately. Assistance is reviewed case-by-case and is not guaranteed.</li>
-        <li>Payments sent to an incorrect wallet address cannot be recovered by Gleyo.</li>
-        <li><span>ZEC payments must include the memo shown on the payment screen. If you forgot to include the memo when depositing with ZEC, please contact <a href="mailto:gilmore@gleyo.app" style="color:var(--accent-color);text-decoration:underline;text-underline-offset:2px;">gilmore@gleyo.app</a>.</span></li>
-        <li>If a payment fails due to a platform error, eligible refunds will be issued in ZEC to the wallet address provided during review.</li>
-        <li>Blockchain network fees required to process a refund may be deducted from the refunded amount.</li>
-        <li>For refund inquiries, contact support through the Gleyo support system.</li>
+        <li>{{ _('Payments on Gleyo can be initiated in USDT, USDC, or ZEC, but always settle on-chain in ZEC (Zcash).') }}</li>
+        <li>{{ _('If you pay with USDT or USDC, the ZEC amount shown on the invoice is a conversion locked in at the time the invoice is generated. That is the exact amount that must be sent — not the original USDT/USDC figure.') }}</li>
+        <li>{{ _('Due to the irreversible nature of blockchain transactions, completed and confirmed payments cannot be cancelled or reversed.') }}</li>
+        <li>{{ _('If you accidentally send an incorrect amount, contact support immediately. Assistance is reviewed case-by-case and is not guaranteed.') }}</li>
+        <li>{{ _('Payments sent to an incorrect wallet address cannot be recovered by Gleyo.') }}</li>
+        <li><span>{{ _('ZEC payments must include the memo shown on the payment screen. If you forgot to include the memo when depositing with ZEC, please contact') }} <a href="mailto:gilmore@gleyo.app" style="color:var(--accent-color);text-decoration:underline;text-underline-offset:2px;">{{ _('gilmore@gleyo.app') }}</a>.</span></li>
+        <li>{{ _('If a payment fails due to a platform error, eligible refunds will be issued in ZEC to the wallet address provided during review.') }}</li>
+        <li>{{ _('Blockchain network fees required to process a refund may be deducted from the refunded amount.') }}</li>
+        <li>{{ _('For refund inquiries, contact support through the Gleyo support system.') }}</li>
       </ul>
     </div>
   </div>
 
   <div id="share-modal" class="modal">
     <div class="modal-content" id="share-modal-content">
-      <span class="close" onclick="closeShareModal()" aria-label="Close">&#x2715;</span>
+      <span class="close" onclick="closeShareModal()" aria-label="{{ _('Close') }}">&#x2715;</span>
       <h2> 
-        Share Payment
+        {{ _('Share Payment') }}
       </h2>
 
       <div id="share-qr-preview" style="display:flex;align-items:center;justify-content:center;margin-bottom:18px;">
@@ -1367,7 +1367,7 @@
               <path d="M435.689 74.468C387.754 26.471 324 .025 256.071 0 116.098 0 2.18 113.906 2.131 253.916c-.024 44.758 11.677 88.445 33.898 126.946L0 512.459l134.617-35.311c37.087 20.238 78.85 30.891 121.345 30.903h.109c139.949 0 253.88-113.917 253.928-253.928.024-67.855-26.361-131.645-74.31-179.643v-.012zm-179.618 390.7h-.085c-37.868-.011-75.016-10.192-107.428-29.417l-7.707-4.577-79.886 20.953 21.32-77.889-5.017-7.987c-21.125-33.605-32.29-72.447-32.266-112.322.049-116.366 94.729-211.046 211.155-211.046 56.373.025 109.364 22.003 149.214 61.903 39.853 39.888 61.781 92.927 61.757 149.313-.05 116.377-94.728 211.058-211.057 211.058v.011zm115.768-158.067c-6.344-3.178-37.537-18.52-43.358-20.639-5.82-2.119-10.044-3.177-14.27 3.178-4.225 6.357-16.388 20.651-20.09 24.875-3.702 4.238-7.403 4.762-13.747 1.583-6.343-3.178-26.787-9.874-51.029-31.487-18.86-16.827-31.597-37.598-35.297-43.955-3.702-6.355-.39-9.789 2.775-12.943 2.849-2.848 6.344-7.414 9.522-11.116s4.225-6.355 6.343-10.581c2.12-4.238 1.06-7.937-.522-11.117-1.584-3.177-14.271-34.409-19.568-47.108-5.151-12.37-10.385-10.69-14.269-10.897-3.703-.183-7.927-.219-12.164-.219s-11.105 1.582-16.925 7.939c-5.82 6.354-22.209 21.709-22.209 52.927 0 31.22 22.733 61.405 25.911 65.642 3.177 4.237 44.745 68.318 108.389 95.812 15.135 6.538 26.957 10.446 36.175 13.368 15.196 4.834 29.027 4.153 39.96 2.52 12.19-1.825 37.54-15.353 42.824-30.172 5.283-14.818 5.283-27.529 3.701-30.172-1.582-2.641-5.819-4.237-12.163-7.414l.011-.024z"/>
             </svg>
           </div>
-          <div class="share-label">WhatsApp</div>
+          <div class="share-label">{{ _('WhatsApp') }}</div>
         </div>
         <div class="share-item" data-type="telegram">
           <div class="share-circle">
@@ -1375,7 +1375,7 @@
               <path d="M21.94 4.11c.29-1.23-.94-2.2-2.05-1.71L2.4 9.9c-1.13.48-1.15 2.09-.03 2.6l4.36 1.99 1.62 5.24c.19.62.98.78 1.4.28l2.44-2.93 4.4 3.35c.86.65 2.1.2 2.36-.85L21.94 4.11zM8.6 13.05l9.63-6.5c.22-.15.44.14.25.32l-8.1 7.5c-.32.3-.53.7-.6 1.14l-.28 1.83-.9-4.29z"/>
             </svg>
           </div>
-          <div class="share-label">Telegram</div>
+          <div class="share-label">{{ _('Telegram') }}</div>
         </div>
         <div class="share-item" data-type="sms">
           <div class="share-circle">
@@ -1383,7 +1383,7 @@
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
-          <div class="share-label">SMS</div>
+          <div class="share-label">{{ _('SMS') }}</div>
         </div>
       </div>
     </div>
@@ -1533,7 +1533,48 @@
       }, 2600);
     }
   </script>
+<script type="application/json" id="account-i18n">
+{{ {
+  "Select a token first": _("Select a token first"),
+  "Refundable Address": _("Refundable Address"),
+  "Enter your wallet address for refunds...": _("Enter your wallet address for refunds..."),
+  "Select network": _("Select network"),
+  "Fetching conversion rate…": _("Fetching conversion rate…"),
+  "Could not fetch conversion rate — try again.": _("Could not fetch conversion rate — try again."),
+  "I've sent the funds": _("I've sent the funds"),
+  "Checking payment...": _("Checking payment..."),
+  "Payment received!": _("Payment received!"),
+  "Payment swapping — this will confirm automatically, no need to click again...": _("Payment swapping — this will confirm automatically, no need to click again..."),
+  "Payment detected — waiting for network confirmation, this will confirm automatically...": _("Payment detected — waiting for network confirmation, this will confirm automatically..."),
+  "Session expired": _("Session expired"),
+  "Copied": _("Copied"),
+  "Copy": _("Copy"),
+  "Copy failed. Please copy manually.": _("Copy failed. Please copy manually."),
+  "Amount copied": _("Amount copied"),
+  "Memo (required)": _("Memo (required)"),
+  "Memo copied": _("Memo copied"),
+  "wallet on": _("wallet on"),
+  "Zcash": _("Zcash"),
+  "to send funds. Include this memo exactly as shown, otherwise your payment cannot be detected:": _("to send funds. Include this memo exactly as shown, otherwise your payment cannot be detected:"),
+  "on": _("on"),
+  "wallet to deposit funds. Depositing other assets may result in loss of funds. This settles as": _("wallet to deposit funds. Depositing other assets may result in loss of funds. This settles as"),
+  "Please select a token.": _("Please select a token."),
+  "Please select a network.": _("Please select a network."),
+  "Please enter your refundable wallet address.": _("Please enter your refundable wallet address."),
+  "Unable to fetch conversion rate right now. Please try again.": _("Unable to fetch conversion rate right now. Please try again."),
+  "⚠️ Restored active payment": _("⚠️ Restored active payment")
+} | tojson }}
+</script>
 
+<script>
+  const __dict = (() => {
+    try { return JSON.parse(document.getElementById("account-i18n")?.textContent || "{}"); }
+    catch { return {}; }
+  })();
+  const __esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const __t  = s => (Object.prototype.hasOwnProperty.call(__dict, s) && __dict[s]) || s;
+  const __th = s => __esc(__t(s));
+</script>
   <audio id="payment-sound" src="/static/success.mp3" preload="auto"></audio>
 
 </body>

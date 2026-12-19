@@ -671,17 +671,17 @@ textarea { min-height: 96px; resize: vertical; }
 
   <div class="sprint-wrapper">
 
-        <h2>Create Sprint</h2>
+        <h2>{{ _('Create Sprint') }}</h2>
 
         <div class="form-group">
-          <label for="title" class="family">Sprint Name</label>
+          <label for="title" class="family">{{ _('Sprint Name') }}</label>
           <input
             type="text"
             name="title"
             maxlength="100"
             id="title"
             class="family"
-            placeholder="Sprint name"
+            placeholder="{{ _('Sprint name') }}"
             required
             autocomplete="off"
             autocorrect="off"
@@ -691,14 +691,14 @@ textarea { min-height: 96px; resize: vertical; }
         </div>
 
         <div class="form-group">
-          <label for="description">Description <span class="optional">Optional</span></label>
-          <textarea name="description" style="width: 100%;" id="description" maxlength="500" rows="3" placeholder="What is the goal of the sprint?"></textarea>
+          <label for="description">{{ _('Description') }} <span class="optional">{{ _('Optional') }}</span></label>
+          <textarea name="description" style="width: 100%;" id="description" maxlength="500" rows="3" placeholder="{{ _('What is the goal of the sprint?') }}"></textarea>
         </div>
 
         <div class="picker-box-con">
 
           <div class="form-group date column">
-            <label for="start_date">Start Date</label>
+            <label for="start_date">{{ _('Start Date') }}</label>
             <div class="picker-box" id="start_date">
               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
                   stroke="currentColor" stroke-width="2"
@@ -717,7 +717,7 @@ textarea { min-height: 96px; resize: vertical; }
               <input
                 type="text"
                 name="start_date_display"
-                placeholder="Select start date & time"
+                placeholder="{{ _('Select start date & time') }}"
                 required
                 readonly
                 autocomplete="off"
@@ -726,7 +726,7 @@ textarea { min-height: 96px; resize: vertical; }
           </div>
 
           <div class="form-group column">
-            <label for="end_date">End Date</label>
+            <label for="end_date">{{ _('End Date') }}</label>
             <div class="picker-box" id="end_date">
               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"
                   stroke="currentColor" stroke-width="2"
@@ -745,7 +745,7 @@ textarea { min-height: 96px; resize: vertical; }
               <input
                 type="text"
                 name="end_date_display"
-                placeholder="Select end date & time"
+                placeholder="{{ _('Select end date & time') }}"
                 required
                 readonly
               />
@@ -754,33 +754,33 @@ textarea { min-height: 96px; resize: vertical; }
           <input type="hidden" id="start_date_iso" name="start_date">
           <input type="hidden" id="end_date_iso" name="end_date">
 
-          <small class="timezone-label">Timezone: Detecting...</small>
+          <small class="timezone-label">{{ _('Timezone: Detecting...') }}</small>
         </div>
 
         <!-- 1) REWARD DISTRIBUTION -->
         {% if status == 'paid' %}
           <div class="reward-option">
             <div class="reward-legend">
-              Reward Distribution
+              {{ _('Reward Distribution') }}
               <span class="jason">
                 {{ status }}
               </span>
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <strong>Distribution by Gleyo</strong>
+              <strong>{{ _('Distribution by Gleyo') }}</strong>
             </div>
             <br />
           </div>
         {% else %}
           <div class="reward-option">
-            <div class="reward-legend">Reward Distribution</div>
+            <div class="reward-legend">{{ _('Reward Distribution') }}</div>
             <div style="margin-bottom: 2px !important; margin: 0; padding: 0;"></div>
 
             <label class="reward-choice">
               <input type="radio" name="distribution" value="pay_to_creator" required />
               <div class="choice-content">
-                <strong>Platform distribution</strong>
-                <span>Gleyo handles reward delivery</span>
+                <strong>{{ _('Platform distribution') }}</strong>
+                <span>{{ _('Gleyo handles reward delivery') }}</span>
               </div>
             </label>
 
@@ -792,8 +792,8 @@ textarea { min-height: 96px; resize: vertical; }
             <label class="reward-choice">
               <input type="radio" name="distribution" value="self_distribute" required />
               <div class="choice-content">
-                <strong>Self distribution</strong>
-                <span>You manually send rewards</span>
+                <strong>{{ _('Self distribution') }}</strong>
+                <span>{{ _('You manually send rewards') }}</span>
               </div>
             </label>
           </div>
@@ -803,14 +803,14 @@ textarea { min-height: 96px; resize: vertical; }
         <div class="rewards-collapse" id="rewardsCollapse">
           <div class="rewards-inner">
             <div class="form-group">
-              <label for="rewards">Rewards</label>
+              <label for="rewards">{{ _('Rewards') }}</label>
               <textarea
                 style="width: 100%;"
                 name="rewards"
                 id="rewards"
                 maxlength="500"
                 rows="3"
-                placeholder="Add reward description..."
+                placeholder="{{ _('Add reward description...') }}"
                 {% if status == 'paid' %}readonly class="readonly"{% endif %}
               >{% if status == 'paid' %}{{ note }}{% endif %}</textarea>
             </div>
@@ -819,15 +819,15 @@ textarea { min-height: 96px; resize: vertical; }
 
         <!-- 3) END REWARD ZONE -->
         <div class="form-group">
-          <label for="end_zone">End Reward Zone <span class="optional">Optional</span></label>
-          <input type="number" name="end_zone" id="end_zone" min="0" placeholder="e.g. 10" />
+          <label for="end_zone">{{ _('End Reward Zone') }} <span class="optional">{{ _('Optional') }}</span></label>
+          <input type="number" name="end_zone" id="end_zone" min="0" placeholder="{{ _('e.g. 10') }}" />
         </div>
 
         <div class="form-group">
-          <label for="color">Color <span class="optional">Optional</span></label>
+          <label for="color">{{ _('Color') }} <span class="optional">{{ _('Optional') }}</span></label>
           <div class="orion-dropdown-wrapper">
             <button type="button" class="orion-toggle-btn" id="orion-toggle-picker" style="position: relative;">
-              <img src="https://cdn2.iconfinder.com/data/icons/tritone-set-1-of-3/100/Color-1024.png" alt="Color Picker Icon" loading="lazy" decoding="async"/>
+              <img src="https://cdn2.iconfinder.com/data/icons/tritone-set-1-of-3/100/Color-1024.png" alt="{{ _('Color Picker Icon') }}" loading="lazy" decoding="async"/>
             </button>
           </div>
         </div>
@@ -844,9 +844,9 @@ textarea { min-height: 96px; resize: vertical; }
               data-path="/{{ community.slug }}/leaderboard"
               onclick="event.preventDefault(); loadMainSettingsSection(this.dataset.path)"
               type="button" id="cancelBtn">
-              Cancel
+              {{ _('Cancel') }}
             </a>
-            <button id="saveBtn" class="disable">Save</button>
+            <button id="saveBtn" class="disable">{{ _('Save') }}</button>
           </div>
         </div>
   </div>

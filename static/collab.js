@@ -222,7 +222,7 @@ function formatTimeSec(seconds) {
 
 async function handleForwardConfirm() {
   if (!FORWARD_MESSAGE_IDS.length) {
-    alert("No message selected to forward!");
+    alert(__t("No message selected to forward!"));
     return;
   }
 
@@ -233,7 +233,7 @@ const selectedRecipients = Array.from(tagListElm.children)
 
 
   if (selectedRecipients.length === 0) {
-    alert("Please select at least one recipient.");
+    alert(__t("Please select at least one recipient."));
     return;
   }
 
@@ -259,7 +259,7 @@ const selectedRecipients = Array.from(tagListElm.children)
     }
   } catch (err) {
     console.error("Forward error:", err);
-    alert("An error occurred while forwarding messages.");
+    alert(__t("An error occurred while forwarding messages."));
   }
 }
 
@@ -289,7 +289,7 @@ const status = communityStatusMap[community_id];
 if (!status) return;
 
 if (status.online) {
-    el.textContent = "Online";
+    el.textContent = __t("Online");
     el.classList.add("online");
 
 // ✅ Update ONLY messages sent to that specific community
@@ -1037,7 +1037,7 @@ function truncateLongMessages() {
 
       const toggle = document.createElement("span");
       toggle.classList.add("read-toggle");
-      toggle.textContent = "Read more...";
+      toggle.textContent = __t("Read more...");
 
       let stage = 0;
 
@@ -1045,17 +1045,17 @@ function truncateLongMessages() {
         if (stage === 0) {
           bubble.classList.remove("truncated");
           bubble.classList.add("partial");
-          toggle.textContent = "Read more...";
+          toggle.textContent = __t("Read more...");
           stage = 1;
         } else if (stage === 1) {
           bubble.classList.remove("partial");
           bubble.classList.add("expanded");
-          toggle.textContent = "See less";
+          toggle.textContent = __t("See less");
           stage = 2;
         } else {
           bubble.classList.remove("expanded", "partial");
           bubble.classList.add("truncated");
-          toggle.textContent = "Read more...";
+          toggle.textContent = __t("Read more...");
           stage = 0;
         }
       });
@@ -1078,10 +1078,10 @@ function triggerReply(msg) {
   // 🟢 Set the user name dynamically
   if (msg.classList.contains("recipient")) {
     // message came from recipient (community)
-    replyUserEl.textContent = document.querySelector(".chat.active .chat-name")?.textContent || "Community";
+    replyUserEl.textContent = document.querySelector(".chat.active .chat-name")?.textContent || __t("Community");
   } else if (msg.classList.contains("sender")) {
     // message came from you
-    replyUserEl.textContent = "You";
+    replyUserEl.textContent = __t("You");
   }
 
   // --- Check for image ---
@@ -1233,7 +1233,7 @@ async function startRecordingUI() {
   sendBtn.innerHTML = sendSVG;
   sendBtn.style.background = "#4285f4";
   chatInput.disabled = true;
-  chatInput.placeholder = "Recording...";
+  chatInput.placeholder = __t("Recording...");
   if (currentCommunityId && currentRecipientId) {
     onSocketReady((socket) => {
       socket.emit("start_recording", {
@@ -1274,7 +1274,7 @@ function stopRecordingUI(send = true) {
   sendBtn.innerHTML = recordSVG; // back to mic icon
   sendBtn.style.background = "";
   chatInput.disabled = false;
-  chatInput.placeholder = "Type your message...";
+  chatInput.placeholder = __t("Type your message...");
   if (currentCommunityId && currentRecipientId) {
     onSocketReady((socket) => {
       socket.emit("stop_recording", {
@@ -1458,7 +1458,7 @@ chatMessages.scrollTo({
 
 
   if (!recipientId) {
-    alert("Please select a chat before sending a message.");
+    alert(__t("Please select a chat before sending a message."));
     return;
   }
 
@@ -1693,7 +1693,7 @@ function resetRecordingState() {
   if (recordUI) recordUI.style.display = "none";
   if (chatInput) {
     chatInput.disabled = false;
-    chatInput.placeholder = "Type a message...";
+    chatInput.placeholder = __t("Type a message...");
   }
   if (sendBtn) {
     sendBtn.innerHTML = recordSVG;
@@ -1723,7 +1723,7 @@ function showSkeletonLoader() {
         .join("")}
     </div>
     <div id="skeletonError" class="skeleton-error-overlay" style="display:none; white-space: no-wrap;">
-      Could not load messages
+      ${__th("Could not load messages")}
     </div>
   `;
 }
@@ -2563,7 +2563,7 @@ chatMessages.scrollTo({
  
 
 if (!recipientId) {
-  alert("Please select a chat before sending a message.");
+  alert(__t("Please select a chat before sending a message."));
   return;
 }
 
@@ -2720,7 +2720,7 @@ function showGalleryModal(imageURLs, startIndex = 0) {
     </div>
 
     <div class="swipe-hint">
-      <span>⬅️ Swipe left or right to view more ➡️</span>
+      <span>${__th("⬅️ Swipe left or right to view more ➡️")}</span>
     </div>
   `;
 
@@ -2819,7 +2819,7 @@ function showImage() {
 
 function resetInputs() {
 chatInput.value = "";
-chatInput.placeholder = "Type your message...";
+chatInput.placeholder = __t("Type your message...");
 chatInput.disabled = false;
 chatInput.removeAttribute("data-reply-to");
 
@@ -2924,7 +2924,7 @@ function updateChatHoverIniter() {
 
     
 
-    if (headerName) headerName.textContent = chat.dataset.name || "Unknown";
+    if (headerName) headerName.textContent = chat.dataset.name || __t("Unknown");
 
     // Show/hide status divs
     messageContainer.querySelectorAll(".status").forEach(statusDiv => {
@@ -2966,7 +2966,7 @@ function updateChatHoverIniter() {
         ".unread-chats .chat:not([style*='display: none'])"
     ).length;
 
-    unreadTab.textContent = remainingUnread > 0 ? `Unread ${remainingUnread}` : "Unread";
+    unreadTab.textContent = remainingUnread > 0 ? `Unread ${remainingUnread}` : __t("Unread");
     }
 
 
@@ -3030,7 +3030,7 @@ function updateChatHoverIniter() {
 
         if (chatInput) {
         chatInput.value = "";
-        chatInput.placeholder = "Type a message...";
+        chatInput.placeholder = __t("Type a message...");
         chatInput.disabled = false;
         }
 
@@ -3263,12 +3263,12 @@ function updateChatHoverIniter() {
         btn.classList.add('active');
 
         if (btn.textContent.includes('Chats')) {
-        headerTitle.textContent = 'Chat';
+        headerTitle.textContent = __t("Chat");
         chatsSection.style.display = 'block';
         requestsSection.style.display = 'none';
         tabs.style.display = 'flex';
         } else if (btn.textContent.includes('Requests')) {
-        headerTitle.textContent = 'Requests';
+        headerTitle.textContent = __t("Requests");
         chatsSection.style.display = 'none';
         requestsSection.style.display = 'block';
         tabs.style.display = 'none';
@@ -3691,14 +3691,14 @@ chatContainer.addEventListener("contextmenu", (e) => {
                 if (!timestampContainer.textContent.includes("Edited")) {
                     const editedTag = document.createElement("span");
                     editedTag.classList.add("edited-tag");
-                    editedTag.textContent = " Edited";
+                    editedTag.textContent = __t("Edited");
                     timestampContainer.prepend(editedTag);
                 }
             } else {
                 // fallback: append to bubble if timestamp missing
                 const editedTag = document.createElement("span");
                 editedTag.classList.add("edited-tag");
-                editedTag.textContent = " Edited";
+                editedTag.textContent = __t("Edited");
                 bubble.appendChild(editedTag);
             }
         }
@@ -4108,7 +4108,7 @@ chatContainer.addEventListener("contextmenu", (e) => {
     const showTooltip = (e) => {
         if (tooltipBlocked) return;
 
-        tooltip.textContent = collapsed ? "Expand chat" : "Collapse chat";
+        tooltip.textContent = collapsed ? __t("Expand chat") : __t("Collapse chat");
 
         tooltip.style.visibility = "hidden";
         tooltip.classList.add("show");
@@ -4338,7 +4338,7 @@ chatContainer.addEventListener("contextmenu", (e) => {
     const unreadTab = [...tabButtons].find(b => b.textContent.includes("Unread"));
     if (unreadTab) {
       const remainingUnread = unreadChats.querySelectorAll(".chat:not([style*='display: none'])").length;
-      unreadTab.textContent = remainingUnread > 0 ? `Unread ${remainingUnread}` : `Unread`;
+      unreadTab.textContent = remainingUnread > 0 ? `Unread ${remainingUnread}` : __t("Unread");
     }
   });
 
@@ -4436,7 +4436,7 @@ chatContainer.addEventListener("contextmenu", (e) => {
     
     document.querySelector(".selection-header .forward-message")?.addEventListener("click", () => {
     const selected = Array.from(document.querySelectorAll(".chat-bubble.selected"));
-    if (selected.length === 0) return alert("Select at least one message to forward!");
+    if (selected.length === 0) return alert(__t("Select at least one message to forward!"));
 
     const messageIds = selected.map(el => el.dataset.messageId);
     showForwardOverlay(messageIds);
@@ -4444,7 +4444,7 @@ chatContainer.addEventListener("contextmenu", (e) => {
 
 
     document.querySelector("#contextMenu .forward-message")?.addEventListener("click", () => {
-    if (!currentRightClickedMsg) return alert("No message selected to forward!");
+    if (!currentRightClickedMsg) return alert(__t("No message selected to forward!"));
     
     const messageId = currentRightClickedMsg.dataset.messageId;
     showForwardOverlay([messageId]);  
@@ -4486,11 +4486,11 @@ chatContainer.addEventListener("contextmenu", (e) => {
             }
             }
         } else {
-            alert(result.error || "Something went wrong");
+            alert(result.error || __t("Something went wrong"));
         }
         } catch (err) {
         console.error(err);
-        alert("Error sending request");
+        alert(__t("Error sending request"));
         }
     });
     });
@@ -4792,7 +4792,7 @@ chatContainer.addEventListener("contextmenu", (e) => {
         reader.readAsDataURL(file);
     });
 
-    chatInput.placeholder = "Add a caption...";
+    chatInput.placeholder = __t("Add a caption...");
     previewContainer.classList.remove("active");
     // inputWrapper.classList.remove("has-preview");
     });
@@ -4977,7 +4977,7 @@ onSocketReady((socket) => {
 socket.on("show_typing", ({ from }) => {
 console.log("📥 show_typing received from:", from);
 const el = document.querySelector(`.status[data-community-id='${from}']`);
-if (el) el.textContent = "typing...";
+if (el) el.textContent = __t("typing...");
 });
 });
 
@@ -4992,7 +4992,7 @@ if (!el) return;
 if (communityStatusMap[from]) {
     updateCommunityStatusUI(from);
 } else {
-    el.textContent = "Online"; // fallback if unknown
+    el.textContent = __t("Online"); // fallback if unknown
 }
 });
 });
@@ -5006,13 +5006,13 @@ const el = document.querySelector(`.status[data-community-id='${from}']`);
 if (!el) return;
 
 if (status === "recording") {
-    el.textContent = "recording audio...";
+    el.textContent = __t("recording audio...");
 } else if (status === "online") {
     // restore from map if exists
     if (communityStatusMap[from]) {
     updateCommunityStatusUI(from);
     } else {
-    el.textContent = "Online"; // fallback
+    el.textContent = __t("Online"); // fallback
     }
 }
 });
@@ -5151,7 +5151,7 @@ if (!existingUnread) {
         <div class="profile-fallback">?</div>
         </div>
         <div class="details">
-        <h3 class="ellipsis">New Chat</h3>
+        <h3 class="ellipsis">${__th("New Chat")}</h3>
         <p>${msg.content?.text || "New message"}</p>
         </div>
         <div class="chat-meta">
@@ -5179,7 +5179,7 @@ if (unreadTabBtn) {
     });
 
     // Only show number if > 0
-    unreadTabBtn.textContent = totalUnread > 0 ? `Unread ${totalUnread}` : "Unread";
+    unreadTabBtn.textContent = totalUnread > 0 ? `Unread ${totalUnread}` : __t("Unread");
 }
 }
 
@@ -5738,7 +5738,7 @@ socket.on("message_edited", (data) => {
   if (timestampContainer && !timestampContainer.textContent.includes("Edited")) {
     const editedTag = document.createElement("span");
     editedTag.classList.add("edited-tag");
-    editedTag.textContent = " Edited";
+    editedTag.textContent = __t("Edited");
     timestampContainer.prepend(editedTag);
   }
 
@@ -5851,11 +5851,11 @@ socket.on("notification", (data) => {
         </div>
         <div class="details">
           <h3 class="ellipsis" style="margin:0;" title="${data.from_community_name}">${data.from_community_name}</h3>
-          <p style="margin:0;">wants to connect with you</p>
+          <p style="margin:0;">${__th("wants to connect with you")}</p>
         </div>
         <div class="actions">
-          <button class="accept" data-id="${data.request_id}">Accept</button>
-          <button class="decline" data-id="${data.request_id}">Decline</button>
+          <button class="accept" data-id="${data.request_id}">${__th("Accept")}</button>
+          <button class="decline" data-id="${data.request_id}">${__th("Decline")}</button>
         </div>
       `;
       requestsContainer.prepend(requestDiv);
@@ -5900,11 +5900,11 @@ socket.on("notification", (data) => {
                 }
               }
             }else {
-              alert(result.error || "Something went wrong");
+              alert(result.error || __t("Something went wrong"));
             }
           } catch (err) {
             console.error(err);
-            alert("Error sending request");
+            alert(__t("Error sending request"));
           }
         });
       });

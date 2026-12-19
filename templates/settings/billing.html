@@ -1727,17 +1727,17 @@ tbody td:not(:first-child) {
 {% macro price_block(p, interval) %}
 <div class="price-block">
   {% if p.key == 'free' %}
-    <span class="price-main">$0<small> / month</small></span>
-    <span class="price-sub">Free forever</span>
+    <span class="price-main">$0<small> {{ _('/ month') }}</small></span>
+    <span class="price-sub">{{ _('Free forever') }}</span>
   {% elif p.key == 'enterprise' %}
-    <span class="price-main">Custom</span>
+    <span class="price-main">{{ _('Custom') }}</span>
     <span class="price-sub">Billed {{ 'monthly' if interval == 'monthly' else 'annually' }}</span>
   {% elif interval == 'yearly' %}
-    <span class="price-main">${{ p.yearly_month }}<small> / month</small></span>
+    <span class="price-main">${{ p.yearly_month }}<small> {{ _('/ month') }}</small></span>
     <span class="price-sub"><s>${{ p.monthly }}</s>billed ${{ "{:,}".format(p.yearly_total) }} / year</span>
   {% else %}
-    <span class="price-main">${{ p.monthly }}<small> / month</small></span>
-    <span class="price-sub">Billed monthly</span>
+    <span class="price-main">${{ p.monthly }}<small> {{ _('/ month') }}</small></span>
+    <span class="price-sub">{{ _('Billed monthly') }}</span>
   {% endif %}
 </div>
 {% endmacro %}
@@ -1747,10 +1747,10 @@ tbody td:not(:first-child) {
 {% macro action(p, interval, sub, slug) %}
 {% set is_cur = (sub is none and p.key == 'free') or (sub is not none and sub.plan == p.key and sub.interval == interval) %}
 <div class="plan-action-slot" data-plan="{{ p.key }}" data-interval="{{ interval }}">
-  <button class="plan-action-btn current{% if not is_cur %} slot-hidden{% endif %}" data-role="current">Current plan</button>
+  <button class="plan-action-btn current{% if not is_cur %} slot-hidden{% endif %}" data-role="current">{{ _('Current plan') }}</button>
   {% if p.key == 'enterprise' %}
     <a href="{{ url_for('enterprise', slug=slug, interval=interval) }}" data-role="default"{% if is_cur %} class="slot-hidden"{% endif %}>
-      <button class="plan-action-btn">Contact us</button>
+      <button class="plan-action-btn">{{ _('Contact us') }}</button>
     </a>
   {% elif p.key != 'free' %}
     <button
@@ -1760,7 +1760,7 @@ tbody td:not(:first-child) {
       data-interval="{{ interval }}"
       data-price="{{ p.yearly_total if interval == 'yearly' else p.monthly }}"
     >
-      Upgrade
+      {{ _('Upgrade') }}
     </button>
   {% endif %}
 </div>
@@ -1777,7 +1777,7 @@ tbody td:not(:first-child) {
       <span class="discount-tag">Save {{ d }}%</span>
     {%- endif -%}
     {%- if p.popular -%}
-      <span class="popular-tag">Most popular</span>
+      <span class="popular-tag">{{ _('Most popular') }}</span>
     {%- endif -%}
   </div>
   {{ price_block(p, interval) }}
@@ -1798,8 +1798,8 @@ tbody td:not(:first-child) {
   <div class="billing-tabs-wrapper">
     <div class="billing-tabs-shell">
       <div class="billing-tabs-track">
-        <button class="billing-tab" data-subtab="monthly">Monthly</button>
-        <button class="billing-tab" data-subtab="annually">Yearly<span class="discount-tag">Save up to {{ best_discount }}%</span></button>
+        <button class="billing-tab" data-subtab="monthly">{{ _('Monthly') }}</button>
+        <button class="billing-tab" data-subtab="annually">{{ _('Yearly') }}<span class="discount-tag">Save up to {{ best_discount }}%</span></button>
         <span class="billing-indicator"></span>
       </div>
     </div>
@@ -1879,8 +1879,8 @@ tbody td:not(:first-child) {
   <div class="plan-card extra-quests-card extra-quests-init">
 
     <div class="extra-quests-head">
-      <h3>Extra Claimed Quests</h3>
-      <div class="extra-quests-sub">Need more than your plan includes? Top up with a one-time payment.</div>
+      <h3>{{ _('Extra Claimed Quests') }}</h3>
+      <div class="extra-quests-sub">{{ _('Need more than your plan includes? Top up with a one-time payment.') }}</div>
       <div class="extra-quests-sub extra-quests-left{% if not extra_left %} slot-hidden{% endif %}" id="extraLeft">You have {{ "{:,}".format(extra_left or 0) }} extra quests left.</div>
     </div>
 
@@ -1888,9 +1888,9 @@ tbody td:not(:first-child) {
     <div class="extra-quests-grid">
       {% for pack in quest_packs %}
       <div class="quest-pack{% if pack.best %} best{% endif %}">
-        {% if pack.best %}<span class="quest-pack-tag">Best value</span>{% endif %}
+        {% if pack.best %}<span class="quest-pack-tag">{{ _('Best value') }}</span>{% endif %}
         <div class="quest-pack-amount">{{ "{:,}".format(pack.quests) }}</div>
-        <div class="quest-pack-label">claimed quests</div>
+        <div class="quest-pack-label">{{ _('claimed quests') }}</div>
         <div class="quest-pack-price">${{ pack.price }}</div>
         <div class="quest-pack-rate">${{ pack.rate }} / 1k</div>
         <button
@@ -1901,13 +1901,13 @@ tbody td:not(:first-child) {
           data-price="{{ pack.price }}"
           {% if not sub %}disabled{% endif %}
         >
-          Buy
+          {{ _('Buy') }}
         </button>
       </div>
       {% endfor %}
     </div>
 
-    <div class="extra-quests-locked{% if sub %} slot-hidden{% endif %}" id="questsLocked">Extra quests are available on paid plans. Upgrade to buy more.</div>
+    <div class="extra-quests-locked{% if sub %} slot-hidden{% endif %}" id="questsLocked">{{ _('Extra quests are available on paid plans. Upgrade to buy more.') }}</div>
 
     <div class="auto-renew-features">
       <div class="auto-renew-item">
@@ -1928,13 +1928,13 @@ tbody td:not(:first-child) {
 
   <div class="upgrade-box" role="dialog" aria-modal="true" aria-labelledby="modalPlanName">
 
-    <button type="button" class="upgrade-back hidden" id="upgradeBack" aria-label="Back">
+    <button type="button" class="upgrade-back hidden" id="upgradeBack" aria-label="{{ _('Back') }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
         <path d="M15 5l-7 7 7 7"/>
       </svg>
     </button>
 
-    <button type="button" class="upgrade-close" aria-label="Close">
+    <button type="button" class="upgrade-close" aria-label="{{ _('Close') }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
         <path d="M6 6l12 12M18 6L6 18"/>
       </svg>
@@ -1943,16 +1943,16 @@ tbody td:not(:first-child) {
     <div class="upgrade-inner">
 
       <div class="upgrade-head" id="upgradeHead">
-        <span class="upgrade-eyebrow" id="modalEyebrow">Upgrade to</span>
-        <h2 id="modalPlanName">Standard Plan</h2>
-        <p id="modalPrice">$69 / month</p>
+        <span class="upgrade-eyebrow" id="modalEyebrow">{{ _('Upgrade to') }}</span>
+        <h2 id="modalPlanName">{{ _('Standard Plan') }}</h2>
+        <p id="modalPrice">{{ _('$69 / month') }}</p>
         <p id="modalNote" class="upgrade-note hidden"></p>
       </div>
 
       <!-- STEP 1: choose payment method -->
       <div id="stepMethod">
 
-        <h4 class="pivooo-init">Choose payment method</h4>
+        <h4 class="pivooo-init">{{ _('Choose payment method') }}</h4>
 
         <div class="pay-options">
 
@@ -1965,8 +1965,8 @@ tbody td:not(:first-child) {
               </svg>
             </span>
             <span class="pay-text">
-              <strong>Crypto <span class="pay-badge">8% off with ZEC</span></strong>
-              <small>Pay with ZEC, USDT or USDC</small>
+              <strong>{{ _('Crypto') }} <span class="pay-badge">{{ _('%(pct)s%% off with ZEC', pct=8) }}</span></strong>
+              <small>{{ _('Pay with ZEC, USDT or USDC') }}</small>
             </span>
             <span class="pay-radio"></span>
           </label>
@@ -1982,8 +1982,8 @@ tbody td:not(:first-child) {
               </svg>
             </span>
             <span class="pay-text">
-              <strong>Card</strong>
-              <small>Pay securely with debit or credit card</small>
+              <strong>{{ _('Card') }}</strong>
+              <small>{{ _('Pay securely with debit or credit card') }}</small>
             </span>
             <span class="pay-radio"></span>
           </label>
@@ -1993,7 +1993,7 @@ tbody td:not(:first-child) {
         <div class="upgrade-error hidden" id="methodError" role="alert"></div>
 
         <button id="continueUpgrade" class="upgrade-continue" type="button">
-          Continue
+          {{ _('Continue') }}
         </button>
 
       </div>
@@ -2009,7 +2009,7 @@ tbody td:not(:first-child) {
         <div class="upgrade-error hidden" id="cardError" role="alert"></div>
 
         <button id="payBtn" class="upgrade-continue" type="button" disabled>
-          Pay
+          {{ _('Pay') }}
         </button>
 
         <p class="secure-note">
@@ -2017,7 +2017,7 @@ tbody td:not(:first-child) {
             <rect x="4" y="11" width="16" height="10" rx="2"/>
             <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
           </svg>
-          Encrypted and processed by Stripe
+          {{ _('Encrypted and processed by Stripe') }}
         </p>
 
       </div>
@@ -2027,22 +2027,22 @@ tbody td:not(:first-child) {
 
         <!-- choose coin -->
         <div id="cxForm">
-          <p class="cx-label">Pay with</p>
+          <p class="cx-label">{{ _('Pay with') }}</p>
           <div class="cx-chips" id="cxChips">
-            <button type="button" class="cx-chip active" data-token="ZEC">ZEC <em>-8%</em></button>
-            <button type="button" class="cx-chip" data-token="USDT">USDT</button>
-            <button type="button" class="cx-chip" data-token="USDC">USDC</button>
+            <button type="button" class="cx-chip active" data-token="ZEC">{{ _('ZEC') }} <em>-8%</em></button>
+            <button type="button" class="cx-chip" data-token="USDT">{{ _('USDT') }}</button>
+            <button type="button" class="cx-chip" data-token="USDC">{{ _('USDC') }}</button>
           </div>
 
           <!-- custom network dropdown (no native <select>), floats over the form -->
           <div id="cxNetworkWrap" class="hidden">
-            <p class="cx-label" id="cxNetworkLabelTitle">Network</p>
+            <p class="cx-label" id="cxNetworkLabelTitle">{{ _('Network') }}</p>
             <div class="cx-dd" id="cxNetworkDd">
               <input type="hidden" id="cxNetwork" value="">
               <button type="button" class="cx-dd-trigger" id="cxNetworkTrigger"
                       aria-haspopup="listbox" aria-expanded="false" aria-controls="cxNetworkMenu"
                       aria-labelledby="cxNetworkLabelTitle cxNetworkValue">
-                <span class="cx-dd-value" id="cxNetworkValue">Select network</span>
+                <span class="cx-dd-value" id="cxNetworkValue">{{ _('Select network') }}</span>
                 <svg class="cx-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
                   <path d="M6 9l6 6 6-6"/>
                 </svg>
@@ -2052,15 +2052,15 @@ tbody td:not(:first-child) {
           </div>
 
           <div id="cxRefundWrap" class="hidden">
-            <p class="cx-label">Refund address</p>
+            <p class="cx-label">{{ _('Refund address') }}</p>
             <div class="cx-input">
-              <input id="cxRefund" type="text" placeholder="0x… your wallet on that network" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <input id="cxRefund" type="text" placeholder="{{ _('0x… your wallet on that network') }}" autocomplete="off" autocapitalize="off" spellcheck="false">
             </div>
           </div>
 
           <p class="cx-summary" id="cxSummary"></p>
           <div class="upgrade-error hidden" id="cxFormError" role="alert"></div>
-          <button type="button" id="cxGenerate" class="upgrade-continue">Generate payment</button>
+          <button type="button" id="cxGenerate" class="upgrade-continue">{{ _('Generate payment') }}</button>
         </div>
 
         <!-- pay screen -->
@@ -2074,23 +2074,23 @@ tbody td:not(:first-child) {
           <div class="cx-qr" id="qrcode"></div>
 
           <div class="cx-row">
-            <div><small id="cxAddrLabel">Address</small><code id="cxAddr"></code></div>
-            <button type="button" class="cx-copy" data-copy="cxAddrFull">Copy</button>
+            <div><small id="cxAddrLabel">{{ _('Address') }}</small><code id="cxAddr"></code></div>
+            <button type="button" class="cx-copy" data-copy="cxAddrFull">{{ _('Copy') }}</button>
           </div>
 
           <div class="cx-row hidden" id="cxMemoRow">
-            <div><small>Memo (required)</small><code id="cxMemo"></code></div>
-            <button type="button" class="cx-copy" data-copy="cxMemo">Copy</button>
+            <div><small>{{ _('Memo (required)') }}</small><code id="cxMemo"></code></div>
+            <button type="button" class="cx-copy" data-copy="cxMemo">{{ _('Copy') }}</button>
           </div>
-          <p class="cx-memo-warn hidden" id="cxMemoWarn">Include this memo in your transaction. Payments without it can't be matched automatically.</p>
+          <p class="cx-memo-warn hidden" id="cxMemoWarn">{{ _('Include this memo in your transaction. Payments without it can\'t be matched automatically.') }}</p>
 
-          <button type="button" class="cx-copy wide" data-copy="cxAmountRaw">Copy amount</button>
+          <button type="button" class="cx-copy wide" data-copy="cxAmountRaw">{{ _('Copy amount') }}</button>
 
           <div class="upgrade-error hidden" id="cxPayError" role="alert"></div>
 
-          <p class="cx-status" id="cxStatus"><span id="cxStatusText">Send the payment, then press the button below.</span></p>
+          <p class="cx-status" id="cxStatus"><span id="cxStatusText">{{ _('Send the payment, then press the button below.') }}</span></p>
 
-          <button type="button" id="cxCheck" class="upgrade-continue cx-check">I've paid, please check</button>
+          <button type="button" id="cxCheck" class="upgrade-continue cx-check">{{ _('I\'ve paid, please check') }}</button>
 
           <div class="cx-timer" id="cxTimer"></div>
         </div>
@@ -2101,8 +2101,8 @@ tbody td:not(:first-child) {
       <div id="stepDone" class="hidden">
         <div class="upgrade-done">
           <div class="done-icon">{{ tick() }}</div>
-          <h3 id="doneTitle">Payment received</h3>
-          <p id="doneText">Activating your purchase&hellip;</p>
+          <h3 id="doneTitle">{{ _('Payment received') }}</h3>
+          <p id="doneText">{{ _('Activating your purchase&hellip;') }}</p>
         </div>
       </div>
 

@@ -7,6 +7,7 @@
 
     <title>{{ _('Gleyo Create Acct') }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='heritic.css') }}?v=1">
 
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 
@@ -24,9 +25,18 @@
     <meta name="twitter:image" content="{{ url_for('static', filename='MYLOGOME.png', _external=True) }}">
 
 </head>
+
+<style>
+.ajystable-imagesinit {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  font-family: 'DM Sans', sans-serif;
+}
+</style>
 <body>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='heritic.css') }}?v=1">
 
 <div class="auth-split">
 
@@ -37,7 +47,9 @@
                 <div class="authen-thingserrrs">
                     <div class="nav-slot">
                         <a href="/" id="logo-link">
-                            <img class="ajystable-imagesinit" src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
+                            <img class="ajystable-imagesinit"
+                                src="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png"
+                                width="32" height="32" alt="Gleyo" decoding="async">
                         </a>
                         <button type="button" id="backFromEmail" class="back-btn-header" onclick="closeEmailView()">
                             <svg xmlns="http://www.w3.org/2000/svg"

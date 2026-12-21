@@ -17,7 +17,7 @@ class Users(db.Model, UserMixin):
     profile_pic = db.Column(db.String(255))
     banner_pic = db.Column(db.String(500)) 
     username = db.Column(db.String(100), nullable=True) 
-    language = db.Column(db.String(5), nullable=True)
+    language = db.Column(db.String(5), nullable=True, default="en", server_default="en")
 
     # Relationships
     communities_created = db.relationship('Community', back_populates='creator', cascade='all, delete')

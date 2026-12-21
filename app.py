@@ -14278,9 +14278,9 @@ def regenerate_webhook_secret(webhook_id):
 
 
 CLAIM_LIMITS = {
-    "free": 400,
-    "standard": 2000,
-    "plus": 8000,
+    "free": 800,
+    "standard": 4000,
+    "plus": 10000,
     "enterprise": None,
 }
 

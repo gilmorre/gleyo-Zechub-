@@ -14318,15 +14318,14 @@ const CommunityPreviewInflight = Object.create(null);  // slug -> Promise
 const COMMUNITY_PREVIEW_MISSING = "__missing__";
 const MAX_COMMUNITY_PREVIEWS = 3;
 
-// same palette + color math as the community settings page (Jinja template)
+
 const CP_PALETTE = [
   '#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9',
   '#92A8D1', '#955251', '#B565A7', '#009B77',
   '#DD4124', '#45B8AC'
 ];
 
-// finds gleyo.app/<slug> and gleyo.app/<slug>/quest
-// also matches whatever host you're on (127.0.0.1:8000, localhost, ...)
+
 function extractCommunityLinks(text) {
   if (!text) return [];
   const hosts = new Set(["gleyo.app", "www.gleyo.app", window.location.host.toLowerCase()]);
@@ -21786,7 +21785,7 @@ function lockScroll(lock) {
 function beginDrag(e) {
   isDraggingInit = true;
   isPending = false;
-  lockScroll(true);               // lock only once drag is confirmed
+  lockScroll(true);               
   setAnimated(false);
   slider.setPointerCapture(e.pointerId);
   updateSmooth(e.clientX);
@@ -21834,8 +21833,7 @@ function onPointerMove(e) {
 }
 
 function onPointerUp(e) {
-  if (isPending) {
-    // quick tap on the track
+  if (isPending) { 
     setAnimated(true);
     snapToStep(e.clientX);
     reset();
@@ -22229,24 +22227,24 @@ function TriggerEventBun(){
     });
 
  
-if (!is_mobile) {
-  document.addEventListener("click", (e) => {
-    if (
-      showChannelSettings.style.display === "block" &&
-      !showChannelSettings.contains(e.target)
-    ) {
-      closeDeleteModalChannel(e)
-      closeCategoryBacktoSettingsmodal();
-      closeRoleSheetInit();
-      closePermissionsCate(e)
-      closeChannelSettings();
-    }
-  });
-}
+  if (!is_mobile) {
+    document.addEventListener("click", (e) => {
+      if (
+        showChannelSettings.style.display === "block" &&
+        !showChannelSettings.contains(e.target)
+      ) {
+        closeDeleteModalChannel(e)
+        closeCategoryBacktoSettingsmodal();
+        closeRoleSheetInit();
+        closePermissionsCate(e)
+        closeChannelSettings();
+      }
+    });
+  }
 
 
 
-if (!is_mobile) {
+  if (!is_mobile) {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
 

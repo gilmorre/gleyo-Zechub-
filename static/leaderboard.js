@@ -1963,7 +1963,7 @@ async function showUserActivity(username, position) {
 
   } catch (err) {
     if (requestId !== activityRequestId) return;
-    modalContent.innerHTML = `<div class="error">${__th("Failed to load")}</div>`;
+    modalContent.innerHTML = `<div class="error">${__th("Login to view activities")}</div>`;
   }
 }
 

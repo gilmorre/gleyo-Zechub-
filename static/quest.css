@@ -1133,6 +1133,42 @@
 .quest-status-live  { color: #2ecc71; }
 
 
+.quest-status-sprint {
+  position: relative;
+  color: #f4b728;
+  background: rgba(244, 183, 40, 0.12);
+  border: none;
+  padding: 6px 11px;          /* makes up for the removed 1px border */
+}
+
+.quest-status-sprint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(244, 183, 40, 0.75) 0%,
+    rgba(244, 183, 40, 0.15) 30%,
+    rgba(244, 183, 40, 0.15) 70%,
+    rgba(244, 183, 40, 0.75) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.quest-status-sprint { color: #f4b728; }
+
+.quest-status-badge + .quest-status-badge { margin-left: 8px; }
+
 #tpl-modal {
   position: fixed;
   inset: 0;
@@ -1919,3 +1955,61 @@
 
 .tpl-item-locked { opacity: 0.6; }
 .tpl-use:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+.sprint-tip { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .quest-status-sprint:hover { z-index: 1000; }  /* above the sticky module header */
+
+  .sprint-tip {
+    --tip-bg: linear-gradient(rgba(244, 183, 40, 0.12), rgba(244, 183, 40, 0.12)), var(--bg-surface);
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 10px 12px;
+    border-radius: 18px;
+    background: var(--tip-bg);
+    color: #f4b728;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .15s;
+  }
+
+  .sprint-tip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg,
+      rgba(244, 183, 40, 0.8) 0%,
+      rgba(244, 183, 40, 0.45) 30%,
+      rgba(244, 183, 40, 0.45) 70%,
+      rgba(244, 183, 40, 0.8) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  /* pointed tip */
+  .sprint-tip::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 9px;
+    height: 9px;
+    background: var(--tip-bg);
+    border-right: 1px solid rgba(244, 183, 40, 0.5);
+    border-bottom: 1px solid rgba(244, 183, 40, 0.5);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .quest-status-sprint:hover .sprint-tip { opacity: 1; visibility: visible; }
+}

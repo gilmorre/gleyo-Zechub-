@@ -5532,6 +5532,135 @@ def rename_subquest(subquest_uuid):
 
     return jsonify({'status': 'success', 'name': subquest.name})
 
+def current_sprint(community_id):
+    """Active or upcoming sprint; the earliest start comes first."""
+    return (Sprint.query
+            .filter(Sprint.community_id == community_id,
+                    Sprint.end_date > datetime.utcnow())
+            .order_by(Sprint.start_date.asc())
+            .first())
+
+
+@app.route('/duplicate_module/<uuid_value>', methods=['POST'])
+@login_required
+def duplicate_module(uuid_value):
+    quest = Quest.query.filter_by(uuid=uuid_value).first_or_404()
+
+    existing_titles = [
+        q.title for q in Quest.query.filter_by(community_id=quest.community_id).all()
+    ]
+
+    base_title = re.sub(r' \(Copy(?: \d+)?\)$', '', quest.title)
+
+    new_title = f"{base_title} (Copy)"
+    count = 2
+    while new_title in existing_titles:
+        new_title = f"{base_title} (Copy {count})"
+        count += 1
+
+    new_quest = Quest(
+        uuid=str(uuid.uuid4()),
+        title=new_title,
+        description=quest.description,
+        color=quest.color,
+        cover_url=quest.cover_url,
+        community_id=quest.community_id,
+        creator_id=current_user.id,
+        sprint_id=quest.sprint_id
+    )
+
+    db.session.add(new_quest)
+    db.session.flush()
+
+    sprint = current_sprint(quest.community_id)
+    skipped_token_reward = False
+    new_subquests = []
+
+    for subquest in quest.subquests:
+        duplicated_subquest = Subquest(
+            quest_id=new_quest.id,
+            uuid=str(uuid.uuid4()),
+            public_id=Subquest.generate_public_id(),
+            name=f"{subquest.name} Copy",
+            description=subquest.description,
+            sprint_id=subquest.sprint_id,
+            sprint_name=subquest.sprint_name,
+            recurrence=subquest.recurrence,
+            cooldown=subquest.cooldown,
+            max_claim=subquest.max_claim,
+            autovalidation=subquest.autovalidation,
+            add_to_sprint=subquest.add_to_sprint,
+            image_url=subquest.image_url,
+            is_draft=True,
+            locked_zec_zatoshi=0,
+        )
+
+        db.session.add(duplicated_subquest)
+        db.session.flush()
+
+        task_types = []
+        for task in subquest.tasks:
+            db.session.add(Task(
+                type=task.type,
+                config=task.config,
+                subquest_id=duplicated_subquest.id
+            ))
+            task_types.append(task.type)
+
+        for cond in subquest.conditions:
+            db.session.add(SubquestCondition(
+                subquest_id=duplicated_subquest.id,
+                subquest_uuid=duplicated_subquest.uuid,
+                condition_type=cond.condition_type,
+                condition_value=cond.condition_value,
+                operator=cond.operator
+            ))
+
+        rewards_payload = []
+        for reward in subquest.rewards:
+            if reward.reward_type == "token":
+                skipped_token_reward = True
+                continue  # never duplicate token rewards
+
+            db.session.add(SubquestReward(
+                subquest_id=duplicated_subquest.id,
+                reward_type=reward.reward_type,
+                distribution_type=reward.distribution_type,
+                reward_data=reward.reward_data,
+                claim_count=None,
+            ))
+            rewards_payload.append({
+                'reward_type': reward.reward_type,
+                'distribution_type': reward.distribution_type,
+                'reward_data': json.loads(reward.reward_data) if reward.reward_data else {}
+            })
+
+        new_subquests.append({
+            'uuid': duplicated_subquest.uuid,
+            'name': duplicated_subquest.name,
+            'url': f"/{quest.community.slug}/quest/admin/{new_quest.uuid}/{duplicated_subquest.uuid}",
+            'is_draft': True,
+            'is_archive': False,
+            'in_sprint': bool(sprint and duplicated_subquest.sprint_id == sprint.id),
+            'task_types': task_types,
+            'rewards': rewards_payload
+        })
+
+    db.session.commit()
+
+    return jsonify({
+        'status': 'success',
+        'new_quest_uuid': new_quest.uuid,
+        'title': new_quest.title,
+        'skipped_token_reward': skipped_token_reward,
+        'module': {
+            'uuid': new_quest.uuid,
+            'title': new_quest.title,
+            'is_open': True,
+            'subquests': new_subquests
+        }
+    })
+
 
 @app.route('/duplicate_subquest/<subquest_uuid>', methods=['POST'])
 @login_required
@@ -5542,70 +5671,56 @@ def duplicate_subquest(subquest_uuid):
         quest_id=subquest.quest_id,
         uuid=str(uuid.uuid4()),
         public_id=Subquest.generate_public_id(),
-
         name=f"{subquest.name} Copy",
         description=subquest.description,
-
         sprint_id=subquest.sprint_id,
         sprint_name=subquest.sprint_name,
-
         recurrence=subquest.recurrence,
         cooldown=subquest.cooldown,
         max_claim=subquest.max_claim,
         autovalidation=subquest.autovalidation,
         add_to_sprint=subquest.add_to_sprint,
         image_url=subquest.image_url,
-
         is_draft=True,
         locked_zec_zatoshi=0,
     )
 
     db.session.add(duplicated)
-    db.session.flush()   
+    db.session.flush()
 
-    # ============================
-    # 2. Clone Tasks
-    # ============================
+    # Clone tasks
     for task in subquest.tasks:
-        new_task = Task(
+        db.session.add(Task(
             type=task.type,
-            config=task.config,   # JSON safe copy
+            config=task.config,
             subquest_id=duplicated.id
-        )
-        db.session.add(new_task)
+        ))
 
-    # ============================
-    # 3. Clone Conditions
-    # ============================
+    # Clone conditions
     for cond in subquest.conditions:
-        new_cond = SubquestCondition(
+        db.session.add(SubquestCondition(
             subquest_id=duplicated.id,
             subquest_uuid=duplicated.uuid,
             condition_type=cond.condition_type,
             condition_value=cond.condition_value,
             operator=cond.operator
-        )
-        db.session.add(new_cond)
+        ))
 
-    # ============================
-    # 4. Clone Rewards — SKIP TOKEN REWARDS ENTIRELY
-    # ============================
+    # Clone rewards, never token rewards
     skipped_token_reward = False
 
     for reward in subquest.rewards:
         if reward.reward_type == "token":
             skipped_token_reward = True
-            continue  # 🚫 never duplicate token rewards
+            continue
 
-        new_reward = SubquestReward(
+        db.session.add(SubquestReward(
             subquest_id=duplicated.id,
             reward_type=reward.reward_type,
             distribution_type=reward.distribution_type,
             reward_data=reward.reward_data,
-            claim_count=None,  
-        )
-        db.session.add(new_reward)
-
+            claim_count=None,
+        ))
 
     db.session.commit()
 
@@ -5619,14 +5734,16 @@ def duplicate_subquest(subquest_uuid):
         for r in duplicated.rewards
     ]
 
-    task_types_payload = [t.type for t in duplicated.tasks]
+    quest = Quest.query.get(subquest.quest_id)
+    sprint = current_sprint(quest.community_id)
 
     return jsonify({
         'status': 'success',
         'subquest_uuid': duplicated.uuid,
         'name': duplicated.name,
         'rewards': rewards_payload,
-        'task_types': task_types_payload,
+        'task_types': [t.type for t in duplicated.tasks],
+        'in_sprint': bool(sprint and duplicated.sprint_id == sprint.id),
         'skipped_token_reward': skipped_token_reward
     })
 
@@ -8019,13 +8136,21 @@ def get_twitter_state(community):
 @login_required
 def api_get_quests(community_slug):
     community = Community.query.filter_by(slug=community_slug).first_or_404()
-    user_id = int(current_user.id)
 
     subquest_states = session.get(
         f"subquest_state_{current_user.id}_{community.id}", {}
     )
 
     quests = Quest.query.filter_by(community_id=community.id).all()
+
+    # Active or upcoming sprint; the earliest start comes first
+    sprint = (
+        Sprint.query
+        .filter(Sprint.community_id == community.id,
+                Sprint.end_date > datetime.utcnow())
+        .order_by(Sprint.start_date.asc())
+        .first()
+    )
 
     data = []
 
@@ -8044,14 +8169,10 @@ def api_get_quests(community_slug):
                         quest_uuid=quest.uuid,
                         subquest_uuid=sq.uuid
                     ),
-                    "is_draft": bool(sq.is_draft) if sq.is_draft is not None else False,
-                    "is_archive": bool(sq.is_archive) if sq.is_archive is not None else False,
-
-                    "task_types": [
-                        task.type
-                        for task in sq.tasks
-                    ],
-
+                    "is_draft": bool(sq.is_draft),
+                    "is_archive": bool(sq.is_archive),
+                    "in_sprint": bool(sprint and sq.sprint_id == sprint.id),
+                    "task_types": [task.type for task in sq.tasks],
                     "rewards": [
                         {
                             "id": r.id,
@@ -8069,10 +8190,12 @@ def api_get_quests(community_slug):
     return jsonify({
         "community_id": community.id,
         "twitter_state": get_twitter_state(community),
+        "sprint": {
+            "title": sprint.title,
+            "end": sprint.end_date.isoformat() + "Z",
+        } if sprint else None,
         "quests": data
     })
-
-
 
 def _awards_xp():
     """True only for completions whose assigned_rewards contain an xp reward."""
@@ -32354,124 +32477,6 @@ def rename_module(uuid_value):
         return jsonify(success=True)
     return jsonify(success=False), 400
 
-
-@app.route('/duplicate_module/<uuid_value>', methods=['POST'])
-@login_required
-def duplicate_module(uuid_value):
-    quest = Quest.query.filter_by(uuid=uuid_value).first_or_404()
-
-    existing_titles = [
-        q.title for q in Quest.query.filter_by(community_id=quest.community_id).all()
-    ]
-
-    base_title = re.sub(r' \(Copy(?: \d+)?\)$', '', quest.title)
-
-    new_title = f"{base_title} (Copy)"
-    count = 2
-    while new_title in existing_titles:
-        new_title = f"{base_title} (Copy {count})"
-        count += 1
-
-    new_quest = Quest(
-        uuid=str(uuid.uuid4()),
-        title=new_title,
-        description=quest.description,
-        color=quest.color,
-        cover_url=quest.cover_url,
-        community_id=quest.community_id,
-        creator_id=current_user.id,
-        sprint_id=quest.sprint_id
-    )
-
-    db.session.add(new_quest)
-    db.session.flush()
-
-    skipped_token_reward = False
-    new_subquests = []
-
-    for subquest in quest.subquests:
-        duplicated_subquest = Subquest(
-            quest_id=new_quest.id,
-            uuid=str(uuid.uuid4()),
-            public_id=Subquest.generate_public_id(),
-            name=f"{subquest.name} Copy",
-            description=subquest.description,
-            sprint_id=subquest.sprint_id,
-            sprint_name=subquest.sprint_name,
-            recurrence=subquest.recurrence,
-            cooldown=subquest.cooldown,
-            max_claim=subquest.max_claim,
-            autovalidation=subquest.autovalidation,
-            add_to_sprint=subquest.add_to_sprint,
-            image_url=subquest.image_url,
-            is_draft=True,
-            locked_zec_zatoshi=0,
-        )
-
-        db.session.add(duplicated_subquest)
-        db.session.flush()
-
-        task_types = []
-        for task in subquest.tasks:
-            db.session.add(Task(
-                type=task.type,
-                config=task.config,
-                subquest_id=duplicated_subquest.id
-            ))
-            task_types.append(task.type)
-
-        for cond in subquest.conditions:
-            db.session.add(SubquestCondition(
-                subquest_id=duplicated_subquest.id,
-                subquest_uuid=duplicated_subquest.uuid,
-                condition_type=cond.condition_type,
-                condition_value=cond.condition_value,
-                operator=cond.operator
-            ))
-
-        rewards_payload = []
-        for reward in subquest.rewards:
-            if reward.reward_type == "token":
-                skipped_token_reward = True
-                continue
-
-            db.session.add(SubquestReward(
-                subquest_id=duplicated_subquest.id,
-                reward_type=reward.reward_type,
-                distribution_type=reward.distribution_type,
-                reward_data=reward.reward_data,
-                claim_count=None,
-            ))
-            rewards_payload.append({
-                'reward_type': reward.reward_type,
-                'distribution_type': reward.distribution_type,
-                'reward_data': json.loads(reward.reward_data) if reward.reward_data else {}
-            })
-
-        new_subquests.append({
-            'uuid': duplicated_subquest.uuid,
-            'name': duplicated_subquest.name,
-            'url': f"/{quest.community.slug}/quest/admin/{new_quest.uuid}/{duplicated_subquest.uuid}",
-            'is_draft': True,
-            'is_archive': False,
-            'task_types': task_types,
-            'rewards': rewards_payload
-        })
-
-    db.session.commit()
-
-    return jsonify({
-        'status': 'success',
-        'new_quest_uuid': new_quest.uuid,
-        'title': new_quest.title,
-        'skipped_token_reward': skipped_token_reward,
-        'module': {
-            'uuid': new_quest.uuid,
-            'title': new_quest.title,
-            'is_open': True,
-            'subquests': new_subquests
-        }
-    })
 
 @app.route('/check_uuid/<uuid_value>')
 def check_uuid(uuid_value):

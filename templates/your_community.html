@@ -7640,11 +7640,11 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   else if (finalPath.endsWith("/quest/admin")) {
   fint(communitySlug);
 
-    __CURRENT_SCRIPT__ = "/static/quest.js?v=5";
+    __CURRENT_SCRIPT__ = "/static/quest.js?v=2";
   let IsopenDropdown = null
   
   window.IsopenDropdown = IsopenDropdown
-    await loadScript("/static/quest.js?v=5");
+    await loadScript("/static/quest.js?v=2");
 
     if (window.QuestModule) {
       window.QuestModule.init();
@@ -8381,12 +8381,12 @@ socket.on("request_status_change", (data) => {
 
  
 
-
 <div id="global-filter-dropdown">
   <div class="filter-item" data-value="all">{{ _('All') }}</div>
   <div class="filter-item" data-value="active">{{ _('Active') }}</div>
   <div class="filter-item" data-value="draft">{{ _('Draft') }}</div>
-  <div class="filter-item" data-value="archive">{{ _('Archived') }}</div>  
+  <div class="filter-item" data-value="archive">{{ _('Archived') }}</div>
+  <div class="filter-item" data-value="sprint" style="display:none">{{ _('Sprint') }}</div>
 </div>
 
 

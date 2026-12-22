@@ -102,6 +102,37 @@ token: `  <svg fill="none" viewBox="0 0 24 24" style="margin-right: 5px; overflo
 
 let twitterState = "ok"; 
 
+let currentSprint = null;
+
+const sprintIsOpen = () =>
+  !!currentSprint && new Date(currentSprint.end) > new Date();
+
+function renderSprintBadge(inSprint) {
+  if (!inSprint || !sprintIsOpen()) return "";
+  const tip = `${__th("Added to sprint")}: ${__esc(currentSprint.title)}`;
+  return `<div class="quest-status-badge quest-status-sprint" aria-label="${tip}">
+    <span class="sprint-tip" aria-hidden="true">${tip}</span>
+    <span class="status-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" enable-background="new 0 0 24 24" viewBox="0 0 24 24" id="sprint"><path fill="#E2BE13" d="M17.235,11.217c0.395-0.554,0.685-0.876,0.685-1.456c0-0.952-1.131-1.65-1.945-2.135c-1.95,4.51-6.331,10.125-8.739,12.587C10.634,17.908,15.566,13.574,17.235,11.217L17.235,11.217z"></path><path fill="#E2BE13" d="M11.831 4.811c.024 2.721-.936 9.1-1.997 11.874 2.35-2.967 4.198-6.454 4.198-8.958C14.032 6.419 13.077 5.505 11.831 4.811L11.831 4.811zM2 .003c2.456 2.659 6.098 7.934 7.364 9.824C8.336 7.1 5.771 1.412 2 .003L2 .003z"></path><path fill="#E2BE13" d="M9.952 5.381c-.305-1.175-1.384-2.5-2.382-2.913 1.307 3.643 2.431 8.832 2.762 11.355C10.771 10.976 10.512 7.537 9.952 5.381L9.952 5.381zM21.171 14.216C21.638 13.901 22 13.608 22 13.097c0-.888-1.659-2.08-2.464-2.555C15.167 14.998 6.473 21.677 2.129 23.997H2.13C7.637 22.189 15.619 17.978 21.171 14.216L21.171 14.216z"></path><path fill="#C5A511" d="M13.761 11.744c-2.121 3.396-4.818 6.724-6.524 8.469 2.522-1.711 5.892-4.542 8.142-6.851L13.761 11.744 13.761 11.744zM11.437 9.419c-.374 2.677-.971 5.612-1.603 7.266 1.391-1.756 2.606-3.694 3.366-5.502L11.437 9.419 11.437 9.419zM2 .003c2.456 2.659 6.098 7.934 7.364 9.824-.452-1.199-1.201-2.971-2.22-4.7L2.032.015C2.022.011 2.011.007 2 .003L2 .003zM8.903 6.886c.691 2.668 1.219 5.338 1.429 6.936.265-1.718.275-3.651.119-5.388L8.903 6.886 8.903 6.886z"></path><path fill="#C5A511" d="M15.923,13.905c-4.54,3.946-10.454,8.307-13.794,10.092H2.13c4.575-1.502,10.859-4.663,16.038-7.847L15.923,13.905L15.923,13.905z"></path>
+      </svg>
+    </span>
+    ${__th("In sprint")}
+  </div>`;
+}
+
+
+function syncSprintFilter(dropdown, trigger) {
+  const open = sprintIsOpen();
+  const item = dropdown.querySelector('.filter-item[data-value="sprint"]');
+  if (item) item.style.display = open ? "" : "none";
+  if (!open) {
+    document.querySelectorAll(".quest-status-sprint, .quest-sprint-badge").forEach(b => b.remove());
+    if (trigger.dataset.filter === "sprint") {
+      dropdown.querySelector('.filter-item[data-value="all"]')?.click();
+    }
+  }
+}
+
 const DraftSvg = `
 <svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="#000000">
   <g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path style="fill:#2D50A7;" d="M267.636,0c-12.853,0-23.273,10.42-23.273,23.273v93.091c0,12.853,10.42,23.273,23.273,23.273 c12.853,0,23.273-10.42,23.273-23.273V23.273C290.909,10.42,280.489,0,267.636,0z"></path> <path style="fill:#73A1FB;" d="M267.638,372.364c-12.853,0-23.273,10.42-23.273,23.273v93.091c0,12.853,10.42,23.273,23.273,23.273 c12.853,0,23.273-10.42,23.273-23.273v-93.091C290.911,382.784,280.491,372.364,267.638,372.364z"></path> <path style="fill:#355EC9;" d="M185.355,140.808L119.529,74.98c-9.086-9.089-23.822-9.089-32.912,0 c-9.089,9.089-9.089,23.824,0,32.912l65.826,65.828c4.544,4.544,10.501,6.817,16.455,6.817c5.955,0,11.913-2.273,16.455-6.817 C194.444,164.631,194.444,149.897,185.355,140.808z"></path> <g> <path style="fill:#C4D9FD;" d="M477.091,232.727h-46.545c-12.853,0-23.273,10.42-23.273,23.273 c0,12.853,10.42,23.273,23.273,23.273h46.545c12.853,0,23.273-10.42,23.273-23.273 C500.364,243.147,489.944,232.727,477.091,232.727z"></path> <path style="fill:#C4D9FD;" d="M382.83,338.283c-9.087-9.089-23.823-9.087-32.912,0c-9.089,9.089-9.087,23.823,0,32.912 l65.828,65.825c4.544,4.544,10.501,6.816,16.457,6.816c5.956,0,11.913-2.273,16.455-6.816c9.089-9.089,9.089-23.824,0-32.912 L382.83,338.283z"></path> </g> <path style="fill:#3D6DEB;" d="M151.273,256c0-12.853-10.42-23.273-23.273-23.273H34.909c-12.853,0-23.273,10.42-23.273,23.273 c0,12.853,10.42,23.273,23.273,23.273H128C140.853,279.273,151.273,268.853,151.273,256z"></path> <path style="fill:#5286FA;" d="M185.355,338.283c-9.087-9.089-23.824-9.089-32.912,0l-65.825,65.825 c-9.089,9.087-9.089,23.824,0,32.912c4.544,4.544,10.501,6.816,16.457,6.816c5.956,0,11.913-2.271,16.455-6.816l65.825-65.825 C194.444,362.108,194.444,347.372,185.355,338.283z"></path>
@@ -491,6 +522,7 @@ async function initQuestApp() {
     const res = await fetch(`/api/${communitySlug}/quests`);
     const data = await res.json();
     twitterState = data.twitter_state || "ok";
+    currentSprint = data.sprint || null;
 
     if (!data.quests || data.quests.length === 0) {
       app.innerHTML = "";
@@ -554,6 +586,8 @@ function initSubquestFiltering() {
     }
   }
 
+  
+
   trigger.addEventListener("click", function (e) {
     e.stopPropagation();
     e.preventDefault();
@@ -562,6 +596,7 @@ function initSubquestFiltering() {
       IsopenDropdown = null;
       return;
     }
+    syncSprintFilter(dropdown, trigger);
     SmartDropdown(trigger, dropdown, {
       offset: 10,
       prefer: "bottom"
@@ -588,37 +623,44 @@ function initSubquestFiltering() {
   });
 }
 
-function applySubquestFilter(type) {
-  const items = document.querySelectorAll(".quest-item");
-  const AllInitQconatin = document.querySelector(".allinit-conatin");
-  const emptyState = document.querySelector(".empty-state");
+const viewStyle = document.createElement("style");
+viewStyle.textContent = `
+  .quest-item.q-hide { display: none !important; }
+  .quest-item.q-show { display: flex !important; }
+`;
+document.head.appendChild(viewStyle);
 
-  let visibleCount = 0;
+function applySubquestFilter() {
+  const search = (document.getElementById("SearchAdmintquest")?.value || "").trim().toLowerCase();
+  const filter = document.querySelector(".filter-trigger")?.dataset.filter || "all";
+  const filtering = search !== "" || filter !== "all";
+  let total = 0;
 
-  items.forEach(item => {
-    const isDraft   = item.dataset.draft === "true";
-    const isArchive = item.dataset.archive === "true";
-    const isActive  = item.dataset.active === "true";
+  document.querySelectorAll(".content-init-q.scrollable").forEach(module => {
+    const title = module.querySelector(".module-title")?.textContent.toLowerCase() || "";
+    let count = 0;
 
-    let show = false;
+    module.querySelectorAll(".quest-item").forEach(item => {
+      const name = item.querySelector(".quest-link")?.textContent.toLowerCase() || "";
+      const passFilter =
+        filter === "all" ||
+        item.dataset[filter] === "true"; // draft, archive, active, sprint
+      const match = passFilter && (title.includes(search) || name.includes(search));
 
-    if (type === "all") show = true;
-    if (type === "draft") show = isDraft;
-    if (type === "archive") show = isArchive;
-    if (type === "active") show = isActive;
+      item.classList.toggle("q-show", filtering && match);
+      item.classList.toggle("q-hide", filtering && !match);
+      if (match) count++;
+    });
 
-    if (show) visibleCount++;
-
-    item.style.display = show ? "flex" : "none";
+    module.style.display = !filtering || count ? "block" : "none";
+    total += count;
   });
 
-  if (visibleCount === 0) {
-    AllInitQconatin.style.display = "none";
-    emptyState.style.display = "flex";
-  } else {
-    AllInitQconatin.style.display = "block";
-    emptyState.style.display = "none";
-  }
+  const nothing = filtering && total === 0;
+  const noResults = document.getElementById("no-results-message");
+  const empty = document.querySelector(".empty-state");
+  if (noResults) noResults.style.display = nothing && search ? "block" : "none";
+  if (empty) empty.style.display = nothing && !search ? "flex" : "none";
 }
 
 
@@ -989,7 +1031,8 @@ function buildModuleElement(quest, communitySlug) {
               data-draft="${subquest.is_draft}"
               data-subquest-uuid="${subquest.uuid}" 
               data-archive="${subquest.is_archive}"
-              data-active="${!subquest.is_draft && !subquest.is_archive}">
+              data-active="${!subquest.is_draft && !subquest.is_archive}"
+              data-sprint="${!!subquest.in_sprint && sprintIsOpen()}">
 
             <div class="diver-quest-123321">
 
@@ -1008,6 +1051,7 @@ function buildModuleElement(quest, communitySlug) {
                 ${displayQuestName(subquest.name)}
               </div>
               ${renderStatusBadge(!!subquest.is_draft)}
+              ${renderSprintBadge(subquest.in_sprint)}
 
             </div>
 
@@ -2047,9 +2091,10 @@ function LoadContextitemInit() {
           newItem.className = 'quest-item';
           newItem.dataset.subquestUuid = data.subquest_uuid;
           newItem.dataset.archive = "false";
-          newItem.dataset.active = "true";
-          newItem.dataset.draft = "false";
-          newItem.dataset.url = window.currentSubquest.dataset.url;
+          newItem.dataset.active = "false";
+          newItem.dataset.draft = "true";
+          newItem.dataset.url = `/${communitySlug}/quest/admin/${sourceModuleId}/${data.subquest_uuid}`;
+          newItem.style.display = "flex";
           setItemModule(newItem, sourceModuleId);
 
           newItem.innerHTML = `
@@ -2067,6 +2112,7 @@ function LoadContextitemInit() {
 
               <div class="quest-link">${displayQuestName(data.name)}</div>
               ${renderStatusBadge(true)}
+              ${renderSprintBadge(data.in_sprint)}
 
             </div>
             
@@ -2081,7 +2127,9 @@ function LoadContextitemInit() {
           const scrollContainer = module.closest('.scroll-container');
 
           if (subquestList) {
+            newItem.dataset.sprint = String(!!data.in_sprint && sprintIsOpen());
             subquestList.appendChild(newItem);
+            applySubquestFilter();
             attachContextMenuEvents(newItem);
 
             const toastMsg = data.skipped_token_reward
@@ -2214,13 +2262,15 @@ function initAddSubquestHandlers(scope = null) {
               ${displayQuestName(data.name || 'Untitled quest')}
             </div>
             ${renderStatusBadge(true)}
+            ${renderSprintBadge(data.in_sprint)}
 
           </div>
 
         `;
 
+        newSubquest.dataset.sprint = String(!!data.in_sprint && sprintIsOpen());
         subquestContainer.appendChild(newSubquest);
-
+        applySubquestFilter();
         requestAnimationFrame(() => {
           newSubquest.style.display = 'flex';
           newSubquest.style.opacity = '0';
@@ -2707,71 +2757,7 @@ function initQuestUIBindings() {
   const searchInput = document.getElementById("SearchAdmintquest");
   if (!searchInput) return;
 
-  searchInput.addEventListener('input', function () {
-    const searchValue = this.value.trim().toLowerCase();
-
-    const filterTrigger = document.querySelector(".filter-trigger");
-    if (!filterTrigger) return;
-
-    const activeFilter = filterTrigger.dataset.filter || "all";
-
-    let anyMatch = false;
-
-    document.querySelectorAll('.content-init-q.scrollable').forEach((module) => {
-      const moduleTitle =
-        module.querySelector('.module-title')?.textContent.toLowerCase() || '';
-
-      const questItems = module.querySelectorAll('.quest-item');
-
-      let moduleHasMatch = false;
-
-      questItems.forEach((quest) => {
-        const questText =
-          quest.querySelector('a')?.textContent.toLowerCase() ||
-          quest.textContent.toLowerCase();
-
-        const isDraft   = quest.dataset.draft === "true";
-        const isArchive = quest.dataset.archive === "true";
-        const isActive  = quest.dataset.active === "true";
-
-        let allowedByFilter = false;
-        if (activeFilter === "all") allowedByFilter = true;
-        if (activeFilter === "draft") allowedByFilter = isDraft;
-        if (activeFilter === "archive") allowedByFilter = isArchive;
-        if (activeFilter === "active") allowedByFilter = isActive;
-
-        if (!allowedByFilter) {
-          quest.style.display = "none";
-          return;
-        }
-
-        const match =
-          searchValue === "" ||
-          moduleTitle.includes(searchValue) ||
-          questText.includes(searchValue);
-
-        if (match) {
-          quest.style.display = "flex";
-          moduleHasMatch = true;
-          anyMatch = true;
-        } else {
-          quest.style.display = "none";
-        }
-      });
-
-      const hasVisible = [...questItems].some(q => q.style.display === "flex");
-      module.style.display = hasVisible ? "block" : "none";
-    });
-
-    const noResultsMessage = document.getElementById('no-results-message');
-    if (noResultsMessage) {
-      if (!anyMatch && searchValue !== "") {
-        noResultsMessage.style.display = "block";
-      } else {
-        noResultsMessage.style.display = "none";
-      }
-    }
-  });
+  searchInput.addEventListener("input", applySubquestFilter);
 
   bindOnce('uiClick', document, 'click', (e) => {
     if (

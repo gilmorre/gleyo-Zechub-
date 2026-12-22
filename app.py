@@ -9139,7 +9139,7 @@ def inject_global_socket(response):
         and "text/html" in response.content_type.lower()
         and current_user.is_authenticated   
     ):
-        script_tag = '<script src="/static/inapp-socket.js?v=4" defer></script>'
+        script_tag = '<script src="/static/inapp-socket.js?v=5" defer></script>'
         html = response.get_data(as_text=True)
 
         if "</body>" in html:

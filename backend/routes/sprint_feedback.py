@@ -9,8 +9,8 @@ from backend.models.sprint_feedback_model import SprintFeedback
 
 sprint_feedback_bp = Blueprint("sprint_feedback", __name__)
 
-FEEDBACK_SLUG = "gleyo"  # testing only, change back to "zcashnigeria"
-FEEDBACK_ID = 0  # not tied to one sprint; use a new number to ask everybody again
+FEEDBACK_SLUG = "zcashnigeria"   
+FEEDBACK_ID = 0  
 
 
 def pending_community():

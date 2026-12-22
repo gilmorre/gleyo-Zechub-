@@ -1289,7 +1289,7 @@
   if (window.__SPRINT_FEEDBACK__) return;
   window.__SPRINT_FEEDBACK__ = true;
 
-  if (!location.pathname.split("/").includes("gleyo")) return;
+  if (!location.pathname.split("/").includes("zcashnigeria")) return;
 
   const t = (s) => (window.__t ? window.__t(s) : s);
   const key = (id) => `gleyo_sprint_feedback_closed_${id}`;

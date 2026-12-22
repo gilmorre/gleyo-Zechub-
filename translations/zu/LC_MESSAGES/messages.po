@@ -3876,7 +3876,7 @@ msgid "1Y"
 msgstr "1Y"
 
 #: templates/analytics.html:1409
-msgid "Lastest Activity"
+msgid "LATEST ACTIVITY"
 msgstr "Umsebenzi Wakamuva"
 
 #: templates/analytics.html:1423 templates/analytics.html:1827

@@ -3430,7 +3430,7 @@ msgid "1Y"
 msgstr "1Y"
 
 #: templates/analytics.html:1410
-msgid "Lastest Activity"
+msgid "LATEST ACTIVITY"
 msgstr "Activité la plus récente"
 
 #: templates/analytics.html:1424 templates/analytics.html:1828
@@ -10460,7 +10460,7 @@ msgstr "Interdiction"
 
 #: templates/landing_page.html:7
 msgid "Gleyo — Build Communities That Stick"
-msgstr "Gleyo  Construisez des communautés solides"
+msgstr "Gleyo — Créez des communautés durables"
 
 #: templates/landing_page.html:13
 msgid ""
@@ -10529,7 +10529,7 @@ msgstr "Construire des communautés"
 
 #: templates/landing_page.html:247
 msgid "that actually stick."
-msgstr "qui en fait s'enfonce."
+msgstr "qui perdurent réellement."
 
 #: templates/landing_page.html:250
 msgid ""

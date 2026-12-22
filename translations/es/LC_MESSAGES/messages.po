@@ -3427,7 +3427,7 @@ msgid "1Y"
 msgstr "1Y"
 
 #: templates/analytics.html:1410
-msgid "Lastest Activity"
+msgid "LATEST ACTIVITY"
 msgstr "Última actividad"
 
 #: templates/analytics.html:1424 templates/analytics.html:1828

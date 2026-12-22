@@ -1284,6 +1284,118 @@
     refresh();
   }
 
+
+(function () {
+  if (window.__SPRINT_FEEDBACK__) return;
+  window.__SPRINT_FEEDBACK__ = true;
+
+  if (!location.pathname.split("/").includes("gleyo")) return;
+
+  const t = (s) => (window.__t ? window.__t(s) : s);
+  const key = (id) => `gleyo_sprint_feedback_closed_${id}`;
+
+  function isClosed(id) {
+    try { return !!sessionStorage.getItem(key(id)); } catch (_) { return false; }
+  }
+
+  function csrf() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) return meta.content;
+    const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  async function check() {
+    try {
+      const res = await fetch("/api/sprint-feedback/status", { credentials: "include", cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      // don't stack on top of the skills popup
+      if (data.show && !isClosed(data.sprint_id) && !document.getElementById("skills-prompt-modal")) {
+        show(data.sprint_id);
+      }
+    } catch (err) {
+      console.error("Sprint feedback check failed:", err);
+    }
+  }
+
+  function show(sprintId) {
+    let rating = null;
+    const overlay = document.createElement("div");
+    overlay.id = "sprint-feedback-modal";
+    overlay.innerHTML = `
+      <div class="sf-box" role="dialog" aria-modal="true" aria-labelledby="sf-title">
+        <button type="button" class="sf-close">✕</button>
+        <h2 id="sf-title"></h2>
+        <div class="sf-scale" role="radiogroup" aria-labelledby="sf-title"></div>
+        <div class="sf-ends"><span></span><span></span></div>
+        <label for="sf-text"></label>
+        <textarea id="sf-text" maxlength="2000"></textarea>
+        <div class="sf-error" aria-live="polite"></div>
+        <button type="button" class="sf-send" disabled></button>
+      </div>`;
+
+    const $ = (s) => overlay.querySelector(s);
+    const [low, high] = overlay.querySelectorAll(".sf-ends span");
+    $("h2").textContent = t("How would you rate your sprint experience?");
+    low.textContent = t("Poor");
+    high.textContent = t("Excellent");
+    $("label").textContent = t("What could we improve, or what would you like to see that Gleyo doesn't have yet? (optional)");
+    $(".sf-close").setAttribute("aria-label", t("Close"));
+    const send = $(".sf-send");
+    send.textContent = t("Send feedback");
+
+    for (let n = 1; n <= 10; n++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", "false");
+      b.onclick = () => {
+        rating = n;
+        $(".sf-scale").querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+        send.disabled = false;
+      };
+      $(".sf-scale").appendChild(b);
+    }
+
+    function close() {
+      try { sessionStorage.setItem(key(sprintId), "1"); } catch (_) {}
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    }
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    $(".sf-close").onclick = close;
+
+    send.onclick = async () => {
+      send.disabled = true;
+      $(".sf-error").textContent = "";
+      try {
+        const res = await fetch("/api/sprint-feedback", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+          body: JSON.stringify({ sprint_id: sprintId, rating, suggestion: $("textarea").value }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body || !body.ok) throw new Error(body && body.error);
+        send.textContent = t("Thank you ✓");
+        setTimeout(close, 900);
+      } catch (err) {
+        $(".sf-error").textContent = t(err.message || "Could not send. Please try again.");
+        send.disabled = false;
+      }
+    };
+
+    document.body.appendChild(overlay);
+  }
+
+  const start = () => setTimeout(check, 4000);
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start);
+})();
+
   window.maybeShowSkillsPrompt = maybeShowSkillsPrompt;
   window.getCommunitySlug = getCommunitySlug;
   window.isPreviewCommunity = isPreviewCommunity;

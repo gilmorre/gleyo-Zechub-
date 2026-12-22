@@ -191,6 +191,7 @@ from backend.billing.crypto_checkout import (
     create_checkout, verify_checkout, checkout_payload, get_zec_usd_rate,
     poll_pending_checkouts, verify_for_button, grant_without_payment, is_comp_community
 )
+from backend.models.sprint_feedback_model import SprintFeedback
 from backend.billing.crypto_models import CryptoCheckout
 from backend.communities.community_subscription_models import CommunitySubscription, EnterpriseRequest, CommunityPayment
 from backend.communities.community_claim_pack_models import CommunityExtraClaims, ClaimPackPurchase
@@ -212,6 +213,7 @@ from backend.auth.entitlements import (
 )
 from backend.promotions.twitter_promotion_models import TwitterPromotionRequest
 from backend.communities.community_twitter_bp import community_twitter_bp
+from backend.routes.sprint_feedback import sprint_feedback_bp
 from backend.auth.convert_bp import convert_bp, ConvertOrder, convert_available
 from backend.payments.wallet import ZecWithdrawalQueue
 from backend.utils.nozy_client import _nozy_sync, _nozy_send, fetch_nozy_balance, verify_zec_payment, generate_payment_memo
@@ -478,6 +480,7 @@ migrate = Migrate(app, db)
 
 
 executor = ThreadPoolExecutor(max_workers=10)
+app.register_blueprint(sprint_feedback_bp)
 app.register_blueprint(skills_bp)
 app.register_blueprint(bp_discord_bot)
 app.register_blueprint(twitter_bp)
@@ -37852,6 +37855,49 @@ class TicketReadStateAdmin(BaseAdmin):
         "updated_at": "Updated At",
     }
 
+
+class SprintFeedbackAdmin(BaseAdmin):
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_view_details = True
+    can_export = True
+
+    column_list = (
+        "id",
+        "community_id",
+        "sprint_id",
+        "user_id",
+        "rating",
+        "suggestion",
+        "created_at",
+    )
+
+    column_filters = (
+        "community_id",
+        "sprint_id",
+        "user_id",
+        "rating",
+        "created_at",
+    )
+
+    column_searchable_list = (
+        "suggestion",
+    )
+
+    column_default_sort = ("created_at", True)
+
+    column_labels = {
+        "id": "ID",
+        "community_id": "Community ID",
+        "sprint_id": "Sprint ID",
+        "user_id": "User ID",
+        "rating": "Rating (1-10)",
+        "suggestion": "Suggestion",
+        "created_at": "Created At",
+    }
+
+
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))
 admin.add_view(UserTwoFactorAdmin(UserTwoFactor, db.session))
@@ -37913,6 +37959,7 @@ admin.add_view(SprintRewardTierAdmin(SprintRewardTier, db.session))
 admin.add_view(AdminXPActionAdmin(AdminXPAction, db.session))
 admin.add_view(CommunityUserXPAdmin(CommunityUserXP, db.session))
 admin.add_view(SprintUserXPAdmin(SprintUserXP, db.session))
+admin.add_view(SprintFeedbackAdmin(SprintFeedback, db.session, name="Sprint Feedback"))
 admin.add_view(PaymentAdmin(Payment, db.session))
 admin.add_view(CommunitySubscriptionAdmin(CommunitySubscription, db.session))
 admin.add_view(BugReportAdmin(BugReport, db.session))

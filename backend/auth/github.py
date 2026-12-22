@@ -87,7 +87,7 @@ def check_if_forked(access_token: str, username: str, repo_name: str) -> bool:
     return r.json().get("fork", False)
 
 def get_repo_forks(access_token: str, owner: str, repo_name: str) -> list:
-    """Get list of users who forked a specific repo."""
+    """Get list of users who forked a specific repo (first 100 only)."""
     r = requests.get(
         f"https://api.github.com/repos/{owner}/{repo_name}/forks",
         headers={
@@ -121,6 +121,88 @@ def check_if_starred(access_token: str, owner: str, repo_name: str) -> bool:
     r.raise_for_status()
 
     return False
+
+
+def user_has_forked_repo(user_id, repo_path):
+    """
+    repo_path = owner/repo (a full GitHub URL also works)
+    Returns (forked: bool, error: str | None)
+    """
+    record = UserGithub.query.filter_by(
+        user_id=user_id,
+        action="connected"
+    ).first()
+
+    if not record:
+        return False, "GitHub not connected"
+
+    path = (repo_path or "").strip()
+    path = path.removeprefix("https://github.com/").strip("/").removesuffix(".git")
+
+    if path.count("/") != 1:
+        return False, "Invalid repo"
+
+    repo_name = path.split("/")[1]
+    target = path.lower()
+
+    headers = {
+        "Authorization": f"Bearer {record.access_token}",
+        "Accept": "application/vnd.github+json",
+    }
+    expired = "GitHub session expired, please reconnect GitHub"
+
+    try:
+        # 1. Fast path: the fork has the same name on the user's account
+        r = requests.get(
+            f"https://api.github.com/repos/{record.github_username}/{repo_name}",
+            headers=headers,
+            timeout=10,
+        )
+
+        if r.status_code == 401:
+            return False, expired
+
+        if r.status_code != 404:
+            r.raise_for_status()
+            repo = r.json()
+
+            if repo.get("fork"):
+                upstreams = {
+                    (repo.get(key) or {}).get("full_name", "").lower()
+                    for key in ("parent", "source")
+                }
+                if target in upstreams:
+                    return True, None
+
+        # 2. Fallback: renamed fork or changed username, so check every page
+        url = f"https://api.github.com/repos/{path}/forks"
+        params = {"per_page": 100}
+
+        while url:
+            r = requests.get(url, headers=headers, params=params, timeout=10)
+
+            if r.status_code == 401:
+                return False, expired
+
+            if r.status_code == 404:
+                return False, f"Repository {path} not found"
+
+            r.raise_for_status()
+
+            if any(
+                str(f["owner"]["id"]) == str(record.github_user_id)
+                for f in r.json()
+            ):
+                return True, None
+
+            url = r.links.get("next", {}).get("url")
+            params = None  # the "next" URL already includes them
+
+    except requests.RequestException:
+        return False, "Couldn't reach GitHub, please try again"
+
+    return False, None
+
 
 # ── Routes ─────────────────────────────────────────────
 @bp.route("/login")
@@ -241,4 +323,3 @@ def github_disconnect():
     session.pop("github_user_id", None)
 
     return jsonify({"success": True, "message": "GitHub disconnected"})
-

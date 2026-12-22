@@ -204,7 +204,7 @@ from backend.integrations.twitter_task_checker import check_twitter_task_for_use
 from backend.integrations.tiktok_bp import tiktok_bp
 from backend.integrations.community_telegram import CommunityTelegramGroup
 from backend.auth.zcashnames import resolve as zns_resolve, ZnsError, ZONES
-from backend.auth.github import bp, check_if_starred, get_repo_forks
+from backend.auth.github import bp, check_if_starred, get_repo_forks, user_has_forked_repo
 from backend.auth.entitlements import (
     FeatureLocked, TEAM_ROLES, check_can_add_team_member,
     check_can_accept_team_invite, check_can_join, check_can_take_role, chat_locked,
@@ -20672,39 +20672,6 @@ def user_has_starred_repo(user_id, repo_path):
     )
 
     return starred, None
-
-def user_has_forked_repo(user_id, repo_path):
-    """
-    repo_path = owner/repo
-    """
-
-    record = UserGithub.query.filter_by(
-        user_id=user_id,
-        action="connected"
-    ).first()
-
-    if not record:
-        return False, "GitHub not connected"
-
-    if "/" not in repo_path:
-        return False, "Invalid repo"
-
-    owner, repo_name = repo_path.split("/", 1)
-
-    forks = get_repo_forks(
-        record.access_token,
-        owner,
-        repo_name
-    )
-
-    forked = any(
-        f["owner"]["login"].lower()
-        == record.github_username.lower()
-        for f in forks
-    )
-
-    return forked, None
-
 
 
 

@@ -2609,38 +2609,47 @@ def resend_email_code_change():
 
 
 @app.route("/api/reset-passcode", methods=["POST"])
+@csrf.exempt
 def api_reset_passcode():
+    app.logger.warning("reset-passcode: route reached")
 
-    data = request.get_json()
-    token = data.get("token")
-    code = data.get("passcode")
+    def fail(message, status=400):
+        app.logger.warning("reset-passcode: %s (%s)", message, status)
+        return jsonify({"error": message}), status
 
-    if not token or not code:
-        return jsonify({"error": "Missing data"}), 400
+    try:
+        data = request.get_json(silent=True) or {}
+        token = data.get("token")
+        code = data.get("passcode")
 
-    if len(code) < 6:
-        return jsonify({"error": "Passcode must be at least 6 digits"}), 400
+        if not token or not code:
+            return fail("Missing data")
 
-    reset = PasswordResetToken.query.filter_by(token=token).first()
+        if len(code) < 6:
+            return fail("Passcode must be at least 6 digits")
 
-    if not reset:
-        return jsonify({"error": "Invalid or expired link"}), 400
+        reset = PasswordResetToken.query.filter_by(token=token).first()
 
-    if reset.used:
-        return jsonify({"error": "Link already used"}), 400
+        if not reset:
+            return fail("Invalid or expired link")
 
-    if reset.expires_at < datetime.utcnow():
-        return jsonify({"error": "Link expired"}), 400
+        if reset.used:
+            return fail("Link already used")
 
-    user = reset.user
+        if reset.expires_at < datetime.utcnow():
+            return fail("Link expired")
 
-    user.password = generate_password_hash(code)
+        reset.user.password = generate_password_hash(code)
+        reset.used = True
+        db.session.commit()
 
-    reset.used = True
+        app.logger.warning("reset-passcode: success")
+        return jsonify({"success": True})
 
-    db.session.commit()
-
-    return jsonify({"success": True})
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("reset-passcode: crashed")
+        return jsonify({"error": "Something went wrong"}), 500
 
 
 

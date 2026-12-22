@@ -2606,8 +2606,6 @@ def resend_email_code_change():
 
 
 
-
-
 @app.route("/api/reset-passcode", methods=["POST"])
 @csrf.exempt
 def api_reset_passcode():
@@ -2636,7 +2634,11 @@ def api_reset_passcode():
         if reset.used:
             return fail("Link already used")
 
-        if reset.expires_at < datetime.utcnow():
+        expires_at = reset.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+        if expires_at < datetime.now(timezone.utc):
             return fail("Link expired")
 
         reset.user.password = generate_password_hash(code)
@@ -2650,8 +2652,6 @@ def api_reset_passcode():
         db.session.rollback()
         app.logger.exception("reset-passcode: crashed")
         return jsonify({"error": "Something went wrong"}), 500
-
-
 
 
 @app.route("/verify-code", methods=["POST"])

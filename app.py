@@ -9310,12 +9310,15 @@ def inject_global_socket(response):
     if (
         response.content_type
         and "text/html" in response.content_type.lower()
-        and current_user.is_authenticated   
+        and not response.direct_passthrough
     ):
-        script_tag = '<script src="/static/inapp-socket.js?v=8" defer></script>'
         html = response.get_data(as_text=True)
 
         if "</body>" in html:
+            auth = "1" if current_user.is_authenticated else "0"
+            script_tag = (
+                f'<script src="/static/inapp-socket.js?v=10" data-auth="{auth}" defer></script>'
+            )
             html = html.replace("</body>", script_tag + "\n</body>")
             response.set_data(html)
 
@@ -38151,4 +38154,4 @@ _boot_background_workers()
 
 
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=8000, debug=True)
+    socketio.run(app, host="0.0.0.0", port=8000)

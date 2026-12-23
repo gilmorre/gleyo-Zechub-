@@ -5062,6 +5062,10 @@ function ensureStatusStyles() {
   const s = document.createElement("style");
   s.id = "cxStatusStyles";
   s.textContent = `
+    /* Firefox: stop header cells collapsing and overlapping the rows */
+    #billing .table-edge thead th,
+    #billing .table-edge .plan-head { height: auto; }
+
     #cxStatus { border-radius: 10px; padding: 10px 12px; border: 1px solid transparent; transition: opacity .25s ease; }
     #cxStatus, #cxStatus * { color: var(--cx-status-color, #9cc4ff) !important; }
     #cxStatus { background: var(--cx-status-bg, rgba(90,160,255,.10)); border-color: var(--cx-status-border, rgba(90,160,255,.35)); }
@@ -5079,6 +5083,14 @@ function resolveBillingCycle() {
   const fromUrl = new URLSearchParams(location.search).get("cycle");
   const saved = sessionStorage.getItem("billingCycle");
   return TAB_FOR_CYCLE[fromUrl] || TAB_FOR_CYCLE[saved] || "monthly";
+}
+
+// ?plan=standard&interval=monthly, as sent by the pricing page
+function readPlanLink() {
+  const q = new URLSearchParams(location.search);
+  const plan = q.get("plan");
+  if (!Object.prototype.hasOwnProperty.call(PLAN_RANK, plan)) return null;
+  return { plan, interval: q.get("interval") === "yearly" ? "yearly" : "monthly" };
 }
 
 function initBillingTabs() {
@@ -5099,6 +5111,7 @@ function initBillingTabs() {
   let currentStep = "method";
   let methodInner = 0;
   let doneTimer = null;
+  let planScrollTimer = null;
 
   const cx = {
     token: "ZEC", view: "form", checkout: null,
@@ -5119,6 +5132,7 @@ function initBillingTabs() {
     ac.abort();
     if (heightRO) heightRO.disconnect();
     if (doneTimer) clearTimeout(doneTimer);
+    clearTimeout(planScrollTimer);
     stopCryptoTimers();
     document.body.style.overflow = "";
   };
@@ -5145,7 +5159,49 @@ function initBillingTabs() {
     }
   }
 
-  activateTab(resolveBillingCycle(), false);
+  // Mobile only: scroll #inject-card up to the plan picked on the pricing page.
+  function scrollToPlan(link, tries) {
+    const card = root.querySelector(`.mobile-plan-card.${link.plan}-${link.interval}`);
+    if (!card) return;
+
+    // the page may still be loading in: wait until the card has a size
+    if (!card.offsetHeight) {
+      if (tries < 20) planScrollTimer = setTimeout(() => scrollToPlan(link, tries + 1), 100);
+      return;
+    }
+
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const header = root.querySelector(".billing-tabs-wrapper");
+    const gap = (header ? header.offsetHeight : 0) + 8;
+    const box = document.getElementById("inject-card");
+    const boxScrolls = box
+      && box.scrollHeight > box.clientHeight + 1
+      && /auto|scroll/.test(getComputedStyle(box).overflowY);
+
+    if (boxScrolls) {
+      const top = box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - gap;
+      box.scrollTo({ top, behavior });
+    } else {
+      // #inject-card isn't the scrolling element here, so let the browser find it
+      card.style.scrollMarginTop = gap + "px";
+      card.scrollIntoView({ block: "start", behavior });
+    }
+
+    // use the link once, so a refresh or tab change doesn't jump again
+    const params = new URLSearchParams(location.search);
+    params.delete("plan");
+    params.delete("interval");
+    params.set("cycle", TAB_FOR_CYCLE[link.interval]);
+    const query = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}?${query}`);
+  }
+
+  const planLink = readPlanLink();
+  activateTab(planLink ? TAB_FOR_CYCLE[planLink.interval] : resolveBillingCycle(), false);
+  if (planLink && window.matchMedia("(max-width: 900px)").matches) {
+    planScrollTimer = setTimeout(() => scrollToPlan(planLink, 0), 350);
+  }
+
   tabs.forEach(tab => tab.addEventListener("click", () => activateTab(tab.dataset.subtab, true)));
   window.addEventListener("resize", () => {
     const active = document.querySelector(".billing-tab.active");

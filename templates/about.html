@@ -403,8 +403,8 @@
 .cp-close { width: 32px; height: 32px; flex-shrink: 0; border: none; border-radius: 50%; cursor: pointer;
   background: rgba(255,255,255,.06); color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .cp-close svg { width: 14px; height: 14px; }
-.cp-list { display: grid; gap: 12px; }
-.cp-item { padding: 14px; border: 1px solid var(--border); border-radius: 18px; }
+.cp-list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+.cp-item { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 18px; }
 .cp-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .cp-logo { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; object-fit: cover;
   display: grid; place-items: center; background: var(--bg-surface); font-weight: 600; }
@@ -418,11 +418,6 @@
   background-size: 200% 100%; animation: cpShimmer 1.2s linear infinite; }
 @keyframes cpShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .cp-skel { animation: none; } }
-@media (max-width: 640px) {
-  .cp { align-items: flex-end; padding: 0; }
-  .cp-box { max-width: none; border-radius: 30px 30px 0 0;
-    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
-}
 /* Firefox: stop header cells collapsing and overlapping the rows */
 .pp-table-edge thead th, .pp-head { height: auto; }
 
@@ -443,8 +438,23 @@
 /* the list scrolls, so the popup edge stays in place */
 .cp-box { display: flex; flex-direction: column; overflow: hidden; border: none; }
 .cp-top { flex-shrink: 0; }
-.cp-list { min-height: 0; overflow-y: auto; }
+.cp-list { min-height: 0; overflow-x: hidden; overflow-y: auto; }
 .cp-item { border: none; }
+
+/* mobile bottom sheet: kept last so it wins over the rules above */
+@media (max-width: 640px) {
+  .cp { align-items: flex-end; padding: 0; }
+  .cp-box { max-width: none; max-height: 75dvh; border-radius: 26px 26px 0 0;
+    padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .cp-box::before { padding-bottom: 0; } /* no line along the bottom */
+  .cp-top { margin-bottom: 12px; }
+  .cp-top h2 { font-size: 16px; }
+  .cp-list { gap: 10px; }
+  .cp-item { padding: 12px; border-radius: 16px; }
+  .cp-row { gap: 10px; margin-bottom: 10px; }
+  .cp-logo { width: 34px; height: 34px; border-radius: 10px; }
+  .cp-action { padding: 9px; }
+}
 </style>
 
 <div class="cp" id="communityPicker" hidden

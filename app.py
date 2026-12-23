@@ -14456,14 +14456,6 @@ def regenerate_webhook_secret(webhook_id):
 
 
 
-CLAIM_LIMITS = {
-    "free": 800,
-    "standard": 4000,
-    "plus": 10000,
-    "enterprise": None,
-}
-
-
 def _add_months(dt, months):
     """dt + N calendar months, clamping the day (Jan 31 + 1 month = Feb 28/29)."""
     y, m = divmod(dt.month - 1 + months, 12)

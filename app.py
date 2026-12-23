@@ -513,6 +513,7 @@ ALLOWED_ROUTES = {
     "logoutinner",
     "zec_login_session",
     "wallet_guide",
+    "my_admin_communities",
     "view_quiz_report",
     "set_language", 
     "links",
@@ -4611,6 +4612,46 @@ def create_default_roles_and_styles(community_id, creator_id):
         )
         db.session.add(style)
 
+
+ADMIN_ROLES = ("admin")    
+LOGIN_URL = "/login"             
+CREATE_COMMUNITY_URL = "/adminlink"   
+@app.route("/api/my-admin-communities")
+def my_admin_communities():
+    if not current_user.is_authenticated:
+        return jsonify(login_url=LOGIN_URL), 401
+
+    communities = (
+        Community.query
+        .join(CommunityUserRole, CommunityUserRole.community_id == Community.id)
+        .filter(
+            CommunityUserRole.user_id == current_user.id,
+            CommunityUserRole.role == "admin",
+            CommunityUserRole.banned.is_(False),
+            Community.deletion_requested_at.is_(None),
+        )
+        .order_by(Community.name)
+        .all()
+    )
+
+    items = []
+    for community in communities:
+        sub = get_active_subscription(community)  
+        items.append({
+            "name": community.name,
+            "logo": community.logo_path,
+            "plan": sub.plan if sub else "free",
+            "interval": sub.interval if sub else None,
+            "billing_url": url_for("settings_billing", community_slug=community.slug),
+            "enterprise_urls": {
+                i: url_for("enterprise", slug=community.slug, interval=i)
+                for i in ("monthly", "yearly")
+            },
+        })
+
+    response = jsonify(communities=items, create_url=CREATE_COMMUNITY_URL)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.route("/api/create-community", methods=["POST"])
 @login_required
@@ -9271,7 +9312,7 @@ def inject_global_socket(response):
         and "text/html" in response.content_type.lower()
         and current_user.is_authenticated   
     ):
-        script_tag = '<script src="/static/inapp-socket.js?v=6" defer></script>'
+        script_tag = '<script src="/static/inapp-socket.js?v=8" defer></script>'
         html = response.get_data(as_text=True)
 
         if "</body>" in html:
@@ -38110,4 +38151,4 @@ _boot_background_workers()
 
 
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=8000)
+    socketio.run(app, host="0.0.0.0", port=8000, debug=True)

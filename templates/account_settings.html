@@ -75,7 +75,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="shortcut icon" href="https://xpcqiovfesvllsljxhac.supabase.co/storage/v1/object/public/uploads/Cyan%20Crest%20with%20Santa%20Hat.png">
 <link rel="stylesheet" href="{{ url_for('static', filename='accountsettings.css') }}?v=13">
-<script src="{{ url_for('static', filename='settings/account_setting.js') }}?v=1" defer></script>
+<script src="{{ url_for('static', filename='settings/account_setting.js') }}?v=2" defer></script>
 
 <style>
   @keyframes skshimmer {
@@ -103,6 +103,8 @@
     display: flex; flex-direction: column; align-items: center;
     box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 32px 80px rgba(0,0,0,0.6);
   }
+
+
 
   .screen {
     display: none; flex-direction: column; align-items: center; width: 100%;
@@ -245,7 +247,7 @@
   </div>
 
   <!-- CONTENT -->
-  <main class="settings-content">
+  <main class="settings-content" data-snow>
    <div class="card" id="inject-card">
 
 

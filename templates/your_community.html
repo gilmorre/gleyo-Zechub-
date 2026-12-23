@@ -1181,7 +1181,7 @@
 
     </div>
     
-      <main style="width: 100% !important;">
+      <main style="width: 100% !important;" data-snow>
         <div class="content" id="inject-main-card">
         </div>
       </main>
@@ -5518,8 +5518,9 @@ function resolveActivePath(redirectPath) {
   return match.dataset.path;
 }
 
-async function switchCommunity({ slug, redirectPath, logo, name }) {
+async function switchCommunity({ slug, redirectPath, logo, name, push = true }) {
   communitySlug = slug;
+  window.currentCommunity = { slug };
   setCommunityMeta(name, logo);
 
   if (logo) {
@@ -5527,18 +5528,15 @@ async function switchCommunity({ slug, redirectPath, logo, name }) {
   }
 
   document.querySelectorAll(".logo-wrapper").forEach((el) => el.classList.remove("active"));
-  const activeLogo = document.querySelector(
-    `.link-communites[data-slug="${slug}"] .logo-wrapper`
-  );
-  if (activeLogo) activeLogo.classList.add("active");
+  document
+    .querySelector(`.link-communites[data-slug="${slug}"] .logo-wrapper`)
+    ?.classList.add("active");
 
   const nameEl = document.querySelector(".Name-class");
-  if (nameEl) nameEl.textContent = name;
+  if (nameEl && name) nameEl.textContent = name;
 
-  await loadMainSettingsSection(redirectPath, true);
-
+  await loadMainSettingsSection(redirectPath, push);
   await refreshCommunityNav(slug);
-
   setActiveNav(resolveActivePath(redirectPath));
 }
 
@@ -5794,22 +5792,23 @@ function isUserQuestPath(p){
 
 window.addEventListener("popstate", async () => {
   const path = window.location.pathname;
+  const parts = path.split("/").filter(Boolean);
+  const slug = parts[0] === "community" ? parts[1] : parts[0];
 
-  const newSlug = getCommunitySlugFromPath(path);
-  const currentSlug = window.currentCommunity?.slug;
-  const communityChanged = !!(newSlug && newSlug !== currentSlug);
-
-  if (communityChanged) {
-    window.currentCommunity = { slug: newSlug };
-    communitySlug = newSlug;
-    await refreshCommunityNav(newSlug);
+  if (slug && slug !== communitySlug) {
+    const link = document.querySelector(`.link-communites[data-slug="${slug}"]`);
+    await switchCommunity({
+      slug,
+      redirectPath: path,
+      logo: link?.dataset.logo,
+      name: link?.dataset.name,
+      push: false
+    });
+    clearJoinBanner();
+    return;
   }
 
-  if (
-    !communityChanged &&
-    isUserQuestPath(path) &&
-    document.getElementById("quests-root")
-  ) {
+  if (isUserQuestPath(path) && document.getElementById("quests-root")) {
     __CURRENT_PATH__ = path;
     setActiveNav(path);
     return;
@@ -7604,7 +7603,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   let cssToLoad = null;
 
   if (isUserQuest) {
-    cssToLoad = "/static/p_quest.css?v=7";
+    cssToLoad = "/static/p_quest.css?v=2";
   }
 
   if (cssToLoad) {

@@ -2730,18 +2730,17 @@ background-color: var(--bg-app);
       padding: 10px;
     }
 
-    /* Prevent selection on XP text */
     .xp-big-text::selection {
       background: transparent;
       color: inherit;
-        user-select: none !important;
-  font-family: 'Outfit', sans-serif !important;
-  -webkit-user-select: none !important;
-  -moz-user-select: none !important;    
-  -ms-user-select: none !important;     
-  user-select: none !important;
+      user-select: none !important;
+      font-family: 'Outfit', sans-serif !important;
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;    
+      -ms-user-select: none !important;     
+      user-select: none !important;
 
-  -webkit-touch-callout: none !important; 
+      -webkit-touch-callout: none !important; 
     }
 
   .role-modal-overlay {
@@ -3016,7 +3015,7 @@ background-color: var(--bg-app);
 .modal-close-icon {
   width: 14px;
   height: 14px;
-  transition: transform 0.2s ease; /* smooth scaling */
+  transition: transform 0.2s ease; 
 }
 
 .modal-close:hover {
@@ -3025,19 +3024,27 @@ background-color: var(--bg-app);
 }
 
 .modal-close:hover .modal-close-icon {
-  transform: scale(16/14); /* grows from 14px → 16px */
+  transform: scale(16/14);  
 }
 
 
 
-.quest-sdesc{
+.quest-sdesc {
   font-size: 15px;
   color: var(--text-muted);
   letter-spacing: 0.4px;
   margin-top: 30px;
   line-height: 1.8;
+  max-width: 100%;
+  min-width: 0;
+}
 
- 
+.quest-sdesc .desc-text {
+    margin: 6px 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    min-width: 0;
 }
 
 .quest-link-init{
@@ -3058,18 +3065,7 @@ background-color: var(--bg-app);
 }
 
 
-/* 🔥 Links inline
-.quest-sdesc a{
-  display: inline-flex;
-  color: var(--accent-color);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.quest-sdesc a:hover{
-  text-decoration: underline;
-} */
-
+ 
  
 
 
@@ -3907,17 +3903,6 @@ background-color: var(--bg-app);
 }
 
 
-
-.quest-sdesc{
-  font-size: 15px;
-  color: var(--text-muted);
-  letter-spacing: 0.4px;
-  margin-top: 30px;
-  line-height: 1.8;
-
- 
-}
-
 .quest-link-init{
   display: inline-flex;
   margin: 0;
@@ -3935,20 +3920,7 @@ background-color: var(--bg-app);
   text-decoration-thickness: 1.5px;   /* optional style */
 }
 
-
-/* 🔥 Links inline
-.quest-sdesc a{
-  display: inline-flex;
-  color: var(--accent-color);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.quest-sdesc a:hover{
-  text-decoration: underline;
-} */
-
-
+ 
 
 .modal-content {
   padding: 12px 14px 16px;
@@ -5141,4 +5113,52 @@ background-color: var(--bg-app);
   /* stop long strings with no spaces from pushing out */
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* ===== COMPLETED MODULES ===== */
+
+.all-content.all-completed > .content-block {
+  display: none;
+}
+
+.all-content.all-completed {
+  margin: 24px 0;
+  min-height: 0 !important; /* lets them stack on mobile */
+}
+
+.all-content.all-completed > .info-box {
+  border-radius: 40px;
+}
+
+/* dim without opacity, so the card underneath doesn't show through */
+.all-content.all-completed > .info-box.completed {
+  opacity: 1;
+  filter: brightness(0.65) saturate(0.8);
+  box-shadow: 0 -8px 20px rgba(0,0,0,0.35), inset 0 -40px 80px rgba(0,0,0,0.35);
+}
+
+/* ===== STACKING ===== */
+
+/* a card with another completed card on it: no gap under it */
+.all-content.all-completed:has(+ .all-content.all-completed:not(.module-hidden)) {
+  margin-bottom: 0;
+}
+
+/* and no bottom-left / bottom-right radius */
+.all-content.all-completed:has(+ .all-content.all-completed:not(.module-hidden)) > .info-box {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* the next one lifts 40px onto the one above */
+.all-content.all-completed:not(.module-hidden) + .all-content.all-completed {
+  margin-top: -40px;
+}
+
+.all-content.all-completed .quest-filter-btn {
+  display: none;
+}
+
+.all-content > .info-box {
+  transition: filter 0.5s ease, border-radius 0.5s ease;
 }

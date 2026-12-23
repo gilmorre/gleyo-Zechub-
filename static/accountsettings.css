@@ -1749,6 +1749,10 @@ body.swipe-locked {
   transform: scale(1.2);
 }
 
+.__cf_email__ {
+  color: var(--text-main);
+}
+
 .greeting {
   margin-bottom: 14px;
   font-size: 11.5px;

@@ -709,6 +709,16 @@ function injectClaimLimitModal(data){
   }
 }
 
+function moveCompletedModuleDown(root){
+  const parent = root.parentElement;
+  parent.appendChild(root);
+
+  parent.querySelectorAll(":scope > .all-content").forEach((m, i) => {
+    m.querySelector(":scope > .module-state")
+      ?.classList.toggle("module-state-first", i === 0 && window.innerWidth > 767);
+  });
+}
+
 async function loadAllQuests() {
   const root = document.getElementById("quests-root");
 
@@ -733,6 +743,11 @@ async function loadAllQuests() {
     console.error("Invalid API response:", data);
     return;
   }
+
+  window.__QUEST_CACHE__.sort((a, b) =>
+    (getModuleState(a.subquests) === "completed") -
+    (getModuleState(b.subquests) === "completed")
+  );
 
   const isMobile = window.innerWidth <= 767;
 
@@ -1281,28 +1296,86 @@ function refreshModuleState(questUUID){
   if (!q) return;
 
   const state = getModuleState(q.subquests);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   document.querySelectorAll(`.all-content[data-quest-uuid="${questUUID}"]`).forEach(root => {
-    const infoBox = root.querySelector(".info-box");
-    const old = root.querySelector(":scope > .module-state");
-    const isFirst = old
-      ? old.classList.contains("module-state-first")
-      : window.innerWidth > 767 && root === root.parentElement.querySelector(":scope > .all-content");
+    if (root.dataset.completing) return;   // already animating
 
-    if (old) old.remove();
-    if (infoBox) infoBox.classList.remove("completed", "task-locked");
-    if (!state) return;
+    const justCompleted = state === "completed" && !root.classList.contains("all-completed");
 
-    const badge = document.createElement("div");
-    badge.className =
-      "module-state " +
-      (state === "completed" ? "module-completed" : "module-locked") +
-      (isFirst ? " module-state-first" : "");
-    badge.innerText = state === "completed" ? __t("Module Completed") : __t("Module Locked");
-
-    if (infoBox) infoBox.classList.add(state === "completed" ? "completed" : "task-locked");
-    root.insertBefore(badge, root.firstChild);
+    if (justCompleted && !reduceMotion) animateModuleComplete(root, state);
+    else applyModuleState(root, state);
   });
+}
+
+function applyModuleState(root, state){
+  const infoBox = root.querySelector(".info-box");
+  root.classList.toggle("all-completed", state === "completed");
+
+  const old = root.querySelector(":scope > .module-state");
+  const isFirst = old
+    ? old.classList.contains("module-state-first")
+    : window.innerWidth > 767 && root === root.parentElement.querySelector(":scope > .all-content");
+
+  if (old) old.remove();
+  if (infoBox) infoBox.classList.remove("completed", "task-locked");
+  if (!state) return;
+
+  const badge = document.createElement("div");
+  badge.className =
+    "module-state " +
+    (state === "completed" ? "module-completed" : "module-locked") +
+    (isFirst ? " module-state-first" : "");
+  badge.innerText = state === "completed" ? __t("Module Completed") : __t("Module Locked");
+
+  if (infoBox) infoBox.classList.add(state === "completed" ? "completed" : "task-locked");
+  root.insertBefore(badge, root.firstChild);
+  if (state === "completed") moveCompletedModuleDown(root);
+}
+
+
+async function animateModuleComplete(root, state){
+  root.dataset.completing = "1";
+  const easing = "cubic-bezier(.22,.61,.36,1)";
+  const content = root.querySelector(":scope > .content-block");
+  let collapse;
+
+  try {
+    // 1) fold the quests up into the header
+    if (content && content.offsetHeight) {
+      content.style.overflow = "hidden";
+      collapse = content.animate(
+        [
+          { height: content.offsetHeight + "px", opacity: 1, transform: "translateY(0)" },
+          { height: "0px", opacity: 0, transform: "translateY(-24px)" }
+        ],
+        { duration: 450, delay: 400, easing, fill: "forwards" }   
+      );
+      await collapse.finished;
+    }
+
+    // 2) remember positions, apply the new state, then glide from old to new
+    const cards = [...root.parentElement.querySelectorAll(":scope > .all-content")];
+    const before = new Map(cards.map(el => [el, el.getBoundingClientRect().top]));
+
+    applyModuleState(root, state);
+    collapse?.cancel();
+    if (content) content.style.overflow = "";
+
+    root.style.zIndex = "2";
+    const moves = cards.map(el => {
+      const dy = before.get(el) - el.getBoundingClientRect().top;
+      if (!dy) return null;
+      return el.animate(
+        [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
+        { duration: 600, easing }
+      ).finished;
+    });
+    await Promise.all(moves);
+  } finally {
+    root.style.zIndex = "";
+    delete root.dataset.completing;
+  }
 }
 
 function evaluateLocks(){
@@ -2113,6 +2186,7 @@ function renderQuest(quest, isFirst = false) {
 
   if (moduleState === "completed") {
     infoBox.classList.add("completed");
+    root.classList.add("all-completed"); 
     const badge = document.createElement("div");
     badge.className = "module-state module-completed" + (isFirst ? " module-state-first" : "");
     badge.innerText = __t("Module Completed");
@@ -6587,6 +6661,7 @@ async function handleClaim(subquestId, claimBtn){
         window.clearQuestTaskState?.();
         // preview box
         updateActivePreviewBoxState("completed");
+        updateQuestProgressAfterClaim();   
         onQuestCompletedUnlock();
 
         // claim button section

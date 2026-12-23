@@ -122,10 +122,6 @@
   </section>
 
   {# ================= PRICING DATA + MACROS ================= #}
-  {# CHANGE THESE TWO to your real routes #}
-  {% set signup_url = '/adminlink' %}
-  {% set contact_url = 'mailto:partnership@gleyo.app?subject=Gleyo%20Enterprise%20Plan' %}
-
   {% set all_plans = [
     {'key': 'free', 'name': 'Free', 'monthly': 0, 'yearly_month': 0, 'yearly_total': 0, 'paid': false, 'popular': false},
     {'key': 'standard', 'name': 'Standard', 'monthly': 69, 'yearly_month': 66, 'yearly_total': 792, 'paid': true, 'popular': true},
@@ -207,9 +203,15 @@
     </div>
     {{ price_block(p, interval) }}
     {% if p.key == 'enterprise' %}
-      <a class="pp-btn" href="{{ contact_url }}">{{ _('Contact us') }}</a>
+      <button type="button" class="pp-btn js-pick-plan"
+              data-plan="enterprise" data-interval="{{ interval }}" data-name="{{ p.name }}">
+        {{ _('Contact us') }}
+      </button>
     {% else %}
-      <a class="pp-btn{% if p.popular %} pp-btn-primary{% endif %}" href="{{ signup_url }}">{{ 'Start free' if p.key == 'free' else 'Get started' }}</a>
+      <button type="button" class="pp-btn js-pick-plan{% if p.popular %} pp-btn-primary{% endif %}"
+              data-plan="{{ p.key }}" data-interval="{{ interval }}" data-name="{{ p.name }}">
+        {{ _('Start free') if p.key == 'free' else _('Get started') }}
+      </button>
     {% endif %}
   </div>
   {% endmacro %}
@@ -388,6 +390,78 @@
   </div>
 </div>
 
+<style>
+.pp button.pp-btn { border: none; cursor: pointer; font-family: var(--font-body); }
+
+.cp { position: fixed; inset: 0; z-index: 10001; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cp[hidden] { display: none; }
+.cp-box { width: 100%; max-width: 420px; max-height: 80dvh; overflow-y: auto; padding: 22px;
+  border: 1px solid var(--border); border-radius: 26px; background: #1d1d33; }
+.cp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cp-top h2 { font: 700 18px var(--font-head); }
+.cp-close { width: 32px; height: 32px; flex-shrink: 0; border: none; border-radius: 50%; cursor: pointer;
+  background: rgba(255,255,255,.06); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.cp-close svg { width: 14px; height: 14px; }
+.cp-list { display: grid; gap: 12px; }
+.cp-item { padding: 14px; border: 1px solid var(--border); border-radius: 18px; }
+.cp-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.cp-logo { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; object-fit: cover;
+  display: grid; place-items: center; background: var(--bg-surface); font-weight: 600; }
+.cp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.cp-action { display: block; width: 100%; padding: 11px; border-radius: 999px; text-align: center;
+  font-size: 13px; font-weight: 600; text-decoration: none; color: #fff; background: var(--accent); }
+.cp-action.current { background: rgba(99,102,241,.2); cursor: default; }
+.cp-msg { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+.cp-skel { height: 116px; border-radius: 18px; background: linear-gradient(90deg,
+  rgba(255,255,255,.05) 25%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 75%);
+  background-size: 200% 100%; animation: cpShimmer 1.2s linear infinite; }
+@keyframes cpShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .cp-skel { animation: none; } }
+@media (max-width: 640px) {
+  .cp { align-items: flex-end; padding: 0; }
+  .cp-box { max-width: none; border-radius: 30px 30px 0 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Firefox: stop header cells collapsing and overlapping the rows */
+.pp-table-edge thead th, .pp-head { height: auto; }
+
+/* gradient edge on the popup and every button */
+.cp-box, .cp-item, .cp-action, .cp-close, .cp .pp-pill, .pp .pp-btn { position: relative; }
+.cp-box::before, .cp-item::before, .cp-action::before, .cp-close::before,
+.cp .pp-pill::before, .pp .pp-btn::before {
+  content: ""; position: absolute; inset: 0; padding: var(--edge-w); border-radius: inherit;
+  background: linear-gradient(135deg, var(--edge-hi) 0%, var(--edge-lo) 28%,
+    var(--edge-lo) 72%, var(--edge-hi) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+}
+.cp-action, .pp .pp-btn-primary { --edge-hi: rgba(255,255,255,.65); --edge-lo: rgba(255,255,255,.1); }
+.cp-action.current { --edge-hi: rgba(99,102,241,.95); --edge-lo: rgba(99,102,241,.25); }
+
+/* the list scrolls, so the popup edge stays in place */
+.cp-box { display: flex; flex-direction: column; overflow: hidden; border: none; }
+.cp-top { flex-shrink: 0; }
+.cp-list { min-height: 0; overflow-y: auto; }
+.cp-item { border: none; }
+</style>
+
+<div class="cp" id="communityPicker" hidden
+     data-url="{{ url_for('my_admin_communities') }}">
+  <div class="cp-box" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
+    <div class="cp-top">
+      <h2 id="cpTitle"></h2>
+      <button type="button" class="cp-close" aria-label="{{ _('Close') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="cp-list" id="cpList" aria-live="polite"></div>
+  </div>
+</div>
+
 <script>
   // monthly / yearly pricing toggle with a sliding pill
   (function () {
@@ -438,6 +512,123 @@
 
     place(false);
   })();
+</script>
+
+<script>
+(function () {
+  var modal = document.getElementById("communityPicker");
+  var list = document.getElementById("cpList");
+  var title = document.getElementById("cpTitle");
+  var closeBtn = modal.querySelector(".cp-close");
+  var names = { free: "Free", standard: "Standard", plus: "Pro", enterprise: "Enterprise" };
+  var request = 0;      // ignores replies that arrive after close / reopen
+  var opener = null;
+  var loggedIn = {{ current_user.is_authenticated|tojson }};
+  var loginUrl = {{ url_for('login', next=url_for('about', page='pricing'))|tojson }};
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;   // textContent keeps community names safe
+    return node;
+  }
+
+  function close() {
+    request++;
+    modal.hidden = true;
+    document.body.style.overflow = "";
+    if (opener) opener.focus();
+  }
+
+  function logo(c) {
+    var letter = el("span", "cp-logo", c.name.charAt(0).toUpperCase());
+    if (!c.logo) return letter;
+    var img = el("img", "cp-logo");
+    img.alt = "";
+    img.onerror = function () { img.replaceWith(letter); };
+    img.src = c.logo;
+    return img;
+  }
+
+  function card(c, plan, interval) {
+    var item = el("div", "cp-item");
+    var row = el("div", "cp-row");
+    row.append(logo(c), el("span", "cp-name", c.name), el("span", "pp-pill", names[c.plan] || c.plan));
+
+    var rank = { free: 0, standard: 1, plus: 2, enterprise: 3 };
+    var yearly = c.plan !== "free" && c.interval === "yearly";
+    var current = c.plan === plan && (plan === "free" || c.interval === interval);
+    var lower = rank[plan] < rank[c.plan];
+
+    var blocked = null;   // label for a button that can't be clicked
+    var enterprise = plan === "enterprise";   // like billing: only the current one is blocked
+    if (current) {
+      blocked = {{ _('Current plan')|tojson }};
+    } else if (!enterprise && yearly && (lower || interval === "monthly")) {
+      blocked = {{ _('Yearly active')|tojson }};
+    } else if (lower) {
+      blocked = {{ _('Higher plan active')|tojson }};
+    }
+
+    var action;
+    if (blocked) {
+      action = el("span", "cp-action current", blocked);
+    } else if (enterprise) {
+      action = el("a", "cp-action", {{ _('Contact us')|tojson }});
+      action.href = c.enterprise_urls[interval];
+    } else {
+      action = el("a", "cp-action", {{ _('Upgrade')|tojson }});
+      action.href = c.billing_url + "?plan=" + plan + "&interval=" + interval;
+    }
+    item.append(row, action);
+    return item;
+  }
+
+  function fail(plan, interval) {
+    var retry = el("button", "cp-action", {{ _('Try again')|tojson }});
+    retry.type = "button";
+    retry.style.border = "none";
+    retry.onclick = function () { load(plan, interval); };
+    list.replaceChildren(el("p", "cp-msg", {{ _('Your communities didn’t load.')|tojson }}), retry);
+  }
+
+  async function load(plan, interval) {
+    var mine = ++request;
+    list.replaceChildren(el("div", "cp-skel"), el("div", "cp-skel"));
+    try {
+      var res = await fetch(modal.dataset.url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (mine !== request) return;
+      // logged out, or the server redirected because the session ended
+      if (res.status === 401 || res.redirected) { window.location.href = loginUrl; return; }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var data = await res.json();
+      if (mine !== request) return;
+      if (!data.communities.length) { window.location.href = data.create_url; return; }
+      list.replaceChildren.apply(list, data.communities.map(function (c) { return card(c, plan, interval); }));
+    } catch (err) {
+      console.error("Community list failed:", err);
+      if (mine === request) fail(plan, interval);
+    }
+  }
+
+  document.querySelectorAll(".js-pick-plan").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!loggedIn) { window.location.href = loginUrl; return; }
+      opener = btn;
+      title.textContent = {{ _('Choose a community')|tojson }} + " · " + btn.dataset.name;
+      modal.hidden = false;
+      document.body.style.overflow = "hidden";
+      closeBtn.focus();
+      load(btn.dataset.plan, btn.dataset.interval);
+    });
+  });
+
+  closeBtn.addEventListener("click", close);
+  modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) close(); });
+  // don't show a stale popup when the user presses the browser Back button
+  window.addEventListener("pageshow", function (e) { if (e.persisted && !modal.hidden) close(); });
+})();
 </script>
 
 </body>

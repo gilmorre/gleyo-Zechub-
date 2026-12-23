@@ -177,6 +177,10 @@ html, body {
   height: 0;
 }
 
+.__cf_email__ {
+  color: var(--text-main);
+}
+
 .settings-sidebar {
   width: var(--sidebar-w);
   overflow-y: auto;

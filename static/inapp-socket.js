@@ -1582,6 +1582,707 @@
   else window.addEventListener("load", start);
 })();
 
+
+;(function () {
+  if (window.__GLEYO_SNOW__) return;
+  window.__GLEYO_SNOW__ = true;
+
+  const now = new Date();
+  if (!(now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6))) return;
+
+  const ON_KEY = "gleyo_snow_on";
+  const POS_KEY = "gleyo_snow_btn";
+  const SIZE = 44;
+  const GAP = 12;
+  const PILE_ON = ".tnmr-chat-input-container";
+  const CELL = 6;
+  const PILE_MAX = 30;
+  const GROW = 2.4;
+  const BALL_MAX = 32;
+
+  const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function start() {
+
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText =
+      "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999990;";
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+
+    let w = 0, h = 0, flakes = [], frame = null, last = 0;
+    let on, sucked = [], lastGulp = 0;
+    const btn = document.createElement("button");
+
+    const makeFlake = (y) => {
+      const r = Math.random() < 0.15
+        ? Math.random() * 0.4 + 1.2
+        : Math.random() * 0.35 + 0.65;
+      const points = 5 + Math.floor(Math.random() * 3);
+      const shape = Array.from({ length: points }, (_, i) => {
+        const angle = (i / points) * Math.PI * 2;
+        const d = r * (0.55 + Math.random() * 0.9);
+        return [Math.cos(angle) * d, Math.sin(angle) * d];
+      });
+      return {
+        x: Math.random() * w,
+        y: y ?? Math.random() * h,
+        shape,
+        speed: Math.random() * 18 + 12,
+        sway: Math.random() * 10 + 3,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.45 + 0.35,
+      };
+    };
+
+    function drawShape(shape, x, y, scale = 1) {
+      ctx.beginPath();
+      for (const [sx, sy] of shape) ctx.lineTo(x + sx * scale, y + sy * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawDot(x, y, r) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* ---------- suction and burst ---------- */
+
+    function mouth() {
+      const r = btn.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    function pulse(scale, duration) {
+      if (btn.animate) {
+        btn.animate(
+          [{ transform: "scale(1)" }, { transform: `scale(${scale})` }, { transform: "scale(1)" }],
+          { duration, easing: "ease-out" });
+      }
+    }
+
+    // Turns everything on screen into particles that fly into the button.
+    function suck() {
+      const m = mouth();
+      const reach = Math.hypot(window.innerWidth, window.innerHeight);
+      const add = (x, y, extra) => {
+        const dist = Math.hypot(m.x - x, m.y - y);
+        sucked.push({
+          x, y,
+          t: 0,
+          delay: (dist / reach) * 0.45 + Math.random() * 0.15,
+          dur: 0.55 + Math.random() * 0.3,
+          swirl: 0.2 + Math.random() * 0.2,
+          alpha: 1,
+          r: 2,
+          ...extra,
+        });
+      };
+
+      for (const f of flakes) {
+        add(f.cx ?? f.x, f.cy ?? f.y, { shape: f.shape, alpha: f.alpha });
+      }
+
+      if (pile) {
+        heights.forEach((v, i) => {
+          const x = Math.min(pile.left + i * CELL, pile.left + pile.width);
+          for (let d = 0; d < v; d += 6) {
+            add(x + (Math.random() - 0.5) * CELL, baseAt(x) - d, { r: 2.5 + Math.random() * 1.5 });
+          }
+        });
+      }
+
+      for (const b of balls) {
+        if (b.falling) add(b.falling.x, b.falling.y, { r: b.r });
+        else if (pile) add(pile.left + b.u, ballY(b), { r: b.r });
+      }
+
+      for (const c of chunks) add(c.x, c.y, { r: c.r, alpha: clamp(c.life, 0, 1) });
+
+      flakes = [];
+      chunks = [];
+      balls = [];
+      heights = [];
+      held = null;
+      px = null;
+    }
+
+    function drawSuction(dt) {
+      const m = mouth();
+      let arrived = false;
+      ctx.fillStyle = "#e8e8ea";
+      sucked = sucked.filter((p) => {
+        p.t += dt;
+        const k = clamp((p.t - p.delay) / p.dur, 0, 1);
+        if (k >= 1) { arrived = true; return false; }
+
+        const e = k * k * k;
+        const dx = m.x - p.x, dy = m.y - p.y;
+        const cx = p.x + dx * 0.5 - dy * p.swirl;
+        const cy = p.y + dy * 0.5 + dx * p.swirl;
+        const at = (q) => [
+          (1 - q) * (1 - q) * p.x + 2 * (1 - q) * q * cx + q * q * m.x,
+          (1 - q) * (1 - q) * p.y + 2 * (1 - q) * q * cy + q * q * m.y,
+        ];
+        const [x, y] = at(e);
+        const scale = 1 - e * 0.6;
+
+        if (e > 0.02) {
+          const [tx, ty] = at(Math.max(e - 0.06, 0));
+          ctx.globalAlpha = p.alpha * 0.35;
+          ctx.strokeStyle = "#e8e8ea";
+          ctx.lineWidth = Math.min(p.r, 3) * scale;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = p.alpha;
+        if (p.shape) drawShape(p.shape, x, y, scale * 1.4);
+        else drawDot(x, y, p.r * scale);
+        return true;
+      });
+
+      if (arrived && performance.now() - lastGulp > 130) {
+        lastGulp = performance.now();
+        pulse(1.14, 130);
+      }
+    }
+
+    // Shoots the flakes out of the button, after which they fall as normal.
+    function burstOut() {
+      const m = mouth();
+      for (const f of flakes) {
+        f.launch = {
+          x: m.x,
+          y: m.y,
+          t: -Math.random() * 0.25,
+          dur: 0.7 + Math.random() * 0.6,
+          lift: 40 + Math.random() * 140,
+        };
+      }
+      for (let n = 0; n < 70; n++) {
+        const a = Math.random() * Math.PI * 2;
+        const v = 120 + Math.random() * 280;
+        chunks.push({
+          x: m.x,
+          y: m.y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v - 120,
+          r: Math.random() * 2.4 + 1,
+          life: 0.7 + Math.random() * 0.7,
+        });
+      }
+      pulse(1.35, 320);
+    }
+
+    /* ---------- pile ---------- */
+
+    let pile = null, heights = [], chunks = [];
+
+    function findPile() {
+      const el = document.querySelector(PILE_ON);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height === 0) return null;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (top && !el.contains(top)) return null;
+      const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2, r.width / 2);
+      const count = Math.ceil(r.width / CELL) + 1;
+      if (heights.length !== count) {
+        const old = heights;
+        heights = Array.from({ length: count }, (_, i) =>
+          old.length ? old[Math.floor((i / count) * old.length)] : 0);
+      }
+      return { left: r.left, top: r.top, width: r.width, radius };
+    }
+
+    function baseAt(x) {
+      const edge = clamp(Math.min(x - pile.left, pile.left + pile.width - x), 0, pile.radius);
+      const rest = pile.radius - edge;
+      return pile.top + pile.radius - Math.sqrt(pile.radius * pile.radius - rest * rest);
+    }
+
+    function capAt(i) {
+      const edge = Math.max(Math.min(i * CELL, pile.width - i * CELL), 0);
+      const lumps = 0.75 + 0.25 * Math.sin(i * 0.37) * Math.sin(i * 0.11 + 2);
+      return PILE_MAX * lumps * Math.min(1, Math.sqrt(edge / 36));
+    }
+
+    function cellAt(x) {
+      return clamp(Math.round((x - pile.left) / CELL), 0, heights.length - 1);
+    }
+
+    function deposit(x) {
+      const mid = cellAt(x);
+      for (let k = -4; k <= 4; k++) {
+        const i = mid + k;
+        if (i < 0 || i >= heights.length) continue;
+        heights[i] = Math.min(capAt(i), heights[i] + GROW * Math.exp((-k * k) / 6));
+      }
+    }
+
+    function settle() {
+      for (let i = 0; i < heights.length - 1; i++) {
+        const diff = heights[i] - heights[i + 1];
+        if (Math.abs(diff) > 2.5) {
+          const move = (Math.abs(diff) - 2.5) * 0.2 * Math.sign(diff);
+          heights[i] -= move;
+          heights[i + 1] += move;
+        }
+      }
+    }
+
+    function drawPile() {
+      if (!heights.some((v) => v > 0.6)) return;
+      const end = pile.left + pile.width;
+      const pts = heights.map((v, i) => {
+        const x = Math.min(pile.left + i * CELL, end);
+        return [x, baseAt(x) - v];
+      });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#e8e8ea";
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1];
+        const [x, y] = pts[i];
+        ctx.quadraticCurveTo(ax, ay, (ax + x) / 2, (ay + y) / 2);
+      }
+      ctx.lineTo(end, baseAt(end));
+      for (let i = heights.length - 1; i >= 0; i--) {
+        const x = Math.min(pile.left + i * CELL, end);
+        ctx.lineTo(x, baseAt(x) + Math.min(heights[i], 3));
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawChunks(dt) {
+      ctx.fillStyle = "#e8e8ea";
+      chunks = chunks.filter((c) => c.life > 0 && c.y < h + 10);
+      for (const c of chunks) {
+        c.vy += 500 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.life -= dt;
+        ctx.globalAlpha = clamp(c.life, 0, 1);
+        drawDot(c.x, c.y, c.r);
+      }
+    }
+
+    function smash(x, y) {
+      if (!on || !(pile = findPile())) return;
+      if (x < pile.left || x > pile.left + pile.width) return;
+      const base = baseAt(x);
+      const height = heights[cellAt(x)];
+      if (height < 2 || y < base - height - 12 || y > base + 4) return;
+      const mid = cellAt(x);
+      for (let k = -8; k <= 8; k++) {
+        const i = mid + k;
+        if (i < 0 || i >= heights.length) continue;
+        const lost = heights[i] * (1 - (k * k) / 90);
+        heights[i] -= lost;
+        for (let n = 0; n < lost / 7; n++) {
+          chunks.push({
+            x: pile.left + i * CELL,
+            y: baseAt(pile.left + i * CELL) - Math.random() * lost,
+            vx: k * 9 + (Math.random() - 0.5) * 80,
+            vy: -60 - Math.random() * 120,
+            r: Math.random() * 2.2 + 1,
+            life: 0.7 + Math.random() * 0.6,
+          });
+        }
+      }
+    }
+
+    /* ---------- snowballs ---------- */
+
+    let balls = [], held = null, press = null, px = null;
+
+    function burst(x, y, r) {
+      for (let n = 0; n < r * 1.4; n++) {
+        chunks.push({
+          x: x + (Math.random() - 0.5) * r,
+          y: y + (Math.random() - 0.5) * r,
+          vx: (Math.random() - 0.5) * 200,
+          vy: -40 - Math.random() * 140,
+          r: Math.random() * 2.4 + 1,
+          life: 0.7 + Math.random() * 0.6,
+        });
+      }
+    }
+
+    function ballY(b) {
+      const x = pile.left + b.u;
+      return baseAt(x) - heights[cellAt(x)] - b.r * 0.8;
+    }
+
+    function makeBall(x) {
+      const b = {
+        u: x - pile.left,
+        r: 4,
+        angle: 0,
+        edge: Array.from({ length: 16 }, () => 0.94 + Math.random() * 0.1),
+      };
+      balls.push(b);
+      if (balls.length > 4) balls.shift();
+      return b;
+    }
+
+    function release() {
+      if (held && held.r < 6) balls = balls.filter((b) => b !== held);
+      held = null;
+    }
+
+    function inZone(x, y) {
+      if (x < pile.left - 24 || x > pile.left + pile.width + 24) return false;
+      const near = clamp(x, pile.left, pile.left + pile.width);
+      const base = baseAt(near);
+      const tall = Math.max(heights[cellAt(near)], held ? held.r * 1.8 : 0);
+      return y >= base - tall - 16 && y <= base + 6;
+    }
+
+    function roll(x, y) {
+      const from = px;
+      px = x;
+      if (!on || from === null || !(pile = findPile())) return false;
+      if (!inZone(x, y)) { release(); return false; }
+      if (held && (!balls.includes(held) || Math.abs(pile.left + held.u - x) > 70)) release();
+      if (!held) {
+        held = balls.find((b) => Math.abs(pile.left + b.u - x) < b.r + 12) || null;
+        if (!held && x > pile.left && x < pile.left + pile.width && heights[cellAt(x)] > 3) {
+          held = makeBall(x);
+        }
+      }
+      if (!held) return false;
+
+      const old = pile.left + held.u;
+      held.u = x - pile.left;
+      held.angle += (x - old) / held.r;
+
+      if (x < pile.left || x > pile.left + pile.width) {
+        held.falling = { x, y: baseAt(clamp(x, pile.left, pile.left + pile.width)) - held.r, vx: (x - old) * 8, vy: 0 };
+        held = null;
+        return true;
+      }
+
+      const first = cellAt(Math.min(old, x));
+      const lastCell = cellAt(Math.max(old, x));
+      for (let i = first; i <= lastCell && held.r < BALL_MAX; i++) {
+        const take = heights[i] * 0.75;
+        heights[i] -= take;
+        held.r = Math.min(BALL_MAX, Math.sqrt(held.r * held.r + (take * CELL) / Math.PI));
+      }
+      return true;
+    }
+
+    function tap(x, y) {
+      if (!on || !(pile = findPile())) return;
+      const hit = balls.find((b) => !b.falling && Math.hypot(pile.left + b.u - x, ballY(b) - y) < b.r + 6);
+      if (hit) {
+        burst(x, y, hit.r);
+        balls = balls.filter((b) => b !== hit);
+        if (held === hit) held = null;
+        return;
+      }
+      smash(x, y);
+    }
+
+    function drawBalls(dt) {
+      balls = balls.filter((b) => {
+        let x, y;
+        if (b.falling) {
+          const f = b.falling;
+          f.vy += 700 * dt;
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          b.angle += (f.vx * dt) / b.r;
+          x = f.x;
+          y = f.y;
+          if (y > h - b.r) { burst(x, h - b.r, b.r); return false; }
+        } else {
+          if (!pile) return true;
+          x = pile.left + b.u;
+          y = ballY(b);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#eeeef0";
+        ctx.beginPath();
+        b.edge.forEach((k, i) => {
+          const a = b.angle + (i / b.edge.length) * Math.PI * 2;
+          ctx.lineTo(x + Math.cos(a) * b.r * k, y + Math.sin(a) * b.r * k);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#cfd0d6";
+        for (const [turn, far, size] of [[0, 0.6, 0.09], [1.1, 0.3, 0.05], [3.6, 0.65, 0.06]]) {
+          const a = b.angle + turn;
+          drawDot(x + Math.cos(a) * b.r * far, y + Math.sin(a) * b.r * far, b.r * size);
+        }
+        return true;
+      });
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+      press = { x: e.clientX, y: e.clientY };
+      px = e.clientX;
+    }, true);
+
+    document.addEventListener("pointermove", (e) => roll(e.clientX, e.clientY), true);
+
+    document.addEventListener("pointerup", (e) => {
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) tap(e.clientX, e.clientY);
+      press = null;
+      if (e.pointerType === "touch") { release(); px = null; }
+    }, true);
+
+    document.addEventListener("pointercancel", () => { press = null; px = null; release(); }, true);
+
+    document.addEventListener("touchmove", (e) => {
+      if (held && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    /* ---------- main loop ---------- */
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (on !== false) seed();
+    }
+
+    function seed() {
+      const count = Math.round(clamp(w / 12, 35, 130));
+      flakes = Array.from({ length: count }, () => makeFlake());
+    }
+
+    function draw(time) {
+      const dt = clamp((time - last) / 1000, 0, 0.05);
+      last = time;
+      ctx.clearRect(0, 0, w, h);
+
+      // Switched off: only finish the suction, then stop.
+      if (!on) {
+        drawSuction(dt);
+        if (sucked.length) frame = requestAnimationFrame(draw);
+        else canvas.style.display = "none";
+        return;
+      }
+
+      pile = findPile();
+
+      const zones = [...document.querySelectorAll("[data-snow], [data-snows]")]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0);
+
+      ctx.save();
+      if (zones.length) {
+        ctx.beginPath();
+        for (const r of zones) ctx.rect(r.left, r.top, r.width, r.height);
+        ctx.clip();
+      }
+
+      ctx.fillStyle = "#ddd";
+      const launching = [];
+
+      for (const f of flakes) {
+        if (f.launch) { launching.push(f); continue; }
+        const before = f.y;
+        f.y += f.speed * dt;
+        f.phase += dt * 0.6;
+        if (f.y > h + 4) Object.assign(f, makeFlake(-4));
+
+        const x = f.x + Math.sin(f.phase) * f.sway;
+        if (pile && x >= pile.left && x <= pile.left + pile.width) {
+          const surface = baseAt(x) - heights[cellAt(x)];
+          if (before < surface && f.y >= surface) {
+            deposit(x);
+            Object.assign(f, makeFlake(-4));
+            continue;
+          }
+        }
+        f.cx = x;
+        f.cy = f.y;
+        ctx.globalAlpha = f.alpha;
+        drawShape(f.shape, x, f.y);
+      }
+      ctx.restore();
+
+      // Bursting flakes are drawn outside the clip so they can leave the button.
+      for (const f of launching) {
+        const l = f.launch;
+        l.t += dt;
+        const k = clamp(l.t / l.dur, 0, 1);
+        const e = 1 - Math.pow(1 - k, 3);
+        const tx = f.x + Math.sin(f.phase) * f.sway;
+        f.cx = l.x + (tx - l.x) * e;
+        f.cy = l.y + (f.y - l.y) * e - Math.sin(Math.PI * k) * l.lift;
+        if (k >= 1) f.launch = null;
+        if (l.t < 0) continue;
+        ctx.fillStyle = "#fff";
+        ctx.globalAlpha = f.alpha + (1 - f.alpha) * (1 - k);
+        drawShape(f.shape, f.cx, f.cy, 1 + (1 - k) * 1.2);
+      }
+
+      if (pile) {
+        settle();
+        drawPile();
+      }
+      drawBalls(dt);
+      drawChunks(dt);
+      frame = requestAnimationFrame(draw);
+    }
+
+    btn.type = "button";
+    btn.setAttribute("aria-label", "Toggle snow");
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5
+                 M3 10.5l3.5-1.5L6 5M18 19l-.5-4 3.5-1.5M3 13.5L6.5 15 6 19M18 5l-.5 4 3.5 1.5"/>
+      </svg>`;
+    btn.style.cssText = `
+      position:fixed;width:${SIZE}px;height:${SIZE}px;border-radius:50%;padding:0;
+      display:flex;align-items:center;justify-content:center;cursor:grab;
+      border:1px solid transparent;
+      background:
+        linear-gradient(#26273c, #26273c) padding-box,
+        linear-gradient(135deg,
+          rgba(255,255,255,.9) 0%,
+          rgba(255,255,255,.25) 30%,
+          rgba(255,255,255,.25) 70%,
+          rgba(255,255,255,.9) 100%
+        ) border-box;
+      color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);
+      z-index:999991;touch-action:none;user-select:none;-webkit-user-select:none;`;
+    document.body.appendChild(btn);
+
+    function setSnow(value, animate) {
+      const moving = animate && !reduced();
+      cancelAnimationFrame(frame);
+
+      if (!value && moving) suck();
+
+      on = value;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.style.opacity = on ? "1" : ".55";
+
+      if (on) {
+        sucked = [];
+        if (moving) {
+          seed();
+          chunks = [];
+          burstOut();
+        } else if (!flakes.length) {
+          seed();
+        }
+      }
+
+      canvas.style.display = on || sucked.length ? "block" : "none";
+      if (on || sucked.length) {
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
+    }
+
+    /* ---------- draggable button ---------- */
+
+    let pos = { side: "right", ratio: 0.65 };
+    try {
+      const saved = JSON.parse(read(POS_KEY));
+      if (saved && saved.side) pos = saved;
+    } catch (_) {}
+
+    function place() {
+      const maxX = window.innerWidth - SIZE - GAP;
+      const maxY = window.innerHeight - SIZE - GAP;
+      let x = clamp(pos.ratio * window.innerWidth, GAP, maxX);
+      let y = clamp(pos.ratio * window.innerHeight, GAP, maxY);
+      if (pos.side === "left") x = GAP;
+      if (pos.side === "right") x = maxX;
+      if (pos.side === "top") y = GAP;
+      if (pos.side === "bottom") y = maxY;
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+    }
+
+    let drag = null, moved = false;
+
+    btn.addEventListener("pointerdown", (e) => {
+      const r = btn.getBoundingClientRect();
+      drag = { sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      moved = false;
+      btn.style.transition = "none";
+      btn.setPointerCapture(e.pointerId);
+    });
+
+    btn.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) moved = true;
+      if (!moved) return;
+      btn.style.cursor = "grabbing";
+      btn.style.left = clamp(e.clientX - drag.dx, GAP, window.innerWidth - SIZE - GAP) + "px";
+      btn.style.top = clamp(e.clientY - drag.dy, GAP, window.innerHeight - SIZE - GAP) + "px";
+    });
+
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      btn.style.cursor = "grab";
+      if (!moved) return;
+
+      const r = btn.getBoundingClientRect();
+      const distance = {
+        left: r.left,
+        right: window.innerWidth - r.right,
+        top: r.top,
+        bottom: window.innerHeight - r.bottom,
+      };
+      const side = Object.keys(distance).sort((a, b) => distance[a] - distance[b])[0];
+      const ratio = side === "left" || side === "right"
+        ? r.top / window.innerHeight
+        : r.left / window.innerWidth;
+
+      pos = { side, ratio };
+      write(POS_KEY, JSON.stringify(pos));
+      btn.style.transition = "left .3s ease, top .3s ease";
+      place();
+    }
+
+    btn.addEventListener("pointerup", endDrag);
+    btn.addEventListener("pointercancel", endDrag);
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (moved) { moved = false; return; }
+      setSnow(!on, true);
+      write(ON_KEY, on ? "1" : "0");
+    });
+
+    window.addEventListener("resize", () => { resize(); place(); });
+
+    resize();
+    place();
+
+    const saved = read(ON_KEY);
+    setSnow(saved === null ? !reduced() : saved === "1", false);
+  }
+
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
+})();
+
   window.maybeShowSkillsPrompt = maybeShowSkillsPrompt;
   window.getCommunitySlug = getCommunitySlug;
   window.isPreviewCommunity = isPreviewCommunity;

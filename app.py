@@ -4250,13 +4250,12 @@ def delete_session(uuid):
 
 
 
-
 @app.route("/logout", methods=["POST"])
 @csrf.exempt
 def logout():
     sid = session.get("sid")
 
-    if sid:
+    if sid and current_user.is_authenticated:
         user_session = UserSession.query.filter_by(
             session_uuid=sid,
             user_id=current_user.id
@@ -4273,9 +4272,9 @@ def logout():
     resp = jsonify({"success": True})
     resp.delete_cookie("remember_token")
     resp.delete_cookie(app.config["SESSION_COOKIE_NAME"])
+    resp.headers["Clear-Site-Data"] = '"storage"'   
 
     return resp
-
 
 
 @app.route("/logoutinner")
@@ -4287,6 +4286,7 @@ def logoutinner():
     resp = redirect(url_for("login"))
     resp.delete_cookie("remember_token")
     resp.delete_cookie(app.config["SESSION_COOKIE_NAME"])
+    resp.headers["Clear-Site-Data"] = '"storage"'
 
     return resp
 
@@ -4295,10 +4295,9 @@ def logoutinner():
 @login_required
 def logout_other_devices():
     current_sid = session.get("sid")
-    
+
     if not current_sid:
         return {"success": False}, 400
-
 
     UserSession.query.filter(
         UserSession.user_id == current_user.id,
@@ -4314,9 +4313,6 @@ def logout_other_devices():
 
     db.session.commit()
     return {"success": True}
-
-
-
 
 
  
@@ -4346,7 +4342,6 @@ def admin_panel_api():
 
     session["new_comm_website"] = website
 
-    # 👇 send redirect URL to JS
     return {
         "success": True,
         "redirect_url": url_for("community_logo")
@@ -4357,7 +4352,6 @@ def admin_panel_api():
 def leave_community(slug):
     community = Community.query.filter_by(slug=slug).first_or_404()
 
-    # ❌ prevent creator from leaving
     if community.created_by_id == current_user.id:
         return jsonify({
             "message": "You created this community and cannot leave it"
@@ -4379,10 +4373,8 @@ def leave_community(slug):
             "message": "You are banned from this community and cannot leave it"
         }), 403
 
-    # ✅ remove access
     db.session.delete(role)
 
-    # ✅ log event
     event = CommunityMembershipEvent(
         user_id=current_user.id,
         community_id=community.id,
@@ -4392,7 +4384,6 @@ def leave_community(slug):
 
     db.session.commit()
 
-    # 🔥 find next community
     next_role = CommunityUserRole.query.filter_by(
         user_id=current_user.id
     ).first()

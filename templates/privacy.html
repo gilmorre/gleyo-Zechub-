@@ -131,7 +131,7 @@
   }
 </style>
 </head>
-<body>
+<body data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
   <div class="container">
     <h1>{{ _('Privacy Policy') }}</h1>
     <p>{{ _('We care about your privacy. Here\'s what we collect and how we use it:') }}</p>

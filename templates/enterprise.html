@@ -381,7 +381,7 @@
         }
     </style>
 </head>
-<body>
+<body data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 
 <div class="auth-split">
 

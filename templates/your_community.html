@@ -265,7 +265,7 @@
 </style>
 
 </head>
-<body class="light">
+<body class="light" data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 
 {% set colors = [
   '#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9',
@@ -7603,7 +7603,7 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
   let cssToLoad = null;
 
   if (isUserQuest) {
-    cssToLoad = "/static/p_quest.css?v=2";
+    cssToLoad = "/static/p_quest.css?v=3";
   }
 
   if (cssToLoad) {
@@ -7661,9 +7661,9 @@ async function loadMainSettingsSection(path, push = true, previewMode = false, n
 
 
 
-    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=8";
+    __CURRENT_SCRIPT__ = "/static/p_quest.js?v=2";
 
-    await loadScript("/static/p_quest.js?v=8");
+    await loadScript("/static/p_quest.js?v=2");
 
     if (window.PQUESTModule) {
       window.PQUESTModule.init();

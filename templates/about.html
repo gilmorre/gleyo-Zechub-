@@ -63,7 +63,7 @@
   <script src="{{ url_for('static', filename='about.js') }}" defer></script>
 </head>
 
-<body>
+<body data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 <div class="about-container">
 
   <div class="nav-shell">

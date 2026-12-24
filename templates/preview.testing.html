@@ -10301,7 +10301,7 @@ a.cp-btn:active { transform: scale(.98); }
 
 </head>
 
-<body class="dark">
+<body class="dark" data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 
 {% if not is_mobile %}  
 <div id="scroll-emj-con" class="hide-scroll-emj"
@@ -27049,6 +27049,31 @@ let activeSwipeWrapper = null;
 
 if (is_mobile) {
 
+  // True when the finger is on piled snow or a snowball.
+  // Those are solid white on the snow canvas; falling flakes are see-through.
+  function isTouchingSnow(x, y) {
+    const canvas = [...document.querySelectorAll('canvas[aria-hidden="true"]')]
+      .find(c => c.style.zIndex === "999990");
+    if (!canvas || canvas.style.display === "none" || !canvas.width) return false;
+
+    const scale = canvas.width / window.innerWidth;
+    const HALF = 24; // finger area around the touch point, in px
+
+    const data = canvas.getContext("2d").getImageData(
+      Math.round((x - HALF) * scale),
+      Math.round((y - HALF) * scale),
+      Math.round(HALF * 2 * scale),
+      Math.round(HALF * 2 * scale)
+    ).data;
+
+    let solid = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] >= 250 && data[i] >= 200) solid++;
+    }
+
+    return solid > 40 * scale * scale;
+  }
+
   function getNeighbor(el, direction) {
     let node = el[direction];
     while (node && node.classList.contains("new-messages-marker")) {
@@ -27147,6 +27172,10 @@ if (is_mobile) {
         swiping = false;
         return;
       }
+      if (isTouchingSnow(touch.clientX, touch.clientY)) {
+        swiping = false;
+        return;
+      }
 
       startX = touch.clientX;
       startY = touch.clientY;
@@ -27170,6 +27199,11 @@ if (is_mobile) {
       const dy = touch.clientY - startY;
 
       if (!directionLocked) {
+        // finger slid into the snow before the swipe started
+        if (isTouchingSnow(touch.clientX, touch.clientY)) {
+          resetSwipe();
+          return;
+        }
         if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
           directionLocked = "horizontal";
         } else if (Math.abs(dy) > 5 && Math.abs(dy) > Math.abs(dx)) {
@@ -27240,7 +27274,7 @@ if (is_mobile) {
     wrapper.addEventListener("touchcancel", resetSwipe);
   }
 }
-</script>
+</script> 
 <script>
 
 </script>

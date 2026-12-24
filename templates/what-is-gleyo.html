@@ -415,7 +415,7 @@
   </style>
 </head>
 
-<body>
+<body data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 <div class="what-is-gleyo-container">
   <div class="nav-shell">
     <div class="nav-fade" aria-hidden="true"></div>

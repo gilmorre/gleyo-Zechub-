@@ -18,7 +18,7 @@
   <script>window.I18N = {{ I18N_JS|tojson }};</script>
   <script src="{{ url_for('static', filename='landing.js') }}?v=12" defer></script>
 </head>
-<body data-auth="{{ '1' if user_id else '0' }}" data-vapid="{{ vapid_public_key }}">
+<body data-auth="{{ '1' if user_id else '0' }}" data-vapid="{{ vapid_public_key }}" data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 
 {# Custom language dropdown (replaces the native <select>).
    direction: 'down' | 'up'   -> which way the menu opens

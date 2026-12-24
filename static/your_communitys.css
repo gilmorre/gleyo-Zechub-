@@ -2063,6 +2063,11 @@ body.sidebar-open .bar-quest-container svg {
   -webkit-tap-highlight-color: transparent;
 }
 
+.join-desktop-container.desktop-only{
+  z-index: 999;
+  padding: 0 6px;
+}
+
 .join-desktop-container {
   --fade: 140px; /* how wide the soft edge is */
 
@@ -2074,7 +2079,6 @@ body.sidebar-open .bar-quest-container svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.2s ease;
@@ -3387,6 +3391,7 @@ body {
 
 .join-container{
   display: none;
+  z-index: 9999;
 }
 
 @media (max-width: 767px) {

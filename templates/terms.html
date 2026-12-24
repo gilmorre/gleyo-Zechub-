@@ -126,7 +126,7 @@ a:hover {
 }
 </style>
 </head>
-<body>
+<body data-username="{{ current_user.username if current_user.is_authenticated else '' }}">
 <div class="container">
   <h1>{{ _('Terms of Service') }}</h1>
   <p>{{ _('By accessing or using Gleyo, you agree to the following terms:') }}</p>

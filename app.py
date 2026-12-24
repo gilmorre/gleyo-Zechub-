@@ -158,6 +158,7 @@ from backend.utils.scheduler import check_and_update_invite_status
 from backend.quests.check_analytics import generate_all_insights
 from backend.chat.quiz_models import Quiz, QuizQuestion, utcnow, as_utc, QuizAnswer, quiz_read_seconds, QuizReport
 from backend.auth.export import export_bp
+from backend.routes.xmas_routes import xmas_bp
 from backend.auth.skills_routes import skills_bp
 from backend.quests.invite_validation import invited_user_is_valid
 from backend.utils.upload_service import upload_async, send_push_notification_async, send_discord_message_async, send_quest_emails_async, send_mention_email_async, send_tip_email_async, send_xp_email_async, upload_executor, _upload_single
@@ -490,6 +491,7 @@ app.register_blueprint(youtube_bp)
 app.register_blueprint(discord_bp)
 app.register_blueprint(tiktok_bp)
 app.register_blueprint(bp)
+app.register_blueprint(xmas_bp)
 app.register_blueprint(export_bp)
 app.register_blueprint(community_twitter_bp)
 app.register_blueprint(google_bp)
@@ -512,6 +514,7 @@ ALLOWED_ROUTES = {
     "login",
     "logoutinner",
     "zec_login_session",
+    "user_recent_activity",
     "wallet_guide",
     "my_admin_communities",
     "view_quiz_report",
@@ -1919,7 +1922,7 @@ def disable_2fa():
 
 
 DEMO_EMAIL = "test@gleyo.app"
-DEMO_MODE = True
+DEMO_MODE = False
 DEMO_CODE = "123456"
 DEMO_EXPIRY = 60 * 60 * 24 * 365 * 100
 DEMO_COMMUNITY_SLUG = "gleyo"
@@ -2082,7 +2085,19 @@ def create_account():
 
 
 
+song_cache = {}
 
+@app.route("/xmas-song")
+def xmas_song():
+    term = request.args.get("term", "")[:80]
+    if term not in song_cache:
+        res = requests.get("https://itunes.apple.com/search", timeout=8,
+            params={"media": "music", "entity": "song", "limit": 25, "term": term})
+        res.raise_for_status()
+        if len(song_cache) >= 20:
+            song_cache.clear()
+        song_cache[term] = res.json()
+    return jsonify(song_cache[term])
 
 
 
@@ -8576,10 +8591,11 @@ def api_sprint_leaderboard(community_slug, sprint_uuid):
 
 
 @app.route("/api/<community_slug>/user/<username>/activity")
-@login_required
 def user_recent_activity(community_slug, username):
 
     community = Community.query.filter_by(slug=community_slug).first_or_404()
+
+
     user = Users.query.filter_by(username=username).first_or_404()
 
     # CORE ROLE
@@ -8702,7 +8718,9 @@ def user_recent_activity(community_slug, username):
         "username": user.username,
         "image": user.profile_pic,
         "banner": user.banner_pic,
-        "is_current_user": user.id == current_user.id,
+        "is_current_user": (
+            current_user.is_authenticated and user.id == current_user.id
+        ),
 
         "total_xp": total_xp,
         "level": level_data["level"],
@@ -8714,8 +8732,6 @@ def user_recent_activity(community_slug, username):
 
         "activities": activities
     })
-
-
 
 @app.route("/save_subquest_state", methods=["POST"])
 @login_required
@@ -9317,7 +9333,7 @@ def inject_global_socket(response):
         if "</body>" in html:
             auth = "1" if current_user.is_authenticated else "0"
             script_tag = (
-                f'<script src="/static/inapp-socket.js?v=10" data-auth="{auth}" defer></script>'
+                f'<script src="/static/inapp-socket.js?v=13" data-auth="{auth}" defer></script>'
             )
             html = html.replace("</body>", script_tag + "\n</body>")
             response.set_data(html)
@@ -28314,7 +28330,6 @@ def comm_message():
 
     client_id = data.get("client_id")
 
-    # user already pressed X before we even started
     if is_cancelled(client_id):
         return jsonify({"status": "cancelled"}), 409
 
@@ -31777,7 +31792,7 @@ def get_my_communities():
                 "creator_username": community.creator.username,
                 "is_creator": current_user.id == community.created_by_id,
                 "member_count": member_count,
-                "is_paid": plan != "free",
+                "is_paid": has_feature(community, "community_chat"),
                 "plan": plan,
                 "categories": {},
                 "my_role": my_role,

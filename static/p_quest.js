@@ -1004,22 +1004,28 @@ function renderModuleNavBar(quests){
 
 
 function syncModuleNavWithSprint(){
-  const buttons = document.querySelectorAll(".module-nav-item");
+  let visible = 0;
+  let droppedActive = false;
 
-  buttons.forEach(btn=>{
-    const hasSprint = btn.dataset.hasSprint === "true";
+  document.querySelectorAll(".module-nav-item").forEach(btn => {
+    const quest = window.__QUEST_CACHE__?.find(q => q.uuid === btn.dataset.quest);
+    const completed = quest && getModuleState(quest.subquests) === "completed";
+    const noSprint = window.__SPRINT_MODE__ === "sprint" && btn.dataset.hasSprint !== "true";
+    const hide = completed || noSprint;
 
-    if(window.__SPRINT_MODE__ === "sprint"){
-      if(!hasSprint){
-        btn.style.display = "none";   // ✅ real hide
-        btn.classList.remove("active");
-      }else{
-        btn.style.display = "";
-      }
-    } else {
-      btn.style.display = "";
+    btn.style.display = hide ? "none" : "";
+
+    if (!hide) {
+      visible++;
+    } else if (btn.classList.contains("active")) {
+      btn.classList.remove("active");
+      droppedActive = true;
     }
   });
+
+  document.querySelector(".module-nav-bar")?.classList.toggle("nav-empty", visible === 0);
+
+  if (droppedActive) filterToModules();
 }
 
 
@@ -1299,13 +1305,14 @@ function refreshModuleState(questUUID){
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   document.querySelectorAll(`.all-content[data-quest-uuid="${questUUID}"]`).forEach(root => {
-    if (root.dataset.completing) return;   // already animating
+    if (root.dataset.completing) return;  
 
     const justCompleted = state === "completed" && !root.classList.contains("all-completed");
 
     if (justCompleted && !reduceMotion) animateModuleComplete(root, state);
     else applyModuleState(root, state);
   });
+  syncModuleNavWithSprint();
 }
 
 function applyModuleState(root, state){

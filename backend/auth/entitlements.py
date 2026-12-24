@@ -30,7 +30,7 @@ PLAN_FEATURES = {
 
 _PLAN_ORDER = ["free", "standard", "plus", "enterprise"]
 _PLAN_LABEL = {"free": "Free", "standard": "Standard", "plus": "Pro", "enterprise": "Enterprise"}
-
+FREE_CHAT_SLUGS = {"zechub", "zcashnigeria"}
 TEAM_ROLES = {"admin", "editor", "reviewer"}
 
 
@@ -50,6 +50,8 @@ def plan_label(community):
 
 
 def limit(community, feature):
+    if feature == "community_chat" and (community.slug or "").lower() in FREE_CHAT_SLUGS:
+        return True
     return PLAN_FEATURES[feature][plan_key(community)]
 
 
@@ -162,8 +164,9 @@ def check_can_export(community, rows_to_export):
 
 def entitlements_payload(community):
     key = plan_key(community)
-    return {"plan": key, **{f: PLAN_FEATURES[f][key] for f in PLAN_FEATURES}}
-
+    payload = {"plan": key, **{f: PLAN_FEATURES[f][key] for f in PLAN_FEATURES}}
+    payload["community_chat"] = has_feature(community, "community_chat")
+    return payload
 
 def check_can_add_emoji(community, current_count):
     cap = limit(community, "custom_emojis")
@@ -195,19 +198,16 @@ def feature_lock_response(community, feature, what=None):
     }), 403
 
 
+
+
 def chat_locked(community_id):
-    """Call at the very top of any chat-related route.
-    Returns a (response, 403) tuple if locked, otherwise None."""
     try:
         community_id = int(community_id)
     except (TypeError, ValueError):
-        return None  
-
-    community = Community.query.get(community_id)
-    if not community:
         return None
 
-    if has_feature(community, "community_chat"):
+    community = Community.query.get(community_id)
+    if not community or has_feature(community, "community_chat"):
         return None
 
     return feature_lock_response(community, "community_chat", "community chat")

@@ -5102,7 +5102,6 @@ background-color: var(--bg-app);
   color: #f0f0f0;
   margin-bottom: 12px;
 
-  /* clamp to 2 lines */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -5110,12 +5109,9 @@ background-color: var(--bg-app);
   overflow: hidden;
   text-overflow: ellipsis;
 
-  /* stop long strings with no spaces from pushing out */
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-
-/* ===== COMPLETED MODULES ===== */
 
 .all-content.all-completed > .content-block {
   display: none;
@@ -5123,34 +5119,28 @@ background-color: var(--bg-app);
 
 .all-content.all-completed {
   margin: 24px 0;
-  min-height: 0 !important; /* lets them stack on mobile */
+  min-height: 0 !important; 
 }
 
 .all-content.all-completed > .info-box {
   border-radius: 40px;
 }
 
-/* dim without opacity, so the card underneath doesn't show through */
 .all-content.all-completed > .info-box.completed {
   opacity: 1;
   filter: brightness(0.65) saturate(0.8);
   box-shadow: 0 -8px 20px rgba(0,0,0,0.35), inset 0 -40px 80px rgba(0,0,0,0.35);
 }
 
-/* ===== STACKING ===== */
-
-/* a card with another completed card on it: no gap under it */
 .all-content.all-completed:has(+ .all-content.all-completed:not(.module-hidden)) {
   margin-bottom: 0;
 }
 
-/* and no bottom-left / bottom-right radius */
 .all-content.all-completed:has(+ .all-content.all-completed:not(.module-hidden)) > .info-box {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-/* the next one lifts 40px onto the one above */
 .all-content.all-completed:not(.module-hidden) + .all-content.all-completed {
   margin-top: -40px;
 }
@@ -5161,4 +5151,40 @@ background-color: var(--bg-app);
 
 .all-content > .info-box {
   transition: filter 0.5s ease, border-radius 0.5s ease;
+}
+
+
+@media (max-width: 767px) {
+  .right-panel {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  #quests-root {
+    display: flex;
+    flex-direction: column;
+  }
+
+  
+  .right-panel > #quests-root {
+    flex: 1 0 auto;
+    overflow: visible;
+    overflow-x: clip;  
+  }
+
+  #quests-root > * {
+    flex-shrink: 0;
+  }
+
+  #quests-root > .module-nav-bar {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+/* all modules completed: remove the bar */
+.module-nav-bar.nav-empty,
+.module-nav-displayer:has(.nav-empty) {
+  display: none !important;
 }

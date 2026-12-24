@@ -7,6 +7,8 @@
 
   const ON_KEY = "gleyo_snow_on";
   const POS_KEY = "gleyo_snow_btn";
+  const XMAS_KEY = "gleyo_snow_xmas";
+  const ASK_KEY = "gleyo_snow_asked";
   const SIZE = 44;
   const GAP = 12;
   const PILE_ON = ".tnmr-chat-input-container";
@@ -14,6 +16,56 @@
   const PILE_MAX = 30;
   const GROW = 2.4;
   const BALL_MAX = 32;
+  const FLING = 1.1;        // finger speed (px per ms) that throws snow away
+  const SMASH_SPEED = 600;  // ball impact speed (px per s) that bursts both
+  const BOUNCE = 0.5;
+
+  const GATHER = 2.6;
+  const HOLD = 24.2;
+  const OUTRO = 3.2;
+  const DIM = 0.95;
+
+  const QUIET_ROUTES = /(^|\/)(login|loginoauth|signin|signup|register|create-account|auth|oauth|billing|pricing|subscription|convert|enterprise|checkout|settings)(\/|$)/i;
+  const SEEN_AFTER = 8;
+  const ASK_LIMIT = 2;
+  const ASK_SECONDS = 20;
+
+  const OCEANIA = {
+    title: "Dance Monkey",
+    by: ["Tones and I", "Tones & I"]
+  };
+
+  const SONGS = {
+    Africa:    { title: "For My Hand", by: ["Burna Boy", "Ed Sheeran", "Burna"] },
+    Asia:      { title: "Die With A Smile", by: ["Bruno Mars", "Lady Gaga"] },
+    Europe:    { title: "Viva La Vida", by: ["Coldplay"] },
+    America:   { title: "Blinding Lights", by: ["The Weeknd", "Weeknd"] },
+    Australia: OCEANIA,
+    Pacific:   OCEANIA,
+  };
+
+  const SONG_SECONDS = 60;   // safety stop, the greeting fades it out earlier
+  const NAMES_URL = "/api/xmas-communities";
+  const NAMES_TOTAL = 30;    // seconds shared by all the community names
+  const NAMES_MAX = 6;
+  const LAST_HOLD = 10;      // seconds on the username after the communities
+
+  const AREA_ALIASES = {
+    US: "America", Canada: "America", Mexico: "America", Brazil: "America", Chile: "America",
+    Atlantic: "Europe", Arctic: "Europe", Indian: "Africa",
+  };
+
+  function findContinent() {
+    let zone = "";
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+    if (zone === "Pacific/Honolulu") return "America";
+    const area = zone.split("/")[0];
+    return AREA_ALIASES[area] || area;
+  }
+
+  const PICK = SONGS[findContinent()] || SONGS.Africa;
+
+  const ease = (k) => k * k * (3 - 2 * k);
 
   const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -21,6 +73,36 @@
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function start() {
+
+    const style = document.createElement("style");
+    style.textContent = `
+      .gleyo-glass {
+        border: 0;
+        border-radius: 999px;
+        color: #fff;
+        background: var(--card-bg-glassy, rgba(38,39,60,.55));
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
+        box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      }
+      .gleyo-glass::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        padding: 1px;
+        border-radius: inherit;
+        background: linear-gradient(135deg,
+          rgba(255,255,255,.9) 0%,
+          rgba(255,255,255,.25) 30%,
+          rgba(255,255,255,.25) 70%,
+          rgba(255,255,255,.9) 100%);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        pointer-events: none;
+      }`;
+    document.head.appendChild(style);
 
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -31,12 +113,13 @@
 
     let w = 0, h = 0, flakes = [], frame = null, last = 0;
     let on, sucked = [], lastGulp = 0;
+    let show = null;
     const btn = document.createElement("button");
 
     const makeFlake = (y) => {
-      const r = Math.random() < 0.15
+      const r = (Math.random() < 0.15
         ? Math.random() * 0.4 + 1.2
-        : Math.random() * 0.35 + 0.65;
+        : Math.random() * 0.35 + 0.65) * (w < 640 ? 1.6 : 1);
       const points = 5 + Math.floor(Math.random() * 3);
       const shape = Array.from({ length: points }, (_, i) => {
         const angle = (i / points) * Math.PI * 2;
@@ -67,8 +150,6 @@
       ctx.fill();
     }
 
-    /* ---------- suction and burst ---------- */
-
     function mouth() {
       const r = btn.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -82,24 +163,7 @@
       }
     }
 
-    // Turns everything on screen into particles that fly into the button.
-    function suck() {
-      const m = mouth();
-      const reach = Math.hypot(window.innerWidth, window.innerHeight);
-      const add = (x, y, extra) => {
-        const dist = Math.hypot(m.x - x, m.y - y);
-        sucked.push({
-          x, y,
-          t: 0,
-          delay: (dist / reach) * 0.45 + Math.random() * 0.15,
-          dur: 0.55 + Math.random() * 0.3,
-          swirl: 0.2 + Math.random() * 0.2,
-          alpha: 1,
-          r: 2,
-          ...extra,
-        });
-      };
-
+    function collect(add) {
       for (const f of flakes) {
         add(f.cx ?? f.x, f.cy ?? f.y, { shape: f.shape, alpha: f.alpha });
       }
@@ -126,6 +190,32 @@
       heights = [];
       held = null;
       px = null;
+    }
+
+    function suck() {
+      const m = mouth();
+      const reach = Math.hypot(window.innerWidth, window.innerHeight);
+      const add = (x, y, extra) => {
+        const dist = Math.hypot(m.x - x, m.y - y);
+        sucked.push({
+          x, y,
+          t: 0,
+          delay: (dist / reach) * 0.45 + Math.random() * 0.15,
+          dur: 0.55 + Math.random() * 0.3,
+          swirl: 0.2 + Math.random() * 0.2,
+          alpha: 1,
+          r: 2,
+          ...extra,
+        });
+      };
+
+      outro = null;
+
+      if (show) {
+        for (const d of show.dots) add(d.x, d.y, { r: d.r });
+        show = null;
+      }
+      collect(add);
     }
 
     function drawSuction(dt) {
@@ -171,9 +261,7 @@
       }
     }
 
-    // Shoots the flakes out of the button, after which they fall as normal.
-    function burstOut() {
-      const m = mouth();
+    function launchFrom(m) {
       for (const f of flakes) {
         f.launch = {
           x: m.x,
@@ -183,6 +271,11 @@
           lift: 40 + Math.random() * 140,
         };
       }
+    }
+
+    function burstOut() {
+      const m = mouth();
+      launchFrom(m);
       for (let n = 0; n < 70; n++) {
         const a = Math.random() * Math.PI * 2;
         const v = 120 + Math.random() * 280;
@@ -198,7 +291,483 @@
       pulse(1.35, 320);
     }
 
-    /* ---------- pile ---------- */
+    function textPoints(label, part) {
+      const dpr = window.devicePixelRatio || 1;
+      const small = w < 640;
+      const off = document.createElement("canvas");
+      off.width = Math.round(w * dpr);
+      off.height = Math.round(h * dpr);
+      const o = off.getContext("2d");
+      o.scale(dpr, dpr);
+      const lines = w < 640 ? ["Merry", "Christmas"] : ["Merry Christmas"];
+      const font = (size) => `italic 700 ${size}px Georgia, "Times New Roman", serif`;
+
+      o.font = font(100);
+      const widest = Math.max(...lines.map((t) => o.measureText(t).width));
+      const size = Math.min((w * 0.86 / widest) * 100, h * 0.22, 170);
+
+      o.font = font(size);
+      o.textAlign = "center";
+      o.textBaseline = "middle";
+      o.fillStyle = "#ffedbe";
+      const top = h * 0.45 - ((lines.length - 1) * size * 1.1) / 2;
+      if (part === "head") lines.forEach((t, i) => o.fillText(t, w / 2, top + i * size * 1.1));
+
+      // community name or username, on up to two lines
+      const limit = small ? 18 : 34;
+      const sub = [];
+      for (const word of String(label || "").split(/\s+/).filter(Boolean)) {
+        const joined = sub.length ? sub[sub.length - 1] + " " + word : word;
+        if (sub.length && joined.length <= limit) sub[sub.length - 1] = joined;
+        else sub.push(word);
+      }
+      if (sub.length > 2) sub.splice(2, sub.length - 2, "…");
+      const shown = sub.map((t) => (t.length > limit ? t.slice(0, limit - 1) + "…" : t));
+      if (part === "sub" && shown.length) {
+        o.font = font(100);
+        const subWidest = Math.max(...shown.map((t) => o.measureText(t).width));
+        const subSize = Math.min((w * 0.8 / subWidest) * 100, size * 0.65);
+        o.font = font(subSize);
+        const subTop = top + (lines.length - 1) * size * 1.1 + size * 0.6 + subSize * 0.7;
+        shown.forEach((t, i) => o.fillText(t, w / 2, subTop + i * subSize * 1.15));
+      }
+
+      const data = o.getImageData(0, 0, off.width, off.height).data;
+      let step = Math.max(3, Math.round(size / 28));
+      let points;
+      do {
+        points = [];
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            const i = (Math.floor(y * dpr) * off.width + Math.floor(x * dpr)) * 4 + 3;
+            if (data[i] > 128) points.push({ x, y });
+          }
+        }
+        step++;
+      } while (points.length > (part === "head" ? (small ? 2200 : 1200) : (small ? 1400 : 800)));
+      const gap = step - 1;
+
+      const glow = document.createElement("canvas");
+      glow.width = off.width;
+      glow.height = off.height;
+      const g = glow.getContext("2d");
+      g.shadowColor = "#ffdf9e";
+      g.shadowBlur = (small ? 22 : 36) * dpr;
+      g.drawImage(off, 0, 0);
+      g.drawImage(off, 0, 0);
+      g.globalCompositeOperation = "destination-out";
+      g.globalAlpha = 0.75;
+      g.drawImage(off, 0, 0);
+
+      return { points, glow, text: off, size, gap, small };
+    }
+
+    let names = [], namesReady = null;
+
+    // communities this person is an admin of
+    function loadNames() {
+      if (namesReady) return namesReady;
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 4000);
+      namesReady = fetch(NAMES_URL, { credentials: "same-origin", signal: stop.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error("Community names failed");
+          return res.json();
+        })
+        .then((data) => { names = (data.communities || []).slice(0, NAMES_MAX); })
+        .catch((err) => { console.warn(err.message); namesReady = null; })
+        .finally(() => clearTimeout(timer));
+      return namesReady;
+    }
+
+    const userName = () => {
+      const raw = (document.body.dataset.username || "").trim();
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    };
+
+    const makeDot = (from, p, gap, small, isSub) => ({
+      sub: isSub,
+      sx: from.x, sy: from.y,
+      x: from.x, y: from.y,
+      tx: p.x, ty: p.y,
+      r: small ? gap * (0.34 + Math.random() * 0.1) : Math.random() * 1.2 + 1.3,
+      star: Math.random() < (small ? 0.08 : 0.25),
+      delay: Math.random() * 0.8,
+      swirl: (Math.random() - 0.5) * 0.7,
+      phase: Math.random() * Math.PI * 2,
+    });
+
+    // only the name changes; "Merry Christmas" stays where it is
+    function nextStage() {
+      show.stage++;
+      show.stageAt = show.t;
+      const next = textPoints(show.labels[show.stage], "sub");
+      const head = show.dots.filter((d) => !d.sub);
+      const old = show.dots.filter((d) => d.sub).sort(() => Math.random() - 0.5);
+      const from = old.length ? old : head;
+      show.prev = show.name;
+      show.name = { glow: next.glow, text: next.text };
+      show.dots = head.concat(next.points.map((p, i) =>
+        makeDot(old[i] || from[Math.floor(Math.random() * from.length)],
+                p, next.gap, next.small, true)));
+    }
+
+    function startXmas() {
+      pile = findPile();
+      const labels = [...names, userName()];
+      const slot = names.length ? clamp(NAMES_TOTAL / names.length, 5, 15) : 0;
+      const lastHold = names.length ? LAST_HOLD : GATHER + HOLD;
+      const head = textPoints("", "head");
+      const name = textPoints(labels[0], "sub");
+      if (!head.points.length) return false;
+
+      const sources = [];
+      collect((x, y) => sources.push({ x, y }));
+      sources.sort(() => Math.random() - 0.5);
+
+      let used = 0;
+      const build = (layer, isSub) => layer.points.map((p) =>
+        makeDot(sources[used++] || { x: Math.random() * w, y: -Math.random() * h * 0.5 },
+                p, layer.gap, layer.small, isSub));
+      const dots = build(head, false).concat(build(name, true));
+
+      show = { t: 0, dots, size: head.size, small: head.small, seen: false,
+               head: { glow: head.glow, text: head.text },
+               name: { glow: name.glow, text: name.text },
+               labels, slot, lastHold, stage: 0, stageAt: 0, prev: null };
+      return true;
+    }
+
+    function markSeen() {
+      if (show && show.preview) return;
+      write(XMAS_KEY, String(new Date().getFullYear()));
+    }
+
+    function startOutro() {
+      markSeen();
+      canvas.style.pointerEvents = "none";
+      fadeSong();
+      const centre = { x: w / 2, y: h * 0.45 };
+      for (const d of show.dots) {
+        const a = Math.atan2(d.y - centre.y, d.x - centre.x) + (Math.random() - 0.5) * 1.2;
+        const v = 15 + Math.random() * 55;
+        d.vx = Math.cos(a) * v;
+        d.vy = Math.sin(a) * v - 10;
+        d.alpha = 0.8 + 0.2 * Math.sin(show.t * 5 + d.phase);
+      }
+      outro = { ...show, t: 0, glowAlpha: 0.8 + 0.2 * Math.sin(show.t * 4) };
+      show = null;
+      seed();
+    }
+
+    function dismiss() {
+      if (!show || show.t < 1.5) return;
+      startOutro();
+    }
+
+    let outro = null;
+
+    function drawBackdrop(alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#0d0e1a";
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function drawOutroWords(dt) {
+      outro.t += dt;
+      const k = clamp(outro.t / OUTRO, 0, 1);
+
+      const words = 1 - ease(clamp(k / 0.6, 0, 1));
+      for (const layer of [outro.head, outro.name]) {
+        ctx.globalAlpha = outro.glowAlpha * words;
+        ctx.drawImage(layer.glow, 0, 0, w, h);
+        ctx.globalAlpha = words;
+        ctx.drawImage(layer.text, 0, 0, w, h);
+      }
+
+      ctx.fillStyle = "#fff";
+      for (const d of outro.dots) {
+        d.vy += 28 * dt;
+        d.x += (d.vx + Math.sin(outro.t * 2 + d.phase) * 8) * dt;
+        d.y += d.vy * dt;
+        ctx.globalAlpha = d.alpha * (1 - ease(k));
+        drawDot(d.x, d.y, d.r * (1 - k * 0.4));
+      }
+
+      if (k >= 1) {
+        outro = null;
+        stopSong();
+        place();
+      }
+    }
+
+    function drawXmas(dt) {
+      show.t += dt;
+      const t = show.t;
+      const isLast = show.stage === show.labels.length - 1;
+      if (!isLast && t - show.stageAt >= show.slot) nextStage();
+      const mt = t - show.stageAt; // time since this name started forming
+      const litAt = (time) => clamp((time - GATHER * 0.7) / 0.8, 0, 1);
+
+      if (!show.seen && t >= SEEN_AFTER) {
+        show.seen = true;
+        markSeen();
+      }
+
+      drawBackdrop(ease(clamp(t / 1.4, 0, 1)) * DIM);
+
+      if (show.prev && mt < 0.5) {
+        ctx.globalAlpha = 1 - mt / 0.5;
+        ctx.drawImage(show.prev.glow, 0, 0, w, h);
+        ctx.drawImage(show.prev.text, 0, 0, w, h);
+      }
+
+      for (const [layer, lit] of [[show.head, litAt(t)], [show.name, litAt(mt)]]) {
+        ctx.globalAlpha = lit * (0.8 + 0.2 * Math.sin(t * 4));
+        ctx.drawImage(layer.glow, 0, 0, w, h);
+        ctx.globalAlpha = lit;
+        ctx.drawImage(layer.text, 0, 0, w, h);
+      }
+
+      const sweep = ((t - GATHER) / 1.6) % 1.4 * (w + 300) - 150;
+
+      for (const d of show.dots) {
+        const time = d.sub ? mt : t;
+        const k = clamp((time - d.delay) / (GATHER - 0.8), 0, 1);
+        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const bend = Math.sin(Math.PI * e) * d.swirl;
+        d.x = d.sx + (d.tx - d.sx) * e - (d.ty - d.sy) * bend;
+        d.y = d.sy + (d.ty - d.sy) * e + (d.tx - d.sx) * bend;
+
+        const near = time > GATHER ? clamp(1 - Math.abs(d.x - sweep) / 70, 0, 1) : 0;
+        const twinkle = Math.sin(t * 5 + d.phase);
+        ctx.globalAlpha = 0.8 + 0.2 * twinkle;
+        ctx.fillStyle = near > 0.2 ? "#ffc23d" : "#fff";
+        drawDot(d.x, d.y, d.r + near * (show.small ? 0.4 : 1.2));
+
+        if (litAt(time) === 1 && twinkle > 0.995 && d.star) {
+          const arm = show.small ? 4 : 7;
+          ctx.fillRect(d.x - arm, d.y - 0.6, arm * 2, 1.2);
+          ctx.fillRect(d.x - 0.6, d.y - arm, 1.2, arm * 2);
+        }
+      }
+
+      if (show.stage === show.labels.length - 1 && mt >= show.lastHold) startOutro();
+    }
+
+    let loading = false, lastAction = Date.now(), lastKey = 0;
+
+    function due() {
+      const today = new Date();
+      const isDay = today.getMonth() === 11 && today.getDate() >= 25;
+      return isDay && read(XMAS_KEY) !== String(today.getFullYear());
+    }
+
+    function isVisible(el) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) return false;
+      if (el.checkVisibility) return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      const style = getComputedStyle(el);
+      return style.visibility !== "hidden" && style.opacity !== "0";
+    }
+
+    function busy() {
+      const time = Date.now();
+      if (time - lastAction < 3000 || time - lastKey < 8000) return true;
+
+      const el = document.activeElement;
+      if (el && el.matches("input, textarea, [contenteditable]:not([contenteditable='false'])") &&
+          (el.value || el.textContent || "").trim()) return true;
+
+      if ([...document.querySelectorAll("video, audio")].some((m) => !m.paused && !m.muted)) return true;
+
+      return [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"], [class*="modal"]')]
+        .some(isVisible);
+    }
+
+    const canShow = () =>
+      on && !show && !outro && !document.hidden && !reduced() &&
+      !QUIET_ROUTES.test(location.pathname) && !busy();
+
+    function showGreeting(preview = false) {
+      if (!startXmas()) { stopSong(); return; }
+      show.preview = preview;
+      park();
+      canvas.style.pointerEvents = "auto";
+    }
+
+    async function tryXmas() {
+      if (loading || gate || !due() || !canShow()) return;
+
+      loading = true;
+      const [loaded] = await Promise.all([loadSong(), loadNames()]);
+      loading = false;
+      if (!canShow()) return;
+      if (!loaded) return showGreeting();
+
+      try { await startSong(loaded); }
+      catch (_) { return askForTap(loaded); }
+      if (!canShow()) return stopSong();
+      showGreeting();
+    }
+
+    let song = null, songTimer = null, songCredit = null, gate = null, gateTimer = null, fadeTimer = null, ready = null, songError = "";
+
+    const plain = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    function searchApple(term) {
+      return new Promise((resolve, reject) => {
+        const name = "gleyoSong" + Date.now();
+        const script = document.createElement("script");
+        const done = () => { clearTimeout(timer); delete window[name]; script.remove(); };
+        const timer = setTimeout(() => { done(); reject(new Error("Song search timed out")); }, 8000);
+
+        window[name] = (data) => { done(); resolve(data); };
+        script.onerror = () => { done(); reject(new Error("Song search blocked or offline")); };
+        script.src = "https://itunes.apple.com/search?media=music&entity=song&limit=25&term=" +
+          encodeURIComponent(term) + "&callback=" + name;
+        document.head.appendChild(script);
+      });
+    }
+
+    function searchSong(term) {
+      return fetch("/xmas-song?term=" + encodeURIComponent(term))
+        .then((res) => {
+          if (!res.ok) throw new Error("Server song search failed");
+          return res.json();
+        })
+        .catch(() => searchApple(term));
+    }
+
+    function findTrack(pick) {
+      return searchSong(pick.by[0] + " " + pick.title).then((data) => {
+        const mine = (data.results || []).filter((r) =>
+          r.previewUrl && pick.by.some((a) => plain(r.artistName).includes(plain(a))));
+        const title = plain(pick.title);
+        const track = mine.find((r) => plain(r.trackName) === title) ||
+                      mine.find((r) => plain(r.trackName).startsWith(title));
+        if (!track) throw new Error("Song not found: " + pick.title);
+        return track;
+      });
+    }
+
+    function showCredit(track) {
+      const link = document.createElement("a");
+      link.href = track.trackViewUrl;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "\u266B " + track.trackName + " \u00B7 " + track.artistName + " \u00B7 Apple Music";
+      link.style.cssText =
+        "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:999992;" +
+        "max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" +
+        "font:13px system-ui,sans-serif;color:#fff;text-decoration:none;" +
+        "background:rgba(38,39,60,.9);padding:8px 14px;border-radius:999px;";
+      document.body.appendChild(link);
+      songCredit = link;
+    }
+
+    function note(text) {
+      const el = document.createElement("div");
+      el.textContent = text;
+      el.style.cssText =
+        "position:fixed;left:16px;right:16px;bottom:16px;z-index:999994;text-align:center;" +
+        "font:13px system-ui,sans-serif;color:#fff;background:#8b2e2e;" +
+        "padding:10px 14px;border-radius:12px;";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 12000);
+    }
+
+    function fadeSong() {
+      if (!song) return;
+      const audio = song;
+      const from = audio.volume;
+      const steps = 18;
+      let n = 0;
+      clearInterval(fadeTimer);
+      fadeTimer = setInterval(() => {
+        n++;
+        audio.volume = Math.max(0, from * (1 - n / steps));
+        if (n >= steps) stopSong();
+      }, 100);
+    }
+
+    function stopSong() {
+      clearInterval(fadeTimer);
+      clearTimeout(songTimer);
+      clearTimeout(gateTimer);
+      if (song) song.pause();
+      if (songCredit) songCredit.remove();
+      if (gate) gate.remove();
+      song = songCredit = gate = null;
+    }
+
+    function loadSong() {
+      if (ready) return ready;
+      ready = findTrack(PICK).then((track) => new Promise((resolve, reject) => {
+        const audio = new Audio();
+        const done = () => { clearTimeout(timer); resolve({ audio, track }); };
+        const timer = setTimeout(done, 6000);
+        audio.addEventListener("canplaythrough", done, { once: true });
+        audio.addEventListener("error", () => {
+          clearTimeout(timer);
+          reject(new Error("Song file could not be loaded"));
+        }, { once: true });
+        audio.preload = "auto";
+        audio.volume = 0.6;
+        audio.src = track.previewUrl;
+        audio.load();
+      })).catch((err) => {
+        console.warn(err.message);
+        songError = err.message;
+        ready = null;
+        return null;
+      });
+      return ready;
+    }
+
+    function startSong({ audio, track }) {
+      stopSong();
+      audio.currentTime = 0;
+      audio.volume = 0.6;
+      audio.loop = true;
+      return audio.play().then(() => {
+        song = audio;
+        showCredit(track);
+        songTimer = setTimeout(stopSong, SONG_SECONDS * 1000);
+      });
+    }
+
+    function timesAsked() {
+      try { return Number(sessionStorage.getItem(ASK_KEY)) || 0; } catch (_) { return 0; }
+    }
+
+    function askForTap(loaded, preview = false) {
+      if (!preview) {
+        const asked = timesAsked();
+        if (asked >= ASK_LIMIT) return;
+        try { sessionStorage.setItem(ASK_KEY, String(asked + 1)); } catch (_) {}
+      }
+
+      gate = document.createElement("button");
+      gate.type = "button";
+      gate.textContent = "\uD83C\uDF84 Tap to open your Christmas surprise";
+      gate.className = "gleyo-glass";
+      gate.style.cssText =
+        "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:999993;" +
+        "width:max-content;max-width:calc(100vw - 32px);cursor:pointer;" +
+        "font:600 15px system-ui,sans-serif;padding:20px 34px;";
+      gate.addEventListener("click", (e) => {
+        e.stopPropagation();
+        startSong(loaded).catch((err) => {
+          console.warn(err.message);
+          if (preview) note("No sound: " + err.name + " " + err.message);
+        });
+        if (on && !show && !outro) showGreeting(preview);
+      });
+      document.body.appendChild(gate);
+      gateTimer = setTimeout(stopSong, ASK_SECONDS * 1000);
+    }
 
     let pile = null, heights = [], chunks = [];
 
@@ -208,7 +777,7 @@
       const r = el.getBoundingClientRect();
       if (r.width < 40 || r.height === 0) return null;
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (top && !el.contains(top)) return null;
+      if (top && !el.contains(top) && top !== canvas) return null;
       const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2, r.width / 2);
       const count = Math.ceil(r.width / CELL) + 1;
       if (heights.length !== count) {
@@ -318,9 +887,7 @@
       }
     }
 
-    /* ---------- snowballs ---------- */
-
-    let balls = [], held = null, press = null, px = null;
+    let balls = [], held = null, press = null, px = null, py = 0, pt = 0, grip = false;
 
     function burst(x, y, r) {
       for (let n = 0; n < r * 1.4; n++) {
@@ -343,6 +910,7 @@
     function makeBall(x) {
       const b = {
         u: x - pile.left,
+        v: 0,
         r: 4,
         angle: 0,
         edge: Array.from({ length: 16 }, () => 0.94 + Math.random() * 0.1),
@@ -357,50 +925,225 @@
       held = null;
     }
 
+    const ballNear = (x, pad) =>
+      balls.find((b) => !b.falling && Math.abs(pile.left + b.u - x) < b.r + pad);
+
     function inZone(x, y) {
       if (x < pile.left - 24 || x > pile.left + pile.width + 24) return false;
       const near = clamp(x, pile.left, pile.left + pile.width);
       const base = baseAt(near);
-      const tall = Math.max(heights[cellAt(near)], held ? held.r * 1.8 : 0);
+      const ball = held || ballNear(near, 12);
+      const tall = Math.max(heights[cellAt(near)], ball ? ball.r * 1.8 : 0);
       return y >= base - tall - 16 && y <= base + 6;
     }
 
-    function roll(x, y) {
-      const from = px;
+    const where = (b) => b.falling
+      ? { x: b.falling.x, y: b.falling.y }
+      : { x: pile.left + b.u, y: ballY(b) };
+
+    // a resting ball pushed past the end of the input drops off
+    function dropIfOff(b) {
+      if (b.falling || (b.u >= 0 && b.u <= pile.width)) return;
+      const x = pile.left + b.u;
+      b.falling = { x, y: baseAt(clamp(x, pile.left, pile.left + pile.width)) - b.r, vx: b.v, vy: 0 };
+      if (held === b) held = null;
+    }
+
+    function shift(b, dx, dy) {
+      if (b.falling) {
+        b.falling.x += dx;
+        b.falling.y += dy;
+      } else {
+        b.u += dx;
+      }
+    }
+
+    function push(b, dvx, dvy) {
+      if (b.falling) {
+        b.falling.vx += dvx;
+        b.falling.vy += dvy;
+      } else {
+        b.v += dvx;
+      }
+    }
+
+    // balls never sit inside each other: hard hits burst both, soft hits shove
+    function collide() {
+      if (!pile) return;
+      const dead = new Set();
+
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < balls.length; i++) {
+          for (let j = i + 1; j < balls.length; j++) {
+            const a = balls[i], b = balls[j];
+            if (dead.has(a) || dead.has(b)) continue;
+
+            const pa = where(a), pb = where(b);
+            const dx = pb.x - pa.x, dy = pb.y - pa.y;
+            const dist = Math.hypot(dx, dy);
+            const min = a.r + b.r;
+            if (dist >= min - 0.5) continue;
+
+            const nx = dist ? dx / dist : 1;
+            const ny = dist ? dy / dist : 0;
+            const va = a.falling ? [a.falling.vx, a.falling.vy] : [a.v, 0];
+            const vb = b.falling ? [b.falling.vx, b.falling.vy] : [b.v, 0];
+            const impact = (va[0] - vb[0]) * nx + (va[1] - vb[1]) * ny;
+
+            if (impact > SMASH_SPEED) {
+              burst(pa.x, pa.y, a.r);
+              burst(pb.x, pb.y, b.r);
+              dead.add(a);
+              dead.add(b);
+              continue;
+            }
+
+            // the ball under your finger stays put, the other one moves
+            const ia = a === held ? 0 : 1 / (a.r * a.r);
+            const ib = b === held ? 0 : 1 / (b.r * b.r);
+            const shareA = ia / (ia + ib);
+
+            if (!a.falling && !b.falling) {
+              const need = Math.sqrt(Math.max(min * min - dy * dy, 0)) - Math.abs(dx);
+              const dir = Math.sign(dx) || 1;
+              shift(a, -dir * need * shareA, 0);
+              shift(b, dir * need * (1 - shareA), 0);
+            } else {
+              // a resting ball holds its ground; the flying one bounces off
+              let share = shareA;
+              if (a.falling && !b.falling) share = 1;
+              if (b.falling && !a.falling) share = 0;
+              const overlap = min - dist;
+              shift(a, -nx * overlap * share, -ny * overlap * share);
+              shift(b, nx * overlap * (1 - share), ny * overlap * (1 - share));
+            }
+
+            if (impact > 0) {
+              const force = ((1 + BOUNCE) * impact) / (ia + ib);
+              push(a, -force * ia * nx, -force * ia * ny);
+              push(b, force * ib * nx, force * ib * ny);
+            }
+
+            dropIfOff(a);
+            dropIfOff(b);
+          }
+        }
+      }
+
+      if (dead.size) {
+        balls = balls.filter((b) => !dead.has(b));
+        if (dead.has(held)) held = null;
+      }
+    }
+
+    function stepBalls(dt) {
+      for (const b of balls) {
+        if (b.falling) continue;
+        if (b === held) { b.v *= Math.exp(-10 * dt); continue; }
+        if (Math.abs(b.v) < 4) { b.v = 0; continue; }
+        b.u += b.v * dt;
+        b.angle += (b.v * dt) / b.r;
+        b.v *= Math.exp(-3 * dt);
+        dropIfOff(b);
+      }
+      collide();
+    }
+
+    // a hard swipe throws the snow and any balls in its path into the air
+    function fling(x0, x1, speed) {
+      const vx = clamp(speed, -2.5, 2.5) * 320;
+      const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      const first = Math.max(cellAt(lo) - 2, 0);
+      const lastCell = Math.min(cellAt(hi) + 2, heights.length - 1);
+
+      for (let i = first; i <= lastCell; i++) {
+        const lost = heights[i];
+        if (lost < 1) continue;
+        heights[i] = 0;
+        const x = pile.left + i * CELL;
+        for (let n = 0; n < lost / 5; n++) {
+          chunks.push({
+            x,
+            y: baseAt(x) - Math.random() * lost,
+            vx: vx * (0.4 + Math.random() * 0.9),
+            vy: -140 - Math.random() * 320,
+            r: Math.random() * 2.6 + 1,
+            life: 1 + Math.random() * 0.9,
+          });
+        }
+      }
+
+      for (const b of balls) {
+        if (b.falling) continue;
+        const x = pile.left + b.u;
+        if (x < lo - b.r - 12 || x > hi + b.r + 12) continue;
+        b.falling = { x, y: ballY(b), vx: vx * 1.4, vy: -260 - Math.random() * 160 };
+        if (held === b) held = null;
+      }
+    }
+
+    function roll(x, y, time) {
+      const from = px, fromY = py;
+      const since = Math.max(time - pt, 8);
       px = x;
-      if (!on || from === null || !(pile = findPile())) return false;
+      py = y;
+      pt = time;
+      if (!on || show || from === null || !(pile = findPile())) return false;
+
+      const speed = (x - from) / since;
+      if (Math.abs(speed) >= FLING && Math.abs(x - from) > 6) {
+        // a fast finger jumps far between events, so check the whole path
+        const crossed = [0, 0.25, 0.5, 0.75, 1].some((k) =>
+          inZone(from + (x - from) * k, fromY + (y - fromY) * k));
+        if (crossed) {
+          if (heights.some((v) => v > 2) || balls.length) grip = true;
+          fling(from, x, speed);
+          return true;
+        }
+      }
+
       if (!inZone(x, y)) { release(); return false; }
       if (held && (!balls.includes(held) || Math.abs(pile.left + held.u - x) > 70)) release();
       if (!held) {
-        held = balls.find((b) => Math.abs(pile.left + b.u - x) < b.r + 12) || null;
+        held = ballNear(x, 12) || null;
         if (!held && x > pile.left && x < pile.left + pile.width && heights[cellAt(x)] > 3) {
           held = makeBall(x);
         }
       }
       if (!held) return false;
+      grip = true;
 
-      const old = pile.left + held.u;
-      held.u = x - pile.left;
-      held.angle += (x - old) / held.r;
+      const ball = held;
+      const old = pile.left + ball.u;
+      ball.u = x - pile.left;
+      ball.v = ((x - old) / since) * 1000;
+      ball.angle += (x - old) / ball.r;
+
+      // stop a quick roll from skipping through another ball
+      for (const b of balls) {
+        if (b === ball || b.falling) continue;
+        const at = pile.left + b.u;
+        if ((at - old) * (at - x) < 0) b.u = ball.u + Math.sign(x - old);
+      }
 
       if (x < pile.left || x > pile.left + pile.width) {
-        held.falling = { x, y: baseAt(clamp(x, pile.left, pile.left + pile.width)) - held.r, vx: (x - old) * 8, vy: 0 };
-        held = null;
+        dropIfOff(ball);
         return true;
       }
 
       const first = cellAt(Math.min(old, x));
       const lastCell = cellAt(Math.max(old, x));
-      for (let i = first; i <= lastCell && held.r < BALL_MAX; i++) {
+      for (let i = first; i <= lastCell && ball.r < BALL_MAX; i++) {
         const take = heights[i] * 0.75;
         heights[i] -= take;
-        held.r = Math.min(BALL_MAX, Math.sqrt(held.r * held.r + (take * CELL) / Math.PI));
+        ball.r = Math.min(BALL_MAX, Math.sqrt(ball.r * ball.r + (take * CELL) / Math.PI));
       }
+      collide();
       return true;
     }
 
     function tap(x, y) {
-      if (!on || !(pile = findPile())) return;
+      if (!on || show || !(pile = findPile())) return;
       const hit = balls.find((b) => !b.falling && Math.hypot(pile.left + b.u - x, ballY(b) - y) < b.r + 6);
       if (hit) {
         burst(x, y, hit.r);
@@ -422,6 +1165,7 @@
           b.angle += (f.vx * dt) / b.r;
           x = f.x;
           y = f.y;
+          if (x < -b.r || x > w + b.r) return false;
           if (y > h - b.r) { burst(x, h - b.r, b.r); return false; }
         } else {
           if (!pile) return true;
@@ -446,26 +1190,43 @@
       });
     }
 
+    const acted = () => { lastAction = Date.now(); };
+    for (const type of ["pointerdown", "wheel", "touchmove"]) {
+      document.addEventListener(type, acted, { capture: true, passive: true });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      lastKey = Date.now();
+      if (e.key === "Escape") dismiss();
+    }, true);
+
+    canvas.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dismiss();
+    });
+
     document.addEventListener("pointerdown", (e) => {
       press = { x: e.clientX, y: e.clientY };
       px = e.clientX;
+      py = e.clientY;
+      pt = e.timeStamp;
+      grip = false;
     }, true);
 
-    document.addEventListener("pointermove", (e) => roll(e.clientX, e.clientY), true);
+    document.addEventListener("pointermove", (e) => roll(e.clientX, e.clientY, e.timeStamp), true);
 
     document.addEventListener("pointerup", (e) => {
       if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) tap(e.clientX, e.clientY);
       press = null;
+      grip = false;
       if (e.pointerType === "touch") { release(); px = null; }
     }, true);
 
-    document.addEventListener("pointercancel", () => { press = null; px = null; release(); }, true);
+    document.addEventListener("pointercancel", () => { press = null; px = null; grip = false; release(); }, true);
 
     document.addEventListener("touchmove", (e) => {
-      if (held && e.cancelable) e.preventDefault();
+      if ((held || grip) && e.cancelable) e.preventDefault();
     }, { passive: false });
-
-    /* ---------- main loop ---------- */
 
     function resize() {
       const dpr = window.devicePixelRatio || 1;
@@ -487,7 +1248,6 @@
       last = time;
       ctx.clearRect(0, 0, w, h);
 
-      // Switched off: only finish the suction, then stop.
       if (!on) {
         drawSuction(dt);
         if (sucked.length) frame = requestAnimationFrame(draw);
@@ -495,7 +1255,16 @@
         return;
       }
 
+      if (show) {
+        drawXmas(dt);
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+
       pile = findPile();
+
+      const back = outro ? ease(clamp(outro.t / OUTRO, 0, 1)) : 1;
+      if (outro) drawBackdrop((1 - back) * DIM);
 
       const zones = [...document.querySelectorAll("[data-snow], [data-snows]")]
         .map((el) => el.getBoundingClientRect())
@@ -529,12 +1298,11 @@
         }
         f.cx = x;
         f.cy = f.y;
-        ctx.globalAlpha = f.alpha;
+        ctx.globalAlpha = f.alpha * back;
         drawShape(f.shape, x, f.y);
       }
       ctx.restore();
 
-      // Bursting flakes are drawn outside the clip so they can leave the button.
       for (const f of launching) {
         const l = f.launch;
         l.t += dt;
@@ -553,9 +1321,11 @@
       if (pile) {
         settle();
         drawPile();
+        stepBalls(dt);
       }
       drawBalls(dt);
       drawChunks(dt);
+      if (outro) drawOutroWords(dt);
       frame = requestAnimationFrame(draw);
     }
 
@@ -567,20 +1337,11 @@
         <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5
                  M3 10.5l3.5-1.5L6 5M18 19l-.5-4 3.5-1.5M3 13.5L6.5 15 6 19M18 5l-.5 4 3.5 1.5"/>
       </svg>`;
+    btn.className = "gleyo-glass";
     btn.style.cssText = `
       position:fixed;width:${SIZE}px;height:${SIZE}px;border-radius:50%;padding:0;
       display:flex;align-items:center;justify-content:center;cursor:grab;
-      border:1px solid transparent;
-      background:
-        linear-gradient(#26273c, #26273c) padding-box,
-        linear-gradient(135deg,
-          rgba(255,255,255,.9) 0%,
-          rgba(255,255,255,.25) 30%,
-          rgba(255,255,255,.25) 70%,
-          rgba(255,255,255,.9) 100%
-        ) border-box;
-      color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);
-      z-index:999991;touch-action:none;user-select:none;-webkit-user-select:none;`;
+      z-index:999995;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;`;
     document.body.appendChild(btn);
 
     function setSnow(value, animate) {
@@ -592,6 +1353,14 @@
       on = value;
       btn.setAttribute("aria-pressed", String(on));
       btn.style.opacity = on ? "1" : ".55";
+
+      if (!on) {
+        if (show || btn.style.top === GAP + "px") setTimeout(place, 1500);
+        stopSong();
+        canvas.style.pointerEvents = "none";
+        show = null;
+        outro = null;
+      }
 
       if (on) {
         sucked = [];
@@ -610,8 +1379,6 @@
         frame = requestAnimationFrame(draw);
       }
     }
-
-    /* ---------- draggable button ---------- */
 
     let pos = { side: "right", ratio: 0.65 };
     try {
@@ -632,7 +1399,15 @@
       btn.style.top = y + "px";
     }
 
-    let drag = null, moved = false;
+    function park() {
+      btn.style.transition = "left .3s ease, top .3s ease";
+      btn.style.left = window.innerWidth - SIZE - GAP + "px";
+      btn.style.top = GAP + "px";
+    }
+
+    let drag = null, moved = false, hold = null;
+
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
 
     btn.addEventListener("pointerdown", (e) => {
       const r = btn.getBoundingClientRect();
@@ -640,18 +1415,27 @@
       moved = false;
       btn.style.transition = "none";
       btn.setPointerCapture(e.pointerId);
+      clearTimeout(hold);
+      hold = setTimeout(() => {
+        moved = true;
+        drag = null;
+        pulse(1.3, 300);
+        window.gleyoXmas();
+      }, 1200);
     });
 
     btn.addEventListener("pointermove", (e) => {
       if (!drag) return;
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) moved = true;
       if (!moved) return;
+      clearTimeout(hold);
       btn.style.cursor = "grabbing";
       btn.style.left = clamp(e.clientX - drag.dx, GAP, window.innerWidth - SIZE - GAP) + "px";
       btn.style.top = clamp(e.clientY - drag.dy, GAP, window.innerHeight - SIZE - GAP) + "px";
     });
 
     function endDrag() {
+      clearTimeout(hold);
       if (!drag) return;
       drag = null;
       btn.style.cursor = "grab";
@@ -685,26 +1469,45 @@
       write(ON_KEY, on ? "1" : "0");
     });
 
-    window.addEventListener("resize", () => { resize(); place(); });
+    window.addEventListener("resize", () => {
+      resize();
+      place();
+      if (show || outro) park();
+    });
 
     resize();
     place();
 
     const saved = read(ON_KEY);
     setSnow(saved === null ? !reduced() : saved === "1", false);
+
+    const d = new Date();
+    if (due() || (d.getMonth() === 11 && d.getDate() === 24)) {
+      loadSong();
+      loadNames();
+    }
+
+    setInterval(tryXmas, 3000);
+
+    window.gleyoXmas = async () => {
+      if (show || outro) return;
+      if (!on) setSnow(true, false);
+      stopSong();
+      const [loaded] = await Promise.all([loadSong(), loadNames()]);
+      if (show || gate) return;
+      if (!loaded) {
+        showGreeting(true);
+        return note("No sound: " + songError);
+      }
+      askForTap(loaded, true);
+    };
   }
 
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start);
 })();
 
-
-/* ==========================================================================
-   2. LOGGED IN ONLY: socket, notifications, push, skills popup, feedback
-   ========================================================================== */
-
 (function () {
-  // The server sets data-auth="1" on the script tag for logged-in users.
   if (document.currentScript?.dataset.auth !== "1") return;
 
   if (window.__INAPP_JS_LOADED__) {
@@ -716,8 +1519,6 @@
   const NOTIFICATION_AUTO_CLOSE_MS = 7000;
   const PUSH_DISMISS_KEY = "gleyo_push_dismissed_at";
   const PUSH_DISMISS_DAYS = 30;
-
-  /* ---------- helpers ---------- */
 
   function isPushDismissed() {
     try {
@@ -802,7 +1603,6 @@
     document.head.appendChild(style);
   }
 
-  /* ---------- socket ---------- */
 
   function loadSocketIO() {
     if (window.io) return Promise.resolve();
@@ -977,7 +1777,6 @@
     });
   }
 
-  /* ---------- in-app notifications ---------- */
 
   function getCommunitySlug() {
     const path = window.location.pathname.split("/").filter(Boolean);
@@ -1423,7 +2222,6 @@
     return div.innerHTML;
   }
 
-  /* ---------- push notifications ---------- */
 
   function isIosUnsupportedPush() {
     const ua = navigator.userAgent || navigator.vendor || window.opera;
@@ -1690,8 +2488,6 @@
     document.head.appendChild(link);
   }
   ensureFontLoaded();
-
-  /* ---------- skills popup ---------- */
 
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -2002,7 +2798,6 @@
     refresh();
   }
 
-  /* ---------- sprint feedback ---------- */
 
   (function () {
     if (window.__SPRINT_FEEDBACK__) return;

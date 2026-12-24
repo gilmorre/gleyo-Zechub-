@@ -2006,8 +2006,7 @@ def wallet_guide():
 # GEOIP SETUP
 # ─────────────────────────────────────────────
 
-
-NON_PAGE_NEXT = ("/set_timezone", "/_i18n.js")
+NON_PAGE_NEXT = ("/set_timezone", "/_i18n.js", "/xmas-song", "/api/")
 
 
 def clean_next(next_url):
@@ -2056,6 +2055,7 @@ def login():
         flash_message=flash_message,
         flash_category=flash_category
     )
+
 
 @app.route("/create-account", methods=["GET", "POST"])
 def create_account():

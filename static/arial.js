@@ -178,28 +178,15 @@ function syncSettingsForCoinHolderVote(){
   validateForm();
 }
 
-const MANUAL_REVIEW_TYPES = ["file-upload"];         
-const INPUT_REVIEW_TYPES  = ["url", "text", "numbers"]; 
+const MANUAL_REVIEW_TYPES = ["file-upload", "url", "text", "numbers"];
 
 function syncInstantApproval() {
   const wrappers = [...document.querySelectorAll('#uniqueItems .container-all-contain-yinit')];
 
-  // Does any task still need manual review?
-  const needsManualReview = wrappers.some(w => {
-    const type = w.dataset.platform || w.dataset.type;
-
-    if (MANUAL_REVIEW_TYPES.includes(type)) return true;
-
-    if (INPUT_REVIEW_TYPES.includes(type)) {
-      const autoOn = w.querySelector('.js-auto-validate')?.checked === true;
-      return !autoOn;   // in-task auto validate off -> show the button
-    }
-
-    return false; // all other task types are auto-validated
-  });
-
-  // no tasks yet -> leave the button visible
-  const shouldShow = wrappers.length > 0 && needsManualReview;
+  // show the button if any task is file upload, url, text or number
+  const shouldShow = wrappers.some(w =>
+    MANUAL_REVIEW_TYPES.includes(w.dataset.platform || w.dataset.type)
+  );
 
   document.querySelectorAll('[data-setting="instant_approval"]').forEach(row => {
     const sw    = row.querySelector('.toggle-switch');
@@ -7361,7 +7348,7 @@ function renderTask(task){
           </div>
           <label class="switch">
             <input type="checkbox" class="js-auto-validate"
-              ${task.config?.auto_validate ? "" : "checked"}>
+              ${task.config?.auto_validate === false ? "" : "checked"}>
             <span class="slider"></span>
           </label>
         </div>

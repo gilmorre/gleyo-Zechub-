@@ -1,1506 +1,356 @@
 ;(function () {
-  if (window.__GLEYO_SNOW__) return;
-  window.__GLEYO_SNOW__ = true;
+  if (window.__GLEYO_NY__) return;
+  window.__GLEYO_NY__ = true;
 
-  const now = new Date();
-  if (!(now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6))) return;
-
-  const ON_KEY = "gleyo_snow_on";
-  const POS_KEY = "gleyo_snow_btn";
-  const XMAS_KEY = "gleyo_snow_xmas";
-  const ASK_KEY = "gleyo_snow_asked";
-  const SIZE = 44;
-  const GAP = 12;
-  const PILE_ON = ".tnmr-chat-input-container";
-  const CELL = 6;
-  const PILE_MAX = 30;
-  const GROW = 2.4;
-  const BALL_MAX = 32;
-  const FLING = 1.1;        // finger speed (px per ms) that throws snow away
-  const SMASH_SPEED = 600;  // ball impact speed (px per s) that bursts both
-  const BOUNCE = 0.5;
-
-  const GATHER = 2.6;
-  const HOLD = 24.2;
-  const OUTRO = 3.2;
-  const DIM = 0.95;
-
-  const QUIET_ROUTES = /(^|\/)(login|loginoauth|signin|signup|register|create-account|auth|oauth|billing|pricing|subscription|convert|enterprise|checkout|settings)(\/|$)/i;
-  const SEEN_AFTER = 8;
-  const ASK_LIMIT = 2;
-  const ASK_SECONDS = 20;
-
-  const OCEANIA = {
-    title: "Dance Monkey",
-    by: ["Tones and I", "Tones & I"]
+  const inSeason = () => {
+    const d = new Date();
+    return (d.getMonth() === 11 && d.getDate() >= 26) || (d.getMonth() === 0 && d.getDate() <= 6);
   };
+  if (!inSeason()) return;
 
+  const ON_KEY = "gleyo_ny_on", POS_KEY = "gleyo_snow_btn", SEEN_KEY = "gleyo_newyear_seen", ASK_KEY = "gleyo_ny_asked";
+  const COLORS = ["#ffd36b", "#fff1c4", "#7c6fff", "#4fd1c5", "#ff7ab6"];
+  const QUIET = /(^|\/)(login|loginoauth|signin|signup|register|create-account|auth|oauth|billing|pricing|subscription|convert|enterprise|checkout|settings)(\/|$)/i;
+  const SIZE = 44, GAP = 12;
+
+  const OCEANIA = ["Dance Monkey", "Tones and I"];
   const SONGS = {
-    Africa:    { title: "For My Hand", by: ["Burna Boy", "Ed Sheeran", "Burna"] },
-    Asia:      { title: "Die With A Smile", by: ["Bruno Mars", "Lady Gaga"] },
-    Europe:    { title: "Viva La Vida", by: ["Coldplay"] },
-    America:   { title: "Blinding Lights", by: ["The Weeknd", "Weeknd"] },
-    Australia: OCEANIA,
-    Pacific:   OCEANIA,
+    Africa: ["For My Hand", "Burna Boy"], Asia: ["Die With A Smile", "Bruno Mars"],
+    Europe: ["Viva La Vida", "Coldplay"], America: ["Blinding Lights", "The Weeknd"],
+    Australia: OCEANIA, Pacific: OCEANIA,
   };
-
-  const SONG_SECONDS = 60;   // safety stop, the greeting fades it out earlier
-  const NAMES_URL = "/api/xmas-communities";
-  const NAMES_TOTAL = 30;    // seconds shared by all the community names
-  const NAMES_MAX = 6;
-  const LAST_HOLD = 10;      // seconds on the username after the communities
-
-  const AREA_ALIASES = {
-    US: "America", Canada: "America", Mexico: "America", Brazil: "America", Chile: "America",
-    Atlantic: "Europe", Arctic: "Europe", Indian: "Africa",
-  };
-
-  function findContinent() {
-    let zone = "";
-    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
-    if (zone === "Pacific/Honolulu") return "America";
-    const area = zone.split("/")[0];
-    return AREA_ALIASES[area] || area;
-  }
-
-  const PICK = SONGS[findContinent()] || SONGS.Africa;
-
-  const ease = (k) => k * k * (3 - 2 * k);
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  const PICK = SONGS[zone === "Pacific/Honolulu" ? "America" : zone.split("/")[0]] || SONGS.Africa;
 
   const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
-  const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const color = () => COLORS[Math.floor(Math.random() * COLORS.length)];
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const newYear = () => { const d = new Date(); return d.getFullYear() + (d.getMonth() === 11 ? 1 : 0); };
+
+  // viewBox is cropped to the artwork so the icon fills the button
+  const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="190 200 645 645" fill="#FF6440" aria-hidden="true" style="pointer-events:none;flex-shrink:0"><path d="M600.18 502.98c67.47 62.54 114.75 126.34 114.75 232.39 0 27.25-21.77 49.32-48.61 49.32s-48.61-22.07-48.61-49.32c0-79.57-16.01-178.16-62.25-221.04-10.52-9.75-10.7-22.34-4.12-29.27 9.94-10.49 39.56 9.3 48.85 17.92zM423.36 507.12l-3.04 1.59-2.49 1.46-8.63 5.43-8.44 5.48c-2.79 1.84-5.54 3.7-8.26 5.58l-8.08 5.65c-57.15 40.86-99.2 89.89-115.53 172.71-4.98 25.23 11.2 49.55 36.12 54.33s49.14-11.81 54.12-37.04l0.97-4.83 2.12-9.76c0.72-3.27 1.49-6.57 2.3-9.87l2.51-9.96c16.6-63.23 45.68-129.08 86.95-157.11l3.29-2.13c11.55-7.17 14.01-18.79 9.17-26.39-4.44-6.97-17.65-4.89-29.62-0.77l-4.16 1.53-5.84 2.46-3.48 1.66h0.01zM414.86 460.37l-1.15-0.23c-29.41-5.6-54.09-7.75-81.92-2.81-20.18 3.57-46.69 14.06-60.44 25.42-11.87 9.64-13.96 26.95-4.73 39.14 9.17 12.44 26.94 12.35 36.9 1.17 32.51-36.46 65.56-40.78 105.69-41.52 0.88-0.01 1.86 0.01 2.93 0.09l3.43 0.3 11.66 1.39c7.1 0.74 10.89-3.9 11.29-6.72 1.07-7.47-9.43-12.25-17.75-14.74l-3.17-0.88-2.74-0.64zM590.32 389.52c24.36-17.67 45.84-30.19 73.09-37.63 19.76-5.38 48.11-7.22 65.27-2.76 14.85 3.85 23.62 18.3 20.42 33.53-3.19 15.23-17.97 20.2-32.96 16.86-45.03-10.01-77.78-9.68-114.46 6.83l-2.86 1.36-6.62 3.31-3.48 1.68c-6.37 2.95-12.38 5.05-14.06 2.4-3.86-6.02 2.8-14.33 9.06-20.13l2.45-2.18 2.25-1.84 1.9-1.44zM597.51 430.92c38.81-5.23 74.8-4.31 110.36 6.1 26.5 7.74 60.03 23.61 77.15 39.43 14.81 13.69 20.91 41.6 8.02 57.2-12.91 15.6-40.59 16.37-54.95 2.3l-8.31-8.12-5.56-5.33-5.59-5.23c-0.93-0.87-1.87-1.73-2.81-2.59l-5.73-5.08c-28.8-25.04-61.98-45.07-116.8-49.96l-8.02-0.7-4.11-0.44c-8.81-1.05-16.74-2.92-17.25-7.83-0.81-7.65 11.7-13.75 22.38-17.11l3.67-1.07c0.58-0.15 1.16-0.3 1.74-0.44l3.16-0.71c0.97-0.19 1.87-0.34 2.64-0.45zM423.39 395.68c-34.48-18.89-68.5-31-105.39-34.1-27.48-2.31-64.39 0.42-85.93 9.02-18.63 7.46-34.05 31.35-27.41 50.59 6.64 19.23 32.28 29.93 50.61 21.97l10.6-4.6 7.05-2.97 7.06-2.87 7.08-2.76c36.72-13.86 75.5-21.6 130.26-5.91l9.73 2.79c9.33 2.52 18.51 4.16 20.87-0.57 3.42-6.86-6.16-17.08-14.98-24.06l-3.06-2.33c-0.49-0.35-0.98-0.7-1.47-1.04l-2.72-1.8c-0.76-0.48-1.53-0.93-2.31-1.36zM538.54 352.94l4.49-8.69c16.49-31.39 33.61-58.12 68.79-90.34 19.84-18.17 55.6-32.83 78.19-37.99 19.54-4.47 45.58 6.47 50.78 26.14 5.2 19.68-10.07 43.13-29.66 47-50.61 9.99-101.34 34.64-148.52 91.64l-5.61 6.88-2.89 3.37c-5.3 5.99-10.7 10.59-15.57 9.02-11.72-3.78-8.75-22.32-4.56-35.47l1.21-3.58 0.62-1.66 1.17-2.96 1.08-2.41 0.47-0.96zM498.71 367.48l-0.12-3.35c-0.9-25.94-6.42-55.31-27.41-85.79-10.83-15.74-35.85-39.23-51.15-44.22-22.93-7.47-38.14 3.67-44.81 16.42-6.68 12.75 0.05 35.47 12.96 41.32 32.19 14.54 60.78 39.17 83.95 83.04l3.34 6.52 2.4 4.85c3 5.87 6.31 11.11 10.41 10.78 7.83-0.63 9.93-11.77 10.38-21.18l0.1-3.65-0.05-4.74h0.01zM477.68 680.52c22.8 3.52 42.09-17.67 42.09-42.07s0.96-115.09-14.6-115.09-52.74 83.45-55.7 108.13c-2.97 24.68 5.41 45.5 28.2 49.04zM387.1 765.46c0 22.05 17.6 39.94 39.34 39.95 21.74 0 39.36-17.86 39.37-39.91v-0.04c0-22.05-17.6-39.94-39.34-39.95-21.74 0-39.36 17.86-39.37 39.91v0.04zM301.14 319.42c21.73 0 39.36-17.89 39.36-39.93s-17.62-39.94-39.36-39.94-39.36 17.9-39.36 39.94 17.62 39.93 39.36 39.93zM728.17 628.27c-0.01 18.37 14.66 33.28 32.77 33.29 18.11 0.01 32.81-14.87 32.82-33.25v-0.05c0.01-18.37-14.66-33.28-32.77-33.29-18.11-0.01-32.81 14.87-32.82 33.25v0.05zM773.53 391.76c0 14.7 11.75 26.62 26.24 26.62s26.24-11.92 26.24-26.62-11.75-26.62-26.24-26.62-26.24 11.92-26.24 26.62zM471.76 451.86c0 18.92 15.12 34.26 33.76 34.26s33.76-15.34 33.76-34.26-15.12-34.26-33.76-34.26-33.76 15.34-33.76 34.26zM199.95 579.45c0 18.57 14.84 33.63 33.14 33.63s33.14-15.06 33.14-33.63-14.84-33.63-33.14-33.64c-18.31 0-33.15 15.05-33.15 33.63zM503.85 252.27c-0.01 14.7 11.73 26.63 26.22 26.64 14.49 0.01 26.25-11.9 26.26-26.6v-0.04c0-14.7-11.75-26.62-26.24-26.62s-26.24 11.92-26.24 26.62zM537.19 707.18c0 14.7 11.75 26.62 26.24 26.62s26.24-11.92 26.24-26.62-11.75-26.62-26.24-26.62-26.24 11.92-26.24 26.62z"/></svg>';
 
   function start() {
-
-    const style = document.createElement("style");
-    style.textContent = `
-      .gleyo-glass {
-        border: 0;
-        border-radius: 999px;
-        color: #fff;
-        background: var(--card-bg-glassy, rgba(38,39,60,.55));
-        -webkit-backdrop-filter: blur(14px) saturate(140%);
-        backdrop-filter: blur(14px) saturate(140%);
-        box-shadow: 0 8px 24px rgba(0,0,0,.35);
-      }
-      .gleyo-glass::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        padding: 1px;
-        border-radius: inherit;
-        background: linear-gradient(135deg,
-          rgba(255,255,255,.9) 0%,
-          rgba(255,255,255,.25) 30%,
-          rgba(255,255,255,.25) 70%,
-          rgba(255,255,255,.9) 100%);
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        mask-composite: exclude;
-        pointer-events: none;
-      }`;
-    document.head.appendChild(style);
-
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
-    canvas.style.cssText =
-      "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999990;";
-    document.body.appendChild(canvas);
+    canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999990";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerHTML = ICON;
+    btn.setAttribute("aria-label", "Toggle New Year effects");
+    btn.style.cssText = `position:fixed;width:${SIZE}px;height:${SIZE}px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+      background:rgba(38,39,60,.75);padding:0;display:flex;align-items:center;justify-content:center;z-index:999995;touch-action:none;user-select:none;cursor:grab`;
+    document.body.append(canvas, btn);
     const ctx = canvas.getContext("2d");
 
-    let w = 0, h = 0, flakes = [], frame = null, last = 0;
-    let on, sucked = [], lastGulp = 0;
-    let show = null;
-    const btn = document.createElement("button");
+    let w, h, confetti = [], sparks = [], show = null, on, frame, last = 0;
 
-    const makeFlake = (y) => {
-      const r = (Math.random() < 0.15
-        ? Math.random() * 0.4 + 1.2
-        : Math.random() * 0.35 + 0.65) * (w < 640 ? 1.6 : 1);
-      const points = 5 + Math.floor(Math.random() * 3);
-      const shape = Array.from({ length: points }, (_, i) => {
-        const angle = (i / points) * Math.PI * 2;
-        const d = r * (0.55 + Math.random() * 0.9);
-        return [Math.cos(angle) * d, Math.sin(angle) * d];
-      });
-      return {
-        x: Math.random() * w,
-        y: y ?? Math.random() * h,
-        shape,
-        speed: Math.random() * 18 + 12,
-        sway: Math.random() * 10 + 3,
-        phase: Math.random() * Math.PI * 2,
-        alpha: Math.random() * 0.45 + 0.35,
-      };
-    };
-
-    function drawShape(shape, x, y, scale = 1) {
-      ctx.beginPath();
-      for (const [sx, sy] of shape) ctx.lineTo(x + sx * scale, y + sy * scale);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    function drawDot(x, y, r) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function mouth() {
-      const r = btn.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }
-
-    function pulse(scale, duration) {
-      if (btn.animate) {
-        btn.animate(
-          [{ transform: "scale(1)" }, { transform: `scale(${scale})` }, { transform: "scale(1)" }],
-          { duration, easing: "ease-out" });
-      }
-    }
-
-    function collect(add) {
-      for (const f of flakes) {
-        add(f.cx ?? f.x, f.cy ?? f.y, { shape: f.shape, alpha: f.alpha });
-      }
-
-      if (pile) {
-        heights.forEach((v, i) => {
-          const x = Math.min(pile.left + i * CELL, pile.left + pile.width);
-          for (let d = 0; d < v; d += 6) {
-            add(x + (Math.random() - 0.5) * CELL, baseAt(x) - d, { r: 2.5 + Math.random() * 1.5 });
-          }
-        });
-      }
-
-      for (const b of balls) {
-        if (b.falling) add(b.falling.x, b.falling.y, { r: b.r });
-        else if (pile) add(pile.left + b.u, ballY(b), { r: b.r });
-      }
-
-      for (const c of chunks) add(c.x, c.y, { r: c.r, alpha: clamp(c.life, 0, 1) });
-
-      flakes = [];
-      chunks = [];
-      balls = [];
-      heights = [];
-      held = null;
-      px = null;
-    }
-
-    function suck() {
-      const m = mouth();
-      const reach = Math.hypot(window.innerWidth, window.innerHeight);
-      const add = (x, y, extra) => {
-        const dist = Math.hypot(m.x - x, m.y - y);
-        sucked.push({
-          x, y,
-          t: 0,
-          delay: (dist / reach) * 0.45 + Math.random() * 0.15,
-          dur: 0.55 + Math.random() * 0.3,
-          swirl: 0.2 + Math.random() * 0.2,
-          alpha: 1,
-          r: 2,
-          ...extra,
-        });
-      };
-
-      outro = null;
-
-      if (show) {
-        for (const d of show.dots) add(d.x, d.y, { r: d.r });
-        show = null;
-      }
-      collect(add);
-    }
-
-    function drawSuction(dt) {
-      const m = mouth();
-      let arrived = false;
-      ctx.fillStyle = "#e8e8ea";
-      sucked = sucked.filter((p) => {
-        p.t += dt;
-        const k = clamp((p.t - p.delay) / p.dur, 0, 1);
-        if (k >= 1) { arrived = true; return false; }
-
-        const e = k * k * k;
-        const dx = m.x - p.x, dy = m.y - p.y;
-        const cx = p.x + dx * 0.5 - dy * p.swirl;
-        const cy = p.y + dy * 0.5 + dx * p.swirl;
-        const at = (q) => [
-          (1 - q) * (1 - q) * p.x + 2 * (1 - q) * q * cx + q * q * m.x,
-          (1 - q) * (1 - q) * p.y + 2 * (1 - q) * q * cy + q * q * m.y,
-        ];
-        const [x, y] = at(e);
-        const scale = 1 - e * 0.6;
-
-        if (e > 0.02) {
-          const [tx, ty] = at(Math.max(e - 0.06, 0));
-          ctx.globalAlpha = p.alpha * 0.35;
-          ctx.strokeStyle = "#e8e8ea";
-          ctx.lineWidth = Math.min(p.r, 3) * scale;
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-        }
-
-        ctx.globalAlpha = p.alpha;
-        if (p.shape) drawShape(p.shape, x, y, scale * 1.4);
-        else drawDot(x, y, p.r * scale);
-        return true;
-      });
-
-      if (arrived && performance.now() - lastGulp > 130) {
-        lastGulp = performance.now();
-        pulse(1.14, 130);
-      }
-    }
-
-    function launchFrom(m) {
-      for (const f of flakes) {
-        f.launch = {
-          x: m.x,
-          y: m.y,
-          t: -Math.random() * 0.25,
-          dur: 0.7 + Math.random() * 0.6,
-          lift: 40 + Math.random() * 140,
-        };
-      }
-    }
-
-    function burstOut() {
-      const m = mouth();
-      launchFrom(m);
-      for (let n = 0; n < 70; n++) {
-        const a = Math.random() * Math.PI * 2;
-        const v = 120 + Math.random() * 280;
-        chunks.push({
-          x: m.x,
-          y: m.y,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v - 120,
-          r: Math.random() * 2.4 + 1,
-          life: 0.7 + Math.random() * 0.7,
-        });
-      }
-      pulse(1.35, 320);
-    }
-
-    function textPoints(label, part) {
-      const dpr = window.devicePixelRatio || 1;
-      const small = w < 640;
-      const off = document.createElement("canvas");
-      off.width = Math.round(w * dpr);
-      off.height = Math.round(h * dpr);
-      const o = off.getContext("2d");
-      o.scale(dpr, dpr);
-      const lines = w < 640 ? ["Merry", "Christmas"] : ["Merry Christmas"];
-      const font = (size) => `italic 700 ${size}px Georgia, "Times New Roman", serif`;
-
-      o.font = font(100);
-      const widest = Math.max(...lines.map((t) => o.measureText(t).width));
-      const size = Math.min((w * 0.86 / widest) * 100, h * 0.22, 170);
-
-      o.font = font(size);
-      o.textAlign = "center";
-      o.textBaseline = "middle";
-      o.fillStyle = "#ffedbe";
-      const top = h * 0.45 - ((lines.length - 1) * size * 1.1) / 2;
-      if (part === "head") lines.forEach((t, i) => o.fillText(t, w / 2, top + i * size * 1.1));
-
-      // community name or username, on up to two lines
-      const limit = small ? 18 : 34;
-      const sub = [];
-      for (const word of String(label || "").split(/\s+/).filter(Boolean)) {
-        const joined = sub.length ? sub[sub.length - 1] + " " + word : word;
-        if (sub.length && joined.length <= limit) sub[sub.length - 1] = joined;
-        else sub.push(word);
-      }
-      if (sub.length > 2) sub.splice(2, sub.length - 2, "…");
-      const shown = sub.map((t) => (t.length > limit ? t.slice(0, limit - 1) + "…" : t));
-      if (part === "sub" && shown.length) {
-        o.font = font(100);
-        const subWidest = Math.max(...shown.map((t) => o.measureText(t).width));
-        const subSize = Math.min((w * 0.8 / subWidest) * 100, size * 0.65);
-        o.font = font(subSize);
-        const subTop = top + (lines.length - 1) * size * 1.1 + size * 0.6 + subSize * 0.7;
-        shown.forEach((t, i) => o.fillText(t, w / 2, subTop + i * subSize * 1.15));
-      }
-
-      const data = o.getImageData(0, 0, off.width, off.height).data;
-      let step = Math.max(3, Math.round(size / 28));
-      let points;
-      do {
-        points = [];
-        for (let y = 0; y < h; y += step) {
-          for (let x = 0; x < w; x += step) {
-            const i = (Math.floor(y * dpr) * off.width + Math.floor(x * dpr)) * 4 + 3;
-            if (data[i] > 128) points.push({ x, y });
-          }
-        }
-        step++;
-      } while (points.length > (part === "head" ? (small ? 2200 : 1200) : (small ? 1400 : 800)));
-      const gap = step - 1;
-
-      const glow = document.createElement("canvas");
-      glow.width = off.width;
-      glow.height = off.height;
-      const g = glow.getContext("2d");
-      g.shadowColor = "#ffdf9e";
-      g.shadowBlur = (small ? 22 : 36) * dpr;
-      g.drawImage(off, 0, 0);
-      g.drawImage(off, 0, 0);
-      g.globalCompositeOperation = "destination-out";
-      g.globalAlpha = 0.75;
-      g.drawImage(off, 0, 0);
-
-      return { points, glow, text: off, size, gap, small };
-    }
-
-    let names = [], namesReady = null;
-
-    // communities this person is an admin of
-    function loadNames() {
-      if (namesReady) return namesReady;
-      const stop = new AbortController();
-      const timer = setTimeout(() => stop.abort(), 4000);
-      namesReady = fetch(NAMES_URL, { credentials: "same-origin", signal: stop.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error("Community names failed");
-          return res.json();
-        })
-        .then((data) => { names = (data.communities || []).slice(0, NAMES_MAX); })
-        .catch((err) => { console.warn(err.message); namesReady = null; })
-        .finally(() => clearTimeout(timer));
-      return namesReady;
-    }
-
-    const userName = () => {
-      const raw = (document.body.dataset.username || "").trim();
-      return raw.charAt(0).toUpperCase() + raw.slice(1);
-    };
-
-    const makeDot = (from, p, gap, small, isSub) => ({
-      sub: isSub,
-      sx: from.x, sy: from.y,
-      x: from.x, y: from.y,
-      tx: p.x, ty: p.y,
-      r: small ? gap * (0.34 + Math.random() * 0.1) : Math.random() * 1.2 + 1.3,
-      star: Math.random() < (small ? 0.08 : 0.25),
-      delay: Math.random() * 0.8,
-      swirl: (Math.random() - 0.5) * 0.7,
-      phase: Math.random() * Math.PI * 2,
+    const piece = (y) => ({
+      x: rand(0, w), y: y ?? rand(0, h), size: rand(3, 7), speed: rand(22, 48),
+      phase: rand(0, 6.3), spin: rand(1.5, 4), color: color(),
     });
-
-    // only the name changes; "Merry Christmas" stays where it is
-    function nextStage() {
-      show.stage++;
-      show.stageAt = show.t;
-      const next = textPoints(show.labels[show.stage], "sub");
-      const head = show.dots.filter((d) => !d.sub);
-      const old = show.dots.filter((d) => d.sub).sort(() => Math.random() - 0.5);
-      const from = old.length ? old : head;
-      show.prev = show.name;
-      show.name = { glow: next.glow, text: next.text };
-      show.dots = head.concat(next.points.map((p, i) =>
-        makeDot(old[i] || from[Math.floor(Math.random() * from.length)],
-                p, next.gap, next.small, true)));
-    }
-
-    function startXmas() {
-      pile = findPile();
-      const labels = [...names, userName()];
-      const slot = names.length ? clamp(NAMES_TOTAL / names.length, 5, 15) : 0;
-      const lastHold = names.length ? LAST_HOLD : GATHER + HOLD;
-      const head = textPoints("", "head");
-      const name = textPoints(labels[0], "sub");
-      if (!head.points.length) return false;
-
-      const sources = [];
-      collect((x, y) => sources.push({ x, y }));
-      sources.sort(() => Math.random() - 0.5);
-
-      let used = 0;
-      const build = (layer, isSub) => layer.points.map((p) =>
-        makeDot(sources[used++] || { x: Math.random() * w, y: -Math.random() * h * 0.5 },
-                p, layer.gap, layer.small, isSub));
-      const dots = build(head, false).concat(build(name, true));
-
-      show = { t: 0, dots, size: head.size, small: head.small, seen: false,
-               head: { glow: head.glow, text: head.text },
-               name: { glow: name.glow, text: name.text },
-               labels, slot, lastHold, stage: 0, stageAt: 0, prev: null };
-      return true;
-    }
-
-    function markSeen() {
-      if (show && show.preview) return;
-      write(XMAS_KEY, String(new Date().getFullYear()));
-    }
-
-    function startOutro() {
-      markSeen();
-      canvas.style.pointerEvents = "none";
-      fadeSong();
-      const centre = { x: w / 2, y: h * 0.45 };
-      for (const d of show.dots) {
-        const a = Math.atan2(d.y - centre.y, d.x - centre.x) + (Math.random() - 0.5) * 1.2;
-        const v = 15 + Math.random() * 55;
-        d.vx = Math.cos(a) * v;
-        d.vy = Math.sin(a) * v - 10;
-        d.alpha = 0.8 + 0.2 * Math.sin(show.t * 5 + d.phase);
-      }
-      outro = { ...show, t: 0, glowAlpha: 0.8 + 0.2 * Math.sin(show.t * 4) };
-      show = null;
-      seed();
-    }
-
-    function dismiss() {
-      if (!show || show.t < 1.5) return;
-      startOutro();
-    }
-
-    let outro = null;
-
-    function drawBackdrop(alpha) {
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = "#0d0e1a";
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    function drawOutroWords(dt) {
-      outro.t += dt;
-      const k = clamp(outro.t / OUTRO, 0, 1);
-
-      const words = 1 - ease(clamp(k / 0.6, 0, 1));
-      for (const layer of [outro.head, outro.name]) {
-        ctx.globalAlpha = outro.glowAlpha * words;
-        ctx.drawImage(layer.glow, 0, 0, w, h);
-        ctx.globalAlpha = words;
-        ctx.drawImage(layer.text, 0, 0, w, h);
-      }
-
-      ctx.fillStyle = "#fff";
-      for (const d of outro.dots) {
-        d.vy += 28 * dt;
-        d.x += (d.vx + Math.sin(outro.t * 2 + d.phase) * 8) * dt;
-        d.y += d.vy * dt;
-        ctx.globalAlpha = d.alpha * (1 - ease(k));
-        drawDot(d.x, d.y, d.r * (1 - k * 0.4));
-      }
-
-      if (k >= 1) {
-        outro = null;
-        stopSong();
-        place();
-      }
-    }
-
-    function drawXmas(dt) {
-      show.t += dt;
-      const t = show.t;
-      const isLast = show.stage === show.labels.length - 1;
-      if (!isLast && t - show.stageAt >= show.slot) nextStage();
-      const mt = t - show.stageAt; // time since this name started forming
-      const litAt = (time) => clamp((time - GATHER * 0.7) / 0.8, 0, 1);
-
-      if (!show.seen && t >= SEEN_AFTER) {
-        show.seen = true;
-        markSeen();
-      }
-
-      drawBackdrop(ease(clamp(t / 1.4, 0, 1)) * DIM);
-
-      if (show.prev && mt < 0.5) {
-        ctx.globalAlpha = 1 - mt / 0.5;
-        ctx.drawImage(show.prev.glow, 0, 0, w, h);
-        ctx.drawImage(show.prev.text, 0, 0, w, h);
-      }
-
-      for (const [layer, lit] of [[show.head, litAt(t)], [show.name, litAt(mt)]]) {
-        ctx.globalAlpha = lit * (0.8 + 0.2 * Math.sin(t * 4));
-        ctx.drawImage(layer.glow, 0, 0, w, h);
-        ctx.globalAlpha = lit;
-        ctx.drawImage(layer.text, 0, 0, w, h);
-      }
-
-      const sweep = ((t - GATHER) / 1.6) % 1.4 * (w + 300) - 150;
-
-      for (const d of show.dots) {
-        const time = d.sub ? mt : t;
-        const k = clamp((time - d.delay) / (GATHER - 0.8), 0, 1);
-        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        const bend = Math.sin(Math.PI * e) * d.swirl;
-        d.x = d.sx + (d.tx - d.sx) * e - (d.ty - d.sy) * bend;
-        d.y = d.sy + (d.ty - d.sy) * e + (d.tx - d.sx) * bend;
-
-        const near = time > GATHER ? clamp(1 - Math.abs(d.x - sweep) / 70, 0, 1) : 0;
-        const twinkle = Math.sin(t * 5 + d.phase);
-        ctx.globalAlpha = 0.8 + 0.2 * twinkle;
-        ctx.fillStyle = near > 0.2 ? "#ffc23d" : "#fff";
-        drawDot(d.x, d.y, d.r + near * (show.small ? 0.4 : 1.2));
-
-        if (litAt(time) === 1 && twinkle > 0.995 && d.star) {
-          const arm = show.small ? 4 : 7;
-          ctx.fillRect(d.x - arm, d.y - 0.6, arm * 2, 1.2);
-          ctx.fillRect(d.x - 0.6, d.y - arm, 1.2, arm * 2);
-        }
-      }
-
-      if (show.stage === show.labels.length - 1 && mt >= show.lastHold) startOutro();
-    }
-
-    let loading = false, lastAction = Date.now(), lastKey = 0;
-
-    function due() {
-      const today = new Date();
-      const isDay = today.getMonth() === 11 && today.getDate() >= 25;
-      return isDay && read(XMAS_KEY) !== String(today.getFullYear());
-    }
-
-    function isVisible(el) {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return false;
-      if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) return false;
-      if (el.checkVisibility) return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
-      const style = getComputedStyle(el);
-      return style.visibility !== "hidden" && style.opacity !== "0";
-    }
-
-    function busy() {
-      const time = Date.now();
-      if (time - lastAction < 3000 || time - lastKey < 8000) return true;
-
-      const el = document.activeElement;
-      if (el && el.matches("input, textarea, [contenteditable]:not([contenteditable='false'])") &&
-          (el.value || el.textContent || "").trim()) return true;
-
-      if ([...document.querySelectorAll("video, audio")].some((m) => !m.paused && !m.muted)) return true;
-
-      return [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"], [class*="modal"]')]
-        .some(isVisible);
-    }
-
-    const canShow = () =>
-      on && !show && !outro && !document.hidden && !reduced() &&
-      !QUIET_ROUTES.test(location.pathname) && !busy();
-
-    function showGreeting(preview = false) {
-      if (!startXmas()) { stopSong(); return; }
-      show.preview = preview;
-      park();
-      canvas.style.pointerEvents = "auto";
-    }
-
-    async function tryXmas() {
-      if (loading || gate || !due() || !canShow()) return;
-
-      loading = true;
-      const [loaded] = await Promise.all([loadSong(), loadNames()]);
-      loading = false;
-      if (!canShow()) return;
-      if (!loaded) return showGreeting();
-
-      try { await startSong(loaded); }
-      catch (_) { return askForTap(loaded); }
-      if (!canShow()) return stopSong();
-      showGreeting();
-    }
-
-    let song = null, songTimer = null, songCredit = null, gate = null, gateTimer = null, fadeTimer = null, ready = null, songError = "";
-
-    const plain = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-    function searchApple(term) {
-      return new Promise((resolve, reject) => {
-        const name = "gleyoSong" + Date.now();
-        const script = document.createElement("script");
-        const done = () => { clearTimeout(timer); delete window[name]; script.remove(); };
-        const timer = setTimeout(() => { done(); reject(new Error("Song search timed out")); }, 8000);
-
-        window[name] = (data) => { done(); resolve(data); };
-        script.onerror = () => { done(); reject(new Error("Song search blocked or offline")); };
-        script.src = "https://itunes.apple.com/search?media=music&entity=song&limit=25&term=" +
-          encodeURIComponent(term) + "&callback=" + name;
-        document.head.appendChild(script);
-      });
-    }
-
-    function searchSong(term) {
-      return fetch("/xmas-song?term=" + encodeURIComponent(term))
-        .then((res) => {
-          if (!res.ok) throw new Error("Server song search failed");
-          return res.json();
-        })
-        .catch(() => searchApple(term));
-    }
-
-    function findTrack(pick) {
-      return searchSong(pick.by[0] + " " + pick.title).then((data) => {
-        const mine = (data.results || []).filter((r) =>
-          r.previewUrl && pick.by.some((a) => plain(r.artistName).includes(plain(a))));
-        const title = plain(pick.title);
-        const track = mine.find((r) => plain(r.trackName) === title) ||
-                      mine.find((r) => plain(r.trackName).startsWith(title));
-        if (!track) throw new Error("Song not found: " + pick.title);
-        return track;
-      });
-    }
-
-    function showCredit(track) {
-      const link = document.createElement("a");
-      link.href = track.trackViewUrl;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = "\u266B " + track.trackName + " \u00B7 " + track.artistName + " \u00B7 Apple Music";
-      link.style.cssText =
-        "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:999992;" +
-        "max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" +
-        "font:13px system-ui,sans-serif;color:#fff;text-decoration:none;" +
-        "background:rgba(38,39,60,.9);padding:8px 14px;border-radius:999px;";
-      document.body.appendChild(link);
-      songCredit = link;
-    }
-
-    function note(text) {
-      const el = document.createElement("div");
-      el.textContent = text;
-      el.style.cssText =
-        "position:fixed;left:16px;right:16px;bottom:16px;z-index:999994;text-align:center;" +
-        "font:13px system-ui,sans-serif;color:#fff;background:#8b2e2e;" +
-        "padding:10px 14px;border-radius:12px;";
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 12000);
-    }
-
-    function fadeSong() {
-      if (!song) return;
-      const audio = song;
-      const from = audio.volume;
-      const steps = 18;
-      let n = 0;
-      clearInterval(fadeTimer);
-      fadeTimer = setInterval(() => {
-        n++;
-        audio.volume = Math.max(0, from * (1 - n / steps));
-        if (n >= steps) stopSong();
-      }, 100);
-    }
-
-    function stopSong() {
-      clearInterval(fadeTimer);
-      clearTimeout(songTimer);
-      clearTimeout(gateTimer);
-      if (song) song.pause();
-      if (songCredit) songCredit.remove();
-      if (gate) gate.remove();
-      song = songCredit = gate = null;
-    }
-
-    function loadSong() {
-      if (ready) return ready;
-      ready = findTrack(PICK).then((track) => new Promise((resolve, reject) => {
-        const audio = new Audio();
-        const done = () => { clearTimeout(timer); resolve({ audio, track }); };
-        const timer = setTimeout(done, 6000);
-        audio.addEventListener("canplaythrough", done, { once: true });
-        audio.addEventListener("error", () => {
-          clearTimeout(timer);
-          reject(new Error("Song file could not be loaded"));
-        }, { once: true });
-        audio.preload = "auto";
-        audio.volume = 0.6;
-        audio.src = track.previewUrl;
-        audio.load();
-      })).catch((err) => {
-        console.warn(err.message);
-        songError = err.message;
-        ready = null;
-        return null;
-      });
-      return ready;
-    }
-
-    function startSong({ audio, track }) {
-      stopSong();
-      audio.currentTime = 0;
-      audio.volume = 0.6;
-      audio.loop = true;
-      return audio.play().then(() => {
-        song = audio;
-        showCredit(track);
-        songTimer = setTimeout(stopSong, SONG_SECONDS * 1000);
-      });
-    }
-
-    function timesAsked() {
-      try { return Number(sessionStorage.getItem(ASK_KEY)) || 0; } catch (_) { return 0; }
-    }
-
-    function askForTap(loaded, preview = false) {
-      if (!preview) {
-        const asked = timesAsked();
-        if (asked >= ASK_LIMIT) return;
-        try { sessionStorage.setItem(ASK_KEY, String(asked + 1)); } catch (_) {}
-      }
-
-      gate = document.createElement("button");
-      gate.type = "button";
-      gate.textContent = "\uD83C\uDF84 Tap to open your Christmas surprise";
-      gate.className = "gleyo-glass";
-      gate.style.cssText =
-        "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:999993;" +
-        "width:max-content;max-width:calc(100vw - 32px);cursor:pointer;" +
-        "font:600 15px system-ui,sans-serif;padding:20px 34px;";
-      gate.addEventListener("click", (e) => {
-        e.stopPropagation();
-        startSong(loaded).catch((err) => {
-          console.warn(err.message);
-          if (preview) note("No sound: " + err.name + " " + err.message);
-        });
-        if (on && !show && !outro) showGreeting(preview);
-      });
-      document.body.appendChild(gate);
-      gateTimer = setTimeout(stopSong, ASK_SECONDS * 1000);
-    }
-
-    let pile = null, heights = [], chunks = [];
-
-    function findPile() {
-      const el = document.querySelector(PILE_ON);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      if (r.width < 40 || r.height === 0) return null;
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (top && !el.contains(top) && top !== canvas) return null;
-      const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2, r.width / 2);
-      const count = Math.ceil(r.width / CELL) + 1;
-      if (heights.length !== count) {
-        const old = heights;
-        heights = Array.from({ length: count }, (_, i) =>
-          old.length ? old[Math.floor((i / count) * old.length)] : 0);
-      }
-      return { left: r.left, top: r.top, width: r.width, radius };
-    }
-
-    function baseAt(x) {
-      const edge = clamp(Math.min(x - pile.left, pile.left + pile.width - x), 0, pile.radius);
-      const rest = pile.radius - edge;
-      return pile.top + pile.radius - Math.sqrt(pile.radius * pile.radius - rest * rest);
-    }
-
-    function capAt(i) {
-      const edge = Math.max(Math.min(i * CELL, pile.width - i * CELL), 0);
-      const lumps = 0.75 + 0.25 * Math.sin(i * 0.37) * Math.sin(i * 0.11 + 2);
-      return PILE_MAX * lumps * Math.min(1, Math.sqrt(edge / 36));
-    }
-
-    function cellAt(x) {
-      return clamp(Math.round((x - pile.left) / CELL), 0, heights.length - 1);
-    }
-
-    function deposit(x) {
-      const mid = cellAt(x);
-      for (let k = -4; k <= 4; k++) {
-        const i = mid + k;
-        if (i < 0 || i >= heights.length) continue;
-        heights[i] = Math.min(capAt(i), heights[i] + GROW * Math.exp((-k * k) / 6));
-      }
-    }
-
-    function settle() {
-      for (let i = 0; i < heights.length - 1; i++) {
-        const diff = heights[i] - heights[i + 1];
-        if (Math.abs(diff) > 2.5) {
-          const move = (Math.abs(diff) - 2.5) * 0.2 * Math.sign(diff);
-          heights[i] -= move;
-          heights[i + 1] += move;
-        }
-      }
-    }
-
-    function drawPile() {
-      if (!heights.some((v) => v > 0.6)) return;
-      const end = pile.left + pile.width;
-      const pts = heights.map((v, i) => {
-        const x = Math.min(pile.left + i * CELL, end);
-        return [x, baseAt(x) - v];
-      });
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#e8e8ea";
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) {
-        const [ax, ay] = pts[i - 1];
-        const [x, y] = pts[i];
-        ctx.quadraticCurveTo(ax, ay, (ax + x) / 2, (ay + y) / 2);
-      }
-      ctx.lineTo(end, baseAt(end));
-      for (let i = heights.length - 1; i >= 0; i--) {
-        const x = Math.min(pile.left + i * CELL, end);
-        ctx.lineTo(x, baseAt(x) + Math.min(heights[i], 3));
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    function drawChunks(dt) {
-      ctx.fillStyle = "#e8e8ea";
-      chunks = chunks.filter((c) => c.life > 0 && c.y < h + 10);
-      for (const c of chunks) {
-        c.vy += 500 * dt;
-        c.x += c.vx * dt;
-        c.y += c.vy * dt;
-        c.life -= dt;
-        ctx.globalAlpha = clamp(c.life, 0, 1);
-        drawDot(c.x, c.y, c.r);
-      }
-    }
-
-    function smash(x, y) {
-      if (!on || !(pile = findPile())) return;
-      if (x < pile.left || x > pile.left + pile.width) return;
-      const base = baseAt(x);
-      const height = heights[cellAt(x)];
-      if (height < 2 || y < base - height - 12 || y > base + 4) return;
-      const mid = cellAt(x);
-      for (let k = -8; k <= 8; k++) {
-        const i = mid + k;
-        if (i < 0 || i >= heights.length) continue;
-        const lost = heights[i] * (1 - (k * k) / 90);
-        heights[i] -= lost;
-        for (let n = 0; n < lost / 7; n++) {
-          chunks.push({
-            x: pile.left + i * CELL,
-            y: baseAt(pile.left + i * CELL) - Math.random() * lost,
-            vx: k * 9 + (Math.random() - 0.5) * 80,
-            vy: -60 - Math.random() * 120,
-            r: Math.random() * 2.2 + 1,
-            life: 0.7 + Math.random() * 0.6,
-          });
-        }
-      }
-    }
-
-    let balls = [], held = null, press = null, px = null, py = 0, pt = 0, grip = false;
-
-    function burst(x, y, r) {
-      for (let n = 0; n < r * 1.4; n++) {
-        chunks.push({
-          x: x + (Math.random() - 0.5) * r,
-          y: y + (Math.random() - 0.5) * r,
-          vx: (Math.random() - 0.5) * 200,
-          vy: -40 - Math.random() * 140,
-          r: Math.random() * 2.4 + 1,
-          life: 0.7 + Math.random() * 0.6,
-        });
-      }
-    }
-
-    function ballY(b) {
-      const x = pile.left + b.u;
-      return baseAt(x) - heights[cellAt(x)] - b.r * 0.8;
-    }
-
-    function makeBall(x) {
-      const b = {
-        u: x - pile.left,
-        v: 0,
-        r: 4,
-        angle: 0,
-        edge: Array.from({ length: 16 }, () => 0.94 + Math.random() * 0.1),
-      };
-      balls.push(b);
-      if (balls.length > 4) balls.shift();
-      return b;
-    }
-
-    function release() {
-      if (held && held.r < 6) balls = balls.filter((b) => b !== held);
-      held = null;
-    }
-
-    const ballNear = (x, pad) =>
-      balls.find((b) => !b.falling && Math.abs(pile.left + b.u - x) < b.r + pad);
-
-    function inZone(x, y) {
-      if (x < pile.left - 24 || x > pile.left + pile.width + 24) return false;
-      const near = clamp(x, pile.left, pile.left + pile.width);
-      const base = baseAt(near);
-      const ball = held || ballNear(near, 12);
-      const tall = Math.max(heights[cellAt(near)], ball ? ball.r * 1.8 : 0);
-      return y >= base - tall - 16 && y <= base + 6;
-    }
-
-    const where = (b) => b.falling
-      ? { x: b.falling.x, y: b.falling.y }
-      : { x: pile.left + b.u, y: ballY(b) };
-
-    // a resting ball pushed past the end of the input drops off
-    function dropIfOff(b) {
-      if (b.falling || (b.u >= 0 && b.u <= pile.width)) return;
-      const x = pile.left + b.u;
-      b.falling = { x, y: baseAt(clamp(x, pile.left, pile.left + pile.width)) - b.r, vx: b.v, vy: 0 };
-      if (held === b) held = null;
-    }
-
-    function shift(b, dx, dy) {
-      if (b.falling) {
-        b.falling.x += dx;
-        b.falling.y += dy;
-      } else {
-        b.u += dx;
-      }
-    }
-
-    function push(b, dvx, dvy) {
-      if (b.falling) {
-        b.falling.vx += dvx;
-        b.falling.vy += dvy;
-      } else {
-        b.v += dvx;
-      }
-    }
-
-    // balls never sit inside each other: hard hits burst both, soft hits shove
-    function collide() {
-      if (!pile) return;
-      const dead = new Set();
-
-      for (let pass = 0; pass < 3; pass++) {
-        for (let i = 0; i < balls.length; i++) {
-          for (let j = i + 1; j < balls.length; j++) {
-            const a = balls[i], b = balls[j];
-            if (dead.has(a) || dead.has(b)) continue;
-
-            const pa = where(a), pb = where(b);
-            const dx = pb.x - pa.x, dy = pb.y - pa.y;
-            const dist = Math.hypot(dx, dy);
-            const min = a.r + b.r;
-            if (dist >= min - 0.5) continue;
-
-            const nx = dist ? dx / dist : 1;
-            const ny = dist ? dy / dist : 0;
-            const va = a.falling ? [a.falling.vx, a.falling.vy] : [a.v, 0];
-            const vb = b.falling ? [b.falling.vx, b.falling.vy] : [b.v, 0];
-            const impact = (va[0] - vb[0]) * nx + (va[1] - vb[1]) * ny;
-
-            if (impact > SMASH_SPEED) {
-              burst(pa.x, pa.y, a.r);
-              burst(pb.x, pb.y, b.r);
-              dead.add(a);
-              dead.add(b);
-              continue;
-            }
-
-            // the ball under your finger stays put, the other one moves
-            const ia = a === held ? 0 : 1 / (a.r * a.r);
-            const ib = b === held ? 0 : 1 / (b.r * b.r);
-            const shareA = ia / (ia + ib);
-
-            if (!a.falling && !b.falling) {
-              const need = Math.sqrt(Math.max(min * min - dy * dy, 0)) - Math.abs(dx);
-              const dir = Math.sign(dx) || 1;
-              shift(a, -dir * need * shareA, 0);
-              shift(b, dir * need * (1 - shareA), 0);
-            } else {
-              // a resting ball holds its ground; the flying one bounces off
-              let share = shareA;
-              if (a.falling && !b.falling) share = 1;
-              if (b.falling && !a.falling) share = 0;
-              const overlap = min - dist;
-              shift(a, -nx * overlap * share, -ny * overlap * share);
-              shift(b, nx * overlap * (1 - share), ny * overlap * (1 - share));
-            }
-
-            if (impact > 0) {
-              const force = ((1 + BOUNCE) * impact) / (ia + ib);
-              push(a, -force * ia * nx, -force * ia * ny);
-              push(b, force * ib * nx, force * ib * ny);
-            }
-
-            dropIfOff(a);
-            dropIfOff(b);
-          }
-        }
-      }
-
-      if (dead.size) {
-        balls = balls.filter((b) => !dead.has(b));
-        if (dead.has(held)) held = null;
-      }
-    }
-
-    function stepBalls(dt) {
-      for (const b of balls) {
-        if (b.falling) continue;
-        if (b === held) { b.v *= Math.exp(-10 * dt); continue; }
-        if (Math.abs(b.v) < 4) { b.v = 0; continue; }
-        b.u += b.v * dt;
-        b.angle += (b.v * dt) / b.r;
-        b.v *= Math.exp(-3 * dt);
-        dropIfOff(b);
-      }
-      collide();
-    }
-
-    // a hard swipe throws the snow and any balls in its path into the air
-    function fling(x0, x1, speed) {
-      const vx = clamp(speed, -2.5, 2.5) * 320;
-      const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-      const first = Math.max(cellAt(lo) - 2, 0);
-      const lastCell = Math.min(cellAt(hi) + 2, heights.length - 1);
-
-      for (let i = first; i <= lastCell; i++) {
-        const lost = heights[i];
-        if (lost < 1) continue;
-        heights[i] = 0;
-        const x = pile.left + i * CELL;
-        for (let n = 0; n < lost / 5; n++) {
-          chunks.push({
-            x,
-            y: baseAt(x) - Math.random() * lost,
-            vx: vx * (0.4 + Math.random() * 0.9),
-            vy: -140 - Math.random() * 320,
-            r: Math.random() * 2.6 + 1,
-            life: 1 + Math.random() * 0.9,
-          });
-        }
-      }
-
-      for (const b of balls) {
-        if (b.falling) continue;
-        const x = pile.left + b.u;
-        if (x < lo - b.r - 12 || x > hi + b.r + 12) continue;
-        b.falling = { x, y: ballY(b), vx: vx * 1.4, vy: -260 - Math.random() * 160 };
-        if (held === b) held = null;
-      }
-    }
-
-    function roll(x, y, time) {
-      const from = px, fromY = py;
-      const since = Math.max(time - pt, 8);
-      px = x;
-      py = y;
-      pt = time;
-      if (!on || show || from === null || !(pile = findPile())) return false;
-
-      const speed = (x - from) / since;
-      if (Math.abs(speed) >= FLING && Math.abs(x - from) > 6) {
-        // a fast finger jumps far between events, so check the whole path
-        const crossed = [0, 0.25, 0.5, 0.75, 1].some((k) =>
-          inZone(from + (x - from) * k, fromY + (y - fromY) * k));
-        if (crossed) {
-          if (heights.some((v) => v > 2) || balls.length) grip = true;
-          fling(from, x, speed);
-          return true;
-        }
-      }
-
-      if (!inZone(x, y)) { release(); return false; }
-      if (held && (!balls.includes(held) || Math.abs(pile.left + held.u - x) > 70)) release();
-      if (!held) {
-        held = ballNear(x, 12) || null;
-        if (!held && x > pile.left && x < pile.left + pile.width && heights[cellAt(x)] > 3) {
-          held = makeBall(x);
-        }
-      }
-      if (!held) return false;
-      grip = true;
-
-      const ball = held;
-      const old = pile.left + ball.u;
-      ball.u = x - pile.left;
-      ball.v = ((x - old) / since) * 1000;
-      ball.angle += (x - old) / ball.r;
-
-      // stop a quick roll from skipping through another ball
-      for (const b of balls) {
-        if (b === ball || b.falling) continue;
-        const at = pile.left + b.u;
-        if ((at - old) * (at - x) < 0) b.u = ball.u + Math.sign(x - old);
-      }
-
-      if (x < pile.left || x > pile.left + pile.width) {
-        dropIfOff(ball);
-        return true;
-      }
-
-      const first = cellAt(Math.min(old, x));
-      const lastCell = cellAt(Math.max(old, x));
-      for (let i = first; i <= lastCell && ball.r < BALL_MAX; i++) {
-        const take = heights[i] * 0.75;
-        heights[i] -= take;
-        ball.r = Math.min(BALL_MAX, Math.sqrt(ball.r * ball.r + (take * CELL) / Math.PI));
-      }
-      collide();
-      return true;
-    }
-
-    function tap(x, y) {
-      if (!on || show || !(pile = findPile())) return;
-      const hit = balls.find((b) => !b.falling && Math.hypot(pile.left + b.u - x, ballY(b) - y) < b.r + 6);
-      if (hit) {
-        burst(x, y, hit.r);
-        balls = balls.filter((b) => b !== hit);
-        if (held === hit) held = null;
-        return;
-      }
-      smash(x, y);
-    }
-
-    function drawBalls(dt) {
-      balls = balls.filter((b) => {
-        let x, y;
-        if (b.falling) {
-          const f = b.falling;
-          f.vy += 700 * dt;
-          f.x += f.vx * dt;
-          f.y += f.vy * dt;
-          b.angle += (f.vx * dt) / b.r;
-          x = f.x;
-          y = f.y;
-          if (x < -b.r || x > w + b.r) return false;
-          if (y > h - b.r) { burst(x, h - b.r, b.r); return false; }
-        } else {
-          if (!pile) return true;
-          x = pile.left + b.u;
-          y = ballY(b);
-        }
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "#eeeef0";
-        ctx.beginPath();
-        b.edge.forEach((k, i) => {
-          const a = b.angle + (i / b.edge.length) * Math.PI * 2;
-          ctx.lineTo(x + Math.cos(a) * b.r * k, y + Math.sin(a) * b.r * k);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#cfd0d6";
-        for (const [turn, far, size] of [[0, 0.6, 0.09], [1.1, 0.3, 0.05], [3.6, 0.65, 0.06]]) {
-          const a = b.angle + turn;
-          drawDot(x + Math.cos(a) * b.r * far, y + Math.sin(a) * b.r * far, b.r * size);
-        }
-        return true;
-      });
-    }
-
-    const acted = () => { lastAction = Date.now(); };
-    for (const type of ["pointerdown", "wheel", "touchmove"]) {
-      document.addEventListener(type, acted, { capture: true, passive: true });
-    }
-
-    document.addEventListener("keydown", (e) => {
-      lastKey = Date.now();
-      if (e.key === "Escape") dismiss();
-    }, true);
-
-    canvas.addEventListener("click", (e) => {
-      e.stopPropagation();
-      dismiss();
-    });
-
-    document.addEventListener("pointerdown", (e) => {
-      press = { x: e.clientX, y: e.clientY };
-      px = e.clientX;
-      py = e.clientY;
-      pt = e.timeStamp;
-      grip = false;
-    }, true);
-
-    document.addEventListener("pointermove", (e) => roll(e.clientX, e.clientY, e.timeStamp), true);
-
-    document.addEventListener("pointerup", (e) => {
-      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) tap(e.clientX, e.clientY);
-      press = null;
-      grip = false;
-      if (e.pointerType === "touch") { release(); px = null; }
-    }, true);
-
-    document.addEventListener("pointercancel", () => { press = null; px = null; grip = false; release(); }, true);
-
-    document.addEventListener("touchmove", (e) => {
-      if ((held || grip) && e.cancelable) e.preventDefault();
-    }, { passive: false });
 
     function resize() {
       const dpr = window.devicePixelRatio || 1;
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      w = innerWidth; h = innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (on !== false) seed();
+      confetti = Array.from({ length: clamp(Math.round(w / 18), 25, 70) }, () => piece());
     }
 
-    function seed() {
-      const count = Math.round(clamp(w / 12, 35, 130));
-      flakes = Array.from({ length: count }, () => makeFlake());
+    function firework(x, y, count = 40) {
+      const c = color();
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2, v = rand(60, 190);
+        sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.7, 1.3), color: c });
+      }
     }
 
     function draw(time) {
       const dt = clamp((time - last) / 1000, 0, 0.05);
       last = time;
       ctx.clearRect(0, 0, w, h);
-
-      if (!on) {
-        drawSuction(dt);
-        if (sucked.length) frame = requestAnimationFrame(draw);
-        else canvas.style.display = "none";
-        return;
+      if (show) drawShow(dt);
+      else for (const p of confetti) {
+        p.y += p.speed * dt; p.phase += p.spin * dt;
+        if (p.y > h + 8) Object.assign(p, piece(-8));
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x + Math.sin(p.phase * 0.5) * 12, p.y, p.size, p.size * Math.abs(Math.cos(p.phase)) + 1);
       }
-
-      if (show) {
-        drawXmas(dt);
-        frame = requestAnimationFrame(draw);
-        return;
+      sparks = sparks.filter((s) => (s.life -= dt) > 0);
+      for (const s of sparks) {
+        s.vy += 120 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        ctx.globalAlpha = clamp(s.life, 0, 1);
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 6.3); ctx.fill();
       }
-
-      pile = findPile();
-
-      const back = outro ? ease(clamp(outro.t / OUTRO, 0, 1)) : 1;
-      if (outro) drawBackdrop((1 - back) * DIM);
-
-      const zones = [...document.querySelectorAll("[data-snow], [data-snows]")]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0);
-
-      ctx.save();
-      if (zones.length) {
-        ctx.beginPath();
-        for (const r of zones) ctx.rect(r.left, r.top, r.width, r.height);
-        ctx.clip();
-      }
-
-      ctx.fillStyle = "#ddd";
-      const launching = [];
-
-      for (const f of flakes) {
-        if (f.launch) { launching.push(f); continue; }
-        const before = f.y;
-        f.y += f.speed * dt;
-        f.phase += dt * 0.6;
-        if (f.y > h + 4) Object.assign(f, makeFlake(-4));
-
-        const x = f.x + Math.sin(f.phase) * f.sway;
-        if (pile && x >= pile.left && x <= pile.left + pile.width) {
-          const surface = baseAt(x) - heights[cellAt(x)];
-          if (before < surface && f.y >= surface) {
-            deposit(x);
-            Object.assign(f, makeFlake(-4));
-            continue;
-          }
-        }
-        f.cx = x;
-        f.cy = f.y;
-        ctx.globalAlpha = f.alpha * back;
-        drawShape(f.shape, x, f.y);
-      }
-      ctx.restore();
-
-      for (const f of launching) {
-        const l = f.launch;
-        l.t += dt;
-        const k = clamp(l.t / l.dur, 0, 1);
-        const e = 1 - Math.pow(1 - k, 3);
-        const tx = f.x + Math.sin(f.phase) * f.sway;
-        f.cx = l.x + (tx - l.x) * e;
-        f.cy = l.y + (f.y - l.y) * e - Math.sin(Math.PI * k) * l.lift;
-        if (k >= 1) f.launch = null;
-        if (l.t < 0) continue;
-        ctx.fillStyle = "#fff";
-        ctx.globalAlpha = f.alpha + (1 - f.alpha) * (1 - k);
-        drawShape(f.shape, f.cx, f.cy, 1 + (1 - k) * 1.2);
-      }
-
-      if (pile) {
-        settle();
-        drawPile();
-        stepBalls(dt);
-      }
-      drawBalls(dt);
-      drawChunks(dt);
-      if (outro) drawOutroWords(dt);
       frame = requestAnimationFrame(draw);
     }
 
-    btn.type = "button";
-    btn.setAttribute("aria-label", "Toggle snow");
-    btn.innerHTML = `
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5
-                 M3 10.5l3.5-1.5L6 5M18 19l-.5-4 3.5-1.5M3 13.5L6.5 15 6 19M18 5l-.5 4 3.5 1.5"/>
-      </svg>`;
-    btn.className = "gleyo-glass";
-    btn.style.cssText = `
-      position:fixed;width:${SIZE}px;height:${SIZE}px;border-radius:50%;padding:0;
-      display:flex;align-items:center;justify-content:center;cursor:grab;
-      z-index:999995;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;`;
-    document.body.appendChild(btn);
-
-    function setSnow(value, animate) {
-      const moving = animate && !reduced();
-      cancelAnimationFrame(frame);
-
-      if (!value && moving) suck();
-
+    function setOn(value) {
       on = value;
-      btn.setAttribute("aria-pressed", String(on));
+      cancelAnimationFrame(frame);
       btn.style.opacity = on ? "1" : ".55";
+      btn.setAttribute("aria-pressed", String(on));
+      canvas.style.display = on ? "block" : "none";
+      if (!on) { endShow(); sparks = []; return; }
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    }
 
-      if (!on) {
-        if (show || btn.style.top === GAP + "px") setTimeout(place, 1500);
-        stopSong();
-        canvas.style.pointerEvents = "none";
-        show = null;
-        outro = null;
+    /* ---------- greeting ---------- */
+
+    function textDots(lines) {
+      const off = document.createElement("canvas");
+      off.width = w; off.height = h;
+      const o = off.getContext("2d");
+      const font = (s) => `700 ${s}px Georgia, serif`;
+      o.textAlign = "center"; o.textBaseline = "middle";
+      const sizes = lines.map((t) => {
+        o.font = font(100);
+        return Math.min((w * 0.86 / o.measureText(t).width) * 100, h * 0.15, 140);
+      });
+      let y = h * 0.45 - sizes.reduce((a, b) => a + b * 1.15, 0) / 2;
+      lines.forEach((t, i) => {
+        o.font = font(sizes[i]);
+        o.fillText(t, w / 2, y + sizes[i] * 0.57);
+        y += sizes[i] * 1.15;
+      });
+      const data = o.getImageData(0, 0, w, h).data, dots = [];
+      const step = w < 640 ? 4 : 6;
+      for (let py = 0; py < h; py += step)
+        for (let px = 0; px < w; px += step)
+          if (data[(py * w + px) * 4 + 3] > 128) dots.push({ tx: px, ty: py, x: rand(0, w), y: h + rand(0, 200) });
+      return dots;
+    }
+
+    function setStage(i) {
+      const head = w < 640 ? ["Happy", "New Year", String(newYear())] : ["Happy New Year", String(newYear())];
+      const label = show.labels[i];
+      const dots = textDots(label ? [...head, label.slice(0, 28)] : head);
+      // reuse old dot positions so the words reshape smoothly
+      dots.forEach((d, n) => { const old = show.dots[n]; if (old) { d.x = old.x; d.y = old.y; } });
+      Object.assign(show, { stage: i, stageAt: show.t, dots });
+    }
+
+    function drawShow(dt) {
+      show.t += dt;
+      ctx.globalAlpha = Math.min(show.t, 1) * 0.94;
+      ctx.fillStyle = "#0d0e1a";
+      ctx.fillRect(0, 0, w, h);
+
+      const k = 1 - Math.exp(-4 * dt);
+      for (const d of show.dots) {
+        d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k;
+        ctx.globalAlpha = rand(0.75, 1);
+        ctx.fillStyle = "#ffe3a1";
+        ctx.fillRect(d.x, d.y, 3, 3);
       }
 
-      if (on) {
-        sucked = [];
-        if (moving) {
-          seed();
-          chunks = [];
-          burstOut();
-        } else if (!flakes.length) {
-          seed();
-        }
+      if ((show.next -= dt) <= 0) {
+        firework(rand(w * 0.1, w * 0.9), rand(h * 0.08, h * 0.35), 56);
+        show.next = rand(0.4, 1);
       }
 
-      canvas.style.display = on || sucked.length ? "block" : "none";
-      if (on || sucked.length) {
-        last = performance.now();
-        frame = requestAnimationFrame(draw);
+      if (!show.seen && show.t > 8 && !show.preview) {
+        show.seen = true;
+        write(SEEN_KEY, String(newYear()));
+      }
+
+      const isLast = show.stage === show.labels.length - 1;
+      if (show.t - show.stageAt >= (isLast ? 10 : 5)) {
+        if (isLast) endShow();
+        else setStage(show.stage + 1);
       }
     }
 
-    let pos = { side: "right", ratio: 0.65 };
-    try {
-      const saved = JSON.parse(read(POS_KEY));
-      if (saved && saved.side) pos = saved;
-    } catch (_) {}
+    async function getNames() {
+      try {
+        const res = await fetch("/api/xmas-communities", { credentials: "same-origin", signal: AbortSignal.timeout(4000) });
+        if (!res.ok) return [];
+        return ((await res.json()).communities || []).slice(0, 6);
+      } catch (_) { return []; }
+    }
+
+    async function showGreeting(preview) {
+      const names = await getNames();
+      if (show || !on) return stopSong();
+      const user = (document.body.dataset.username || "").trim();
+      show = { t: 0, next: 0.3, dots: [], preview, labels: [...names, user.charAt(0).toUpperCase() + user.slice(1)] };
+      setStage(0);
+      canvas.style.pointerEvents = "auto";
+    }
+
+    function endShow() {
+      if (show && !show.preview) write(SEEN_KEY, String(newYear()));
+      show = null;
+      canvas.style.pointerEvents = "none";
+      stopSong();
+    }
+
+    /* ---------- song ---------- */
+
+    let audio = null, gate = null, songTimer, gateTimer, loading = false;
+
+    async function loadSong() {
+      try {
+        const res = await fetch("/xmas-song?term=" + encodeURIComponent(PICK[1] + " " + PICK[0]), { signal: AbortSignal.timeout(6000) });
+        const plain = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const track = (await res.json()).results.find((r) =>
+          r.previewUrl && plain(r.artistName).includes(plain(PICK[1])) && plain(r.trackName).startsWith(plain(PICK[0])));
+        if (!track) return null;
+        const a = new Audio(track.previewUrl);
+        a.loop = true; a.volume = 0.6;
+        return a;
+      } catch (_) { return null; }
+    }
+
+    function stopSong() {
+      clearTimeout(songTimer); clearTimeout(gateTimer);
+      if (audio) audio.pause();
+      if (gate) gate.remove();
+      audio = gate = null;
+    }
+
+    async function play(a) {
+      stopSong();
+      audio = a;
+      await a.play();
+      if (audio !== a) return a.pause();
+      songTimer = setTimeout(stopSong, 60000);
+    }
+
+    function askForTap(a, preview) {
+      gate = document.createElement("button");
+      gate.type = "button";
+      gate.textContent = "Tap to open your New Year surprise";
+      gate.insertAdjacentHTML("afterbegin", ICON);
+      gate.style.cssText = `position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:999993;width:max-content;
+        max-width:calc(100vw - 32px);padding:18px 28px;border-radius:999px;border:1px solid rgba(255,255,255,.4);
+        background:rgba(38,39,60,.92);color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:10px`;
+      gate.onclick = (e) => {
+        e.stopPropagation();
+        gate.remove(); gate = null;
+        clearTimeout(gateTimer);
+        play(a).catch(() => {});
+        loading = true;
+        showGreeting(preview).finally(() => { loading = false; });
+      };
+      document.body.appendChild(gate);
+      gateTimer = setTimeout(stopSong, 20000);
+    }
+
+    async function open(preview) {
+      if (loading || show || gate) return;
+      loading = true;
+      try { await begin(preview); }
+      finally { loading = false; }
+    }
+
+    async function begin(preview) {
+      const a = await loadSong();
+      if (!a) return showGreeting(preview);
+      try { await play(a); }
+      catch (_) {
+        let asked = 0;
+        try { asked = Number(sessionStorage.getItem(ASK_KEY)) || 0; } catch (__) {}
+        if (!preview && asked >= 2) return;
+        try { if (!preview) sessionStorage.setItem(ASK_KEY, String(asked + 1)); } catch (__) {}
+        return askForTap(a, preview);
+      }
+      await showGreeting(preview);
+    }
+
+    // checked every 3 seconds, so an open app still gets it at midnight
+    let lastAction = 0;
+    setInterval(() => {
+      const d = new Date();
+      if (!inSeason() || d.getMonth() !== 0 || read(SEEN_KEY) === String(d.getFullYear())) return;
+      if (!on || document.hidden || reduced() || QUIET.test(location.pathname) || Date.now() - lastAction < 5000) return;
+      const el = document.activeElement;
+      if (el && (el.value || (el.isContentEditable && el.textContent.trim()))) return;
+      if ([...document.querySelectorAll("video, audio")].some((m) => !m.paused && !m.muted)) return;
+      if ([...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some((m) => m.offsetHeight)) return;
+      open(false);
+    }, 3000);
+
+    /* ---------- input ---------- */
+
+    for (const type of ["pointerdown", "keydown", "touchmove", "wheel"])
+      document.addEventListener(type, () => { lastAction = Date.now(); }, { capture: true, passive: true });
+
+    document.addEventListener("click", (e) => {
+      if (!on || show || e.target === canvas || reduced()) return;
+      if (e.target.closest("a,button,input,textarea,select,label,[contenteditable],[role=button]")) return;
+      firework(e.clientX, e.clientY);
+    }, true);
+    canvas.addEventListener("click", (e) => { e.stopPropagation(); if (show && show.t > 1.5) endShow(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && show) endShow(); });
+
+    let pos = { side: "right", ratio: 0.65 }, drag = null, moved = false, hold;
+    try { const s = JSON.parse(read(POS_KEY)); if (s && s.side) pos = s; } catch (_) {}
 
     function place() {
-      const maxX = window.innerWidth - SIZE - GAP;
-      const maxY = window.innerHeight - SIZE - GAP;
-      let x = clamp(pos.ratio * window.innerWidth, GAP, maxX);
-      let y = clamp(pos.ratio * window.innerHeight, GAP, maxY);
+      const maxX = innerWidth - SIZE - GAP, maxY = innerHeight - SIZE - GAP;
+      let x = clamp(pos.ratio * innerWidth, GAP, maxX), y = clamp(pos.ratio * innerHeight, GAP, maxY);
       if (pos.side === "left") x = GAP;
       if (pos.side === "right") x = maxX;
       if (pos.side === "top") y = GAP;
       if (pos.side === "bottom") y = maxY;
-      btn.style.left = x + "px";
-      btn.style.top = y + "px";
+      btn.style.left = x + "px"; btn.style.top = y + "px";
     }
-
-    function park() {
-      btn.style.transition = "left .3s ease, top .3s ease";
-      btn.style.left = window.innerWidth - SIZE - GAP + "px";
-      btn.style.top = GAP + "px";
-    }
-
-    let drag = null, moved = false, hold = null;
-
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
 
     btn.addEventListener("pointerdown", (e) => {
-      const r = btn.getBoundingClientRect();
-      drag = { sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      drag = { x: e.clientX, y: e.clientY };
       moved = false;
-      btn.style.transition = "none";
       btn.setPointerCapture(e.pointerId);
-      clearTimeout(hold);
-      hold = setTimeout(() => {
-        moved = true;
-        drag = null;
-        pulse(1.3, 300);
-        window.gleyoXmas();
-      }, 1200);
+      hold = setTimeout(() => { moved = true; drag = null; window.gleyoNewYear(); }, 1200);
     });
-
     btn.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) moved = true;
-      if (!moved) return;
+      if (!drag || (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6)) return;
+      moved = true;
       clearTimeout(hold);
-      btn.style.cursor = "grabbing";
-      btn.style.left = clamp(e.clientX - drag.dx, GAP, window.innerWidth - SIZE - GAP) + "px";
-      btn.style.top = clamp(e.clientY - drag.dy, GAP, window.innerHeight - SIZE - GAP) + "px";
+      btn.style.left = clamp(e.clientX - SIZE / 2, GAP, innerWidth - SIZE - GAP) + "px";
+      btn.style.top = clamp(e.clientY - SIZE / 2, GAP, innerHeight - SIZE - GAP) + "px";
     });
-
-    function endDrag() {
+    const endDrag = () => {
       clearTimeout(hold);
       if (!drag) return;
       drag = null;
-      btn.style.cursor = "grab";
       if (!moved) return;
-
       const r = btn.getBoundingClientRect();
-      const distance = {
-        left: r.left,
-        right: window.innerWidth - r.right,
-        top: r.top,
-        bottom: window.innerHeight - r.bottom,
-      };
-      const side = Object.keys(distance).sort((a, b) => distance[a] - distance[b])[0];
-      const ratio = side === "left" || side === "right"
-        ? r.top / window.innerHeight
-        : r.left / window.innerWidth;
-
-      pos = { side, ratio };
+      const gaps = { left: r.left, right: innerWidth - r.right, top: r.top, bottom: innerHeight - r.bottom };
+      const side = Object.keys(gaps).sort((a, b) => gaps[a] - gaps[b])[0];
+      pos = { side, ratio: side === "left" || side === "right" ? r.top / innerHeight : r.left / innerWidth };
       write(POS_KEY, JSON.stringify(pos));
-      btn.style.transition = "left .3s ease, top .3s ease";
       place();
-    }
-
+    };
     btn.addEventListener("pointerup", endDrag);
     btn.addEventListener("pointercancel", endDrag);
-
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (moved) { moved = false; return; }
-      setSnow(!on, true);
+      setOn(!on);
       write(ON_KEY, on ? "1" : "0");
+      if (on && !reduced()) firework(btn.offsetLeft, btn.offsetTop);
     });
 
-    window.addEventListener("resize", () => {
-      resize();
-      place();
-      if (show || outro) park();
-    });
+    addEventListener("resize", () => { resize(); place(); if (show) setStage(show.stage); });
+
+    // preview: hold the button, or run gleyoNewYear() in the console
+    window.gleyoNewYear = () => { if (loading || show) return; if (!on) setOn(true); stopSong(); open(true); };
 
     resize();
     place();
-
     const saved = read(ON_KEY);
-    setSnow(saved === null ? !reduced() : saved === "1", false);
-
-    const d = new Date();
-    if (due() || (d.getMonth() === 11 && d.getDate() === 24)) {
-      loadSong();
-      loadNames();
-    }
-
-    setInterval(tryXmas, 3000);
-
-    window.gleyoXmas = async () => {
-      if (show || outro) return;
-      if (!on) setSnow(true, false);
-      stopSong();
-      const [loaded] = await Promise.all([loadSong(), loadNames()]);
-      if (show || gate) return;
-      if (!loaded) {
-        showGreeting(true);
-        return note("No sound: " + songError);
-      }
-      askForTap(loaded, true);
-    };
+    setOn(saved === null ? !reduced() : saved === "1");
   }
 
   if (document.body) start();

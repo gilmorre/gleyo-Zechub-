@@ -15,7 +15,8 @@ class SprintFeedback(db.Model):
     rating = db.Column(db.SmallInteger, nullable=False)
     suggestion = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-
+    difficulty = db.Column(db.String(10), nullable=True)
+    bugs = db.Column(db.Text, nullable=True)
     __table_args__ = (
         db.UniqueConstraint("user_id", "sprint_id", name="uq_sprint_feedback_user_sprint"),
         db.CheckConstraint("rating BETWEEN 1 AND 10", name="ck_sprint_feedback_rating"),

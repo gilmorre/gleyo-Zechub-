@@ -37878,7 +37878,6 @@ class TicketReadStateAdmin(BaseAdmin):
         "updated_at": "Updated At",
     }
 
-
 class SprintFeedbackAdmin(BaseAdmin):
     can_create = False
     can_edit = False
@@ -37892,7 +37891,9 @@ class SprintFeedbackAdmin(BaseAdmin):
         "sprint_id",
         "user_id",
         "rating",
+        "difficulty",
         "suggestion",
+        "bugs",
         "created_at",
     )
 
@@ -37901,11 +37902,13 @@ class SprintFeedbackAdmin(BaseAdmin):
         "sprint_id",
         "user_id",
         "rating",
+        "difficulty",
         "created_at",
     )
 
     column_searchable_list = (
         "suggestion",
+        "bugs",
     )
 
     column_default_sort = ("created_at", True)
@@ -37916,10 +37919,11 @@ class SprintFeedbackAdmin(BaseAdmin):
         "sprint_id": "Sprint ID",
         "user_id": "User ID",
         "rating": "Rating (1-10)",
-        "suggestion": "Suggestion",
+        "difficulty": "Quest Difficulty",
+        "suggestion": "Feedback",
+        "bugs": "Bugs",
         "created_at": "Created At",
     }
-
 
 admin.add_view(UserAdmin(Users, db.session))
 admin.add_view(UserSkillAdmin(UserSkill, db.session))

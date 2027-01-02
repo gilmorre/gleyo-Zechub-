@@ -1649,294 +1649,354 @@
   }
 
 
-  (function () {
-    if (window.__SPRINT_FEEDBACK__) return;
-    window.__SPRINT_FEEDBACK__ = true;
+(function () {
+  if (window.__SPRINT_FEEDBACK__) return;
+  window.__SPRINT_FEEDBACK__ = true;
 
-    if (!location.pathname.split("/").includes("zcashnigeria")) return;
+  if (!location.pathname.split("/").includes("zechub")) return;
 
-    const t = (s) => (window.__t ? window.__t(s) : s);
-    const key = (id) => `gleyo_sprint_feedback_closed_${id}`;
+  const t = (s) => (window.__t ? window.__t(s) : s);
+  const key = (id) => `gleyo_sprint_feedback_closed_zechub_${id}`;
 
-    const CSS = `
-      #sprint-feedback-modal {
-        --sf-edge: linear-gradient(
+  const CSS = `
+    #sprint-feedback-modal {
+      --sf-edge: linear-gradient(
+        135deg,
+        var(--edge-hi, rgba(255, 255, 255, 0.42)) 0%,
+        var(--edge-lo, rgba(255, 255, 255, 0.05)) 28%,
+        var(--edge-lo, rgba(255, 255, 255, 0.05)) 72%,
+        var(--edge-hi, rgba(255, 255, 255, 0.42)) 100%
+      );
+      --sf-fill: #34354a;
+      position: fixed;
+      inset: 0;
+      z-index: 999997;
+      display: flex;
+      overflow-y: auto;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.6);
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+
+    #sprint-feedback-modal * {
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    .sf-box {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: fit-content;
+      margin: auto;
+      padding: 24px 20px 18px;
+      border-radius: 28px;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      background: var(--card-bg-glassy, #26273c);
+      color: #e5e7eb;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .sf-box::before,
+    .sf-scale button::before,
+    .sf-choice button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: var(--edge-w, 1px);
+      border-radius: inherit;
+      background: var(--sf-edge);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* edge border for close and send */
+    .sf-close,
+    .sf-send {
+      border: var(--edge-w, 1px) solid transparent;
+      background:
+        linear-gradient(var(--sf-fill), var(--sf-fill)) padding-box,
+        var(--sf-edge) border-box;
+    }
+
+    .sf-box h2 {
+      margin: 0 34px 14px 0;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .sf-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .sf-scale,
+    .sf-choice {
+      display: grid;
+      gap: 8px;
+    }
+
+    .sf-scale { grid-template-columns: repeat(5, 1fr); }
+    .sf-choice { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+
+    .sf-scale button,
+    .sf-choice button {
+      position: relative;
+      min-height: 42px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--sf-fill);
+      color: #e5e7eb;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* selected option: see-through blue with edge border */
+    .sf-box button[aria-checked="true"] {
+      background: rgba(72, 136, 240, 0.25);
+      color: #fff;
+    }
+
+    .sf-box button[aria-checked="true"]::before {
+      padding: 1.5px;
+      background: linear-gradient(
+        135deg,
+        rgba(160, 200, 255, 0.95) 0%,
+        rgba(160, 200, 255, 0.2) 30%,
+        rgba(160, 200, 255, 0.2) 70%,
+        rgba(160, 200, 255, 0.95) 100%
+      );
+    }
+
+    .sf-ends {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 2px 16px;
+      font-size: 12px;
+      opacity: 0.65;
+    }
+
+    .sf-box label,
+    .sf-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .sf-box textarea {
+      display: block;
+      width: 100%;
+      height: 80px !important;
+      min-height: 0 !important;
+      margin-bottom: 14px;
+      padding: 13px 16px;
+      border: var(--edge-w, 1px) solid transparent;
+      border-radius: 16px;
+      outline: none;
+      background:
+        linear-gradient(var(--bg-surface, #34354a), var(--bg-surface, #34354a)) padding-box,
+        linear-gradient(
           135deg,
           var(--edge-hi, rgba(255, 255, 255, 0.42)) 0%,
           var(--edge-lo, rgba(255, 255, 255, 0.05)) 28%,
           var(--edge-lo, rgba(255, 255, 255, 0.05)) 72%,
           var(--edge-hi, rgba(255, 255, 255, 0.42)) 100%
-        );
-        --sf-fill: #34354a;
-        position: fixed;
-        inset: 0;
-        z-index: 999997;
-        display: flex;
-        overflow-y: auto;
-        padding: 16px;
-        background: rgba(0, 0, 0, 0.6);
-        font-family: 'DM Sans', system-ui, sans-serif;
-      }
-
-      #sprint-feedback-modal * {
-        box-sizing: border-box;
-        font-family: inherit;
-      }
-
-      .sf-box {
-        position: relative;
-        width: 100%;
-        max-width: 420px;
-        height: fit-content;
-        margin: auto;
-        padding: 24px 20px 18px;
-        border-radius: 28px;
-        -webkit-backdrop-filter: blur(14px);
-        backdrop-filter: blur(14px);
-        background: var(--card-bg-glassy, #26273c);
-        color: #e5e7eb;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      }
-
-      .sf-box::before,
-      .sf-scale button::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        padding: var(--edge-w, 1px);
-        border-radius: inherit;
-        background: var(--sf-edge);
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-      }
-
-      /* edge border for close and send */
-      .sf-close,
-      .sf-send {
-        border: var(--edge-w, 1px) solid transparent;
-        background:
-          linear-gradient(var(--sf-fill), var(--sf-fill)) padding-box,
-          var(--sf-edge) border-box;
-      }
-
-      .sf-box h2 {
-        margin: 0 34px 14px 0;
-        font-size: 20px;
-        line-height: 1.3;
-      }
-
-      .sf-close {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        color: #fff;
-        cursor: pointer;
-      }
-
-      .sf-scale {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 8px;
-      }
-
-      .sf-scale button {
-        position: relative;
-        height: 42px;
-        border: 0;
-        border-radius: 12px;
-        background: var(--sf-fill);
-        color: #e5e7eb;
-        font-size: 15px;
-        cursor: pointer;
-      }
-
-      /* selected number: see-through blue with edge border */
-      .sf-scale button[aria-checked="true"] {
-        background: rgba(72, 136, 240, 0.25);
-        color: #fff;
-      }
-
-      .sf-scale button[aria-checked="true"]::before {
-        padding: 1.5px;
-        background: linear-gradient(
-          135deg,
-          rgba(160, 200, 255, 0.95) 0%,
-          rgba(160, 200, 255, 0.2) 30%,
-          rgba(160, 200, 255, 0.2) 70%,
-          rgba(160, 200, 255, 0.95) 100%
-        );
-      }
-
-      .sf-ends {
-        display: flex;
-        justify-content: space-between;
-        margin: 6px 2px 16px;
-        font-size: 12px;
-        opacity: 0.65;
-      }
-
-      .sf-box label {
-        display: block;
-        margin-bottom: 8px;
-        font-size: 14px;
-        line-height: 1.4;
-      }
-
-      .sf-box textarea {
-        display: block;
-        width: 100%;
-        height: 110px !important;
-        min-height: 0 !important;
-        padding: 13px 16px;
-        border: var(--edge-w, 1px) solid transparent;
-        border-radius: 16px;
-        outline: none;
-        background:
-          linear-gradient(var(--bg-surface, #34354a), var(--bg-surface, #34354a)) padding-box,
-          linear-gradient(
-            135deg,
-            var(--edge-hi, rgba(255, 255, 255, 0.42)) 0%,
-            var(--edge-lo, rgba(255, 255, 255, 0.05)) 28%,
-            var(--edge-lo, rgba(255, 255, 255, 0.05)) 72%,
-            var(--edge-hi, rgba(255, 255, 255, 0.42)) 100%
-          ) border-box;
-        color: var(--text-main, #fff);
-        font-size: 16px;
-        resize: none;
-        transition: --edge-hi 0.2s, --edge-lo 0.2s;
-      }
-
-      .sf-box textarea:focus,
-      .sf-box textarea:focus-visible {
-        --edge-hi: rgba(72, 136, 240, 0.9);
-        --edge-lo: rgba(72, 136, 240, 0.2);
-        outline: none;
-      }
-
-      .sf-error {
-        min-height: 18px;
-        margin: 6px 0;
-        font-size: 13px;
-        color: #ff8a8a;
-      }
-
-      .sf-send {
-        --sf-fill: #7c6fff;
-        width: 100%;
-        padding: 12px;
-        border-radius: 20px;
-        color: #fff;
-        font-size: 15px;
-        cursor: pointer;
-      }
-
-      .sf-send:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-    `;
-
-    function isClosed(id) {
-      try { return !!sessionStorage.getItem(key(id)); } catch (_) { return false; }
+        ) border-box;
+      color: var(--text-main, #fff);
+      font-size: 16px;
+      resize: none;
+      transition: --edge-hi 0.2s, --edge-lo 0.2s;
     }
 
-    async function check() {
-      try {
-        const res = await fetch("/api/sprint-feedback/status", { credentials: "include", cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        // don't stack on top of the skills popup
-        if (data.show && !isClosed(data.sprint_id) && !document.getElementById("skills-prompt-modal")) {
-          show(data.sprint_id);
-        }
-      } catch (err) {
-        console.error("Sprint feedback check failed:", err);
-      }
+    .sf-box textarea:focus,
+    .sf-box textarea:focus-visible {
+      --edge-hi: rgba(72, 136, 240, 0.9);
+      --edge-lo: rgba(72, 136, 240, 0.2);
+      outline: none;
     }
 
-    function show(sprintId) {
-      let rating = null;
-      const overlay = document.createElement("div");
-      overlay.id = "sprint-feedback-modal";
-      overlay.innerHTML = `
-        <style>${CSS}</style>
-        <div class="sf-box" role="dialog" aria-modal="true" aria-labelledby="sf-title">
-          <button type="button" class="sf-close">✕</button>
-          <h2 id="sf-title"></h2>
-          <div class="sf-scale" role="radiogroup" aria-labelledby="sf-title"></div>
-          <div class="sf-ends"><span></span><span></span></div>
-          <label for="sf-text"></label>
-          <textarea id="sf-text" maxlength="2000"></textarea>
-          <div class="sf-error" aria-live="polite"></div>
-          <button type="button" class="sf-send" disabled></button>
-        </div>`;
+    .sf-error {
+      min-height: 18px;
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #ff8a8a;
+    }
 
-      const $ = (s) => overlay.querySelector(s);
-      const [low, high] = overlay.querySelectorAll(".sf-ends span");
-      $("h2").textContent = t("How would you rate your sprint experience?");
-      low.textContent = t("Poor");
-      high.textContent = t("Excellent");
-      $("label").textContent = t("What could we improve, or what would you like to see that Gleyo doesn't have yet? (optional)");
-      $(".sf-close").setAttribute("aria-label", t("Close"));
-      const send = $(".sf-send");
-      send.textContent = t("Send feedback");
+    .sf-send {
+      --sf-fill: #7c6fff;
+      width: 100%;
+      padding: 12px;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+    }
 
-      for (let n = 1; n <= 10; n++) {
+    .sf-send:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  `;
+
+  function isClosed(id) {
+    try { return !!sessionStorage.getItem(key(id)); } catch (_) { return false; }
+  }
+
+  async function check() {
+    try {
+      const res = await fetch("/api/sprint-feedback/status", { credentials: "include", cache: "no-store" });
+      console.log("[feedback] status code:", res.status);
+      if (!res.ok) return;
+
+      const data = await res.json();
+      console.log("[feedback] server said:", data);
+
+      if (!data.show) {
+        console.log("[feedback] hidden: server said no (logged out, no zechub community, or already answered)");
+        return;
+      }
+      if (isClosed(data.sprint_id)) {
+        console.log("[feedback] hidden: you closed it in this tab. Run sessionStorage.clear()");
+        return;
+      }
+      if (document.getElementById("skills-prompt-modal")) {
+        console.log("[feedback] hidden: skills popup is open");
+        return;
+      }
+
+      console.log("[feedback] showing popup");
+      show(data.sprint_id);
+    } catch (err) {
+      console.error("Sprint feedback check failed:", err);
+    }
+  }
+
+  function show(sprintId) {
+    let rating = null;
+    let difficulty = null;
+
+    const overlay = document.createElement("div");
+    overlay.id = "sprint-feedback-modal";
+    overlay.innerHTML = `
+      <style>${CSS}</style>
+      <div class="sf-box" role="dialog" aria-modal="true" aria-labelledby="sf-title">
+        <button type="button" class="sf-close">✕</button>
+        <h2 id="sf-title"></h2>
+
+        <div class="sf-label" id="sf-diff-label"></div>
+        <div class="sf-choice" role="radiogroup" aria-labelledby="sf-diff-label"></div>
+
+        <div class="sf-label" id="sf-rate-label"></div>
+        <div class="sf-scale" role="radiogroup" aria-labelledby="sf-rate-label"></div>
+        <div class="sf-ends"><span></span><span></span></div>
+
+        <label for="sf-text"></label>
+        <textarea id="sf-text" maxlength="2000"></textarea>
+
+        <label for="sf-bugs"></label>
+        <textarea id="sf-bugs" maxlength="2000"></textarea>
+
+        <div class="sf-error" aria-live="polite"></div>
+        <button type="button" class="sf-send" disabled></button>
+      </div>`;
+
+    const $ = (s) => overlay.querySelector(s);
+    const send = $(".sf-send");
+    const [low, high] = overlay.querySelectorAll(".sf-ends span");
+
+    $("h2").textContent = t("How was the ZecHub sprint?");
+    $("#sf-diff-label").textContent = t("Were the quests hard?");
+    $("#sf-rate-label").textContent = t("Rate your experience");
+    $('label[for="sf-text"]').textContent = t("Any feedback about the sprint? (optional)");
+    $('label[for="sf-bugs"]').textContent = t("Did you run into any bugs? (optional)");
+    low.textContent = t("Poor");
+    high.textContent = t("Excellent");
+    $(".sf-close").setAttribute("aria-label", t("Close"));
+    send.textContent = t("Send feedback");
+
+    // Both the difficulty and the rating are required
+    const refresh = () => { send.disabled = !(rating && difficulty); };
+
+    function addRadios(group, options, onPick) {
+      options.forEach(([value, text]) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = n;
+        b.textContent = text;
         b.setAttribute("role", "radio");
         b.setAttribute("aria-checked", "false");
         b.onclick = () => {
-          rating = n;
-          $(".sf-scale").querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-          send.disabled = false;
+          group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+          onPick(value);
+          refresh();
         };
-        $(".sf-scale").appendChild(b);
-      }
-
-      function close() {
-        try { sessionStorage.setItem(key(sprintId), "1"); } catch (_) {}
-        document.removeEventListener("keydown", onKey);
-        overlay.remove();
-      }
-      const onKey = (e) => { if (e.key === "Escape") close(); };
-      document.addEventListener("keydown", onKey);
-      $(".sf-close").onclick = close;
-
-      send.onclick = async () => {
-        send.disabled = true;
-        $(".sf-error").textContent = "";
-        try {
-          const res = await fetch("/api/sprint-feedback", {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-            body: JSON.stringify({ sprint_id: sprintId, rating, suggestion: $("textarea").value }),
-          });
-          const body = await res.json().catch(() => null);
-          if (!res.ok || !body || !body.ok) throw new Error(body && body.error);
-          send.textContent = t("Thank you ✓");
-          setTimeout(close, 900);
-        } catch (err) {
-          $(".sf-error").textContent = t(err.message || "Could not send. Please try again.");
-          send.disabled = false;
-        }
-      };
-
-      document.body.appendChild(overlay);
+        group.appendChild(b);
+      });
     }
 
-    const start = () => setTimeout(check, 4000);
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start);
-  })();
+    addRadios(
+      $(".sf-choice"),
+      [["easy", t("Easy")], ["okay", t("Just right")], ["hard", t("Hard")]],
+      (v) => { difficulty = v; }
+    );
+    addRadios(
+      $(".sf-scale"),
+      Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]),
+      (v) => { rating = v; }
+    );
+
+    function close() {
+      try { sessionStorage.setItem(key(sprintId), "1"); } catch (_) {}
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    }
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    $(".sf-close").onclick = close;
+
+    send.onclick = async () => {
+      send.disabled = true;
+      $(".sf-error").textContent = "";
+      try {
+        const res = await fetch("/api/sprint-feedback", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+          body: JSON.stringify({
+            sprint_id: sprintId,
+            rating,
+            difficulty,
+            suggestion: $("#sf-text").value,
+            bugs: $("#sf-bugs").value,
+          }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body || !body.ok) throw new Error(body && body.error);
+        send.textContent = t("Thank you ✓");
+        setTimeout(close, 900);
+      } catch (err) {
+        $(".sf-error").textContent = t(err.message || "Could not send. Please try again.");
+        send.disabled = false;
+      }
+    };
+
+    document.body.appendChild(overlay);
+  }
+
+  const start = () => setTimeout(check, 4000);
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start);
+})();
 
   /* ---------- exports and startup ---------- */
 

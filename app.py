@@ -9325,7 +9325,7 @@ def inject_global_socket(response):
         if "</body>" in html:
             auth = "1" if current_user.is_authenticated else "0"
             script_tag = (
-                f'<script src="/static/inapp-socket.js?v=1" data-auth="{auth}" defer></script>'
+                f'<script src="/static/inapp-socket.js?v=2" data-auth="{auth}" defer></script>'
             )
             html = html.replace("</body>", script_tag + "\n</body>")
             response.set_data(html)

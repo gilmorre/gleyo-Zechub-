@@ -2,7 +2,7 @@ import os
 os.environ["EVENTLET_NO_GREENDNS"] = "yes"
 import eventlet
 eventlet.monkey_patch()
-
+import backend.jobs.log_fix
 from psycogreen.eventlet import patch_psycopg
 patch_psycopg()
 
@@ -476,8 +476,9 @@ CORS(app)
 Session(app)
 
 db.init_app(app)
+from backend.jobs.pool_watch import install as install_pool_watch
+install_pool_watch(app, db, socketio)
 mail.init_app(app)
-migrate = Migrate(app, db)
 
 
 executor = ThreadPoolExecutor(max_workers=10)
